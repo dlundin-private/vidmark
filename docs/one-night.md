@@ -2,7 +2,7 @@
 
 **Play:** https://dlundin-private.github.io/vidmark/night.html
 
-Daniel's verdict on chapters 1 and 2: the story is great, playing it is not. This page tests whether Vidmark's idea can be fun **as play**, before anything more is built. It is separate from the main game, which it doesn't change.
+Daniel's verdict on chapters 1 and 2: the story is great, playing it is not. This page tests whether Vidmark's idea can be fun **as play**, before anything more is built. It is separate from the main game, which has since taken over its look ([new-look.md](new-look.md)).
 
 ## The question
 

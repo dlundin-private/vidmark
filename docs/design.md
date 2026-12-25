@@ -2,6 +2,8 @@
 
 Nov 2, 2026 · @Daniel
 
+> The view, art and engine described here are those of the [first version](classic.md). The game is moving to a [new look](new-look.md): seen from above, drawn live, no engine. Story, magic and pillars are the same.
+
 ## Vision and pillars
 
 A single-player RPG where magic is memory, and every bit of power you gain costs someone a piece of who they are — possibly you. Pixel-perfect art, isometric view.

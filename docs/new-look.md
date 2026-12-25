@@ -2,14 +2,14 @@
 
 Moving the main game from isometric pixel art to the look of [One Night](one-night.md): seen from above, drawn live, no engine.
 
-The order and split below are Claude's draft. Daniel approved working this way: tag the old game, one issue per step, build beside it, swap at the end.
+The order and split below are Claude's draft. Daniel approved working this way: tag the old game, one issue per step, build beside it, swap at the end. On 25 December 2026, after step 3, he asked for the front page to be the new version already.
 
 ## How we work
 
 - **The old game is kept** as the tag [`isometric-v1`](https://github.com/dlundin-private/vidmark/tree/isometric-v1).
-- **Everything is built on `main`, on a page of its own**, as One Night is. Only `main` is published, so this is the way to try it on a phone. The front page stays the old game until the swap.
+- **Everything is built on `main`, on a page of its own**, as One Night is. Only `main` is published, so this is the way to try it on a phone. Since step 3 the new game is the front page, and the old one is at [`classic.html`](https://dlundin-private.github.io/vidmark/classic.html) ([classic.md](classic.md)).
 - **One issue per step**, in the milestone [New look](https://github.com/dlundin-private/vidmark/milestone/1). A commit that finishes a step says `Closes #n`.
-- **The swap is one pull request**, so that it can be read, and undone, as one thing.
+- **The clean-up at the end is one pull request**, so that it can be read, and undone, as one thing.
 
 ## What carries over
 
@@ -39,7 +39,7 @@ A game extends `Figures` with who is who, as `src/night/figures.ts` does. Nothin
 A new page that draws the Kallsjö map from its Tiled file in the new look, with Signe walking freely, collisions, and touch controls.
 **Done when** the whole village and lake can be walked on a phone, and nothing is hidden behind trees or houses.
 
-**Done 25 December 2026**, at [kallsjo.html](https://dlundin-private.github.io/vidmark/kallsjo.html). Daniel decided that Kallsjö should be **smaller**.
+**Done 25 December 2026**, now the [front page](https://dlundin-private.github.io/vidmark/). Daniel decided that Kallsjö should be **smaller**.
 
 ![The new Kallsjö from above](kallsjo-near.jpg)
 
@@ -62,7 +62,7 @@ The people, their walks and meetings, dialogue, quests and the journal, on the s
 **Done 25 December 2026.** Everyone is home, walks about, meets and talks, with the same dialogue, quests and journal as the old game.
 
 - **Both quests can be finished without magic:** Ebbe offers his memory, the hermit then trusts Signe, and his route takes her over the cracked ice. A test plays both through by walking and talking. Mending the nets and making the ice hold need magic: step 4.
-- **Old saves:** the start card and the menu offer to carry on from the old game. The save is copied and moved onto the smaller map (where she stands, things she has pushed, changed ice, the sketched map). The old game's save is only read, never written; the new game has a slot of its own.
+- **Old saves:** the start card and the menu offer to carry on from the first version. The save is copied and moved onto the smaller map (where she stands, things she has pushed, changed ice, the sketched map). The old game's save is only read, never written; the new game has a slot of its own.
 - **The ice:** away from the hermit's route, the cracked ice gives way. It costs a wound, and she climbs back out. The third wound sends her back to her last rest, as before.
 - **A way round:** as on the old map, the north can be reached along the shore. It doesn't count as crossing the ice road.
 - **Held back:** chapter 1's ending waits for its film (step 5), and the game says so at rest.
@@ -94,6 +94,6 @@ Same typefaces, colours and icons as One Night, readable on a phone.
 **Done when** no screen looks as if it belongs to the old game.
 
 ### 8. The swap ([#8](https://github.com/dlundin-private/vidmark/issues/8))
-One pull request: the new game becomes the front page. CLAUDE.md, the README and `docs/design.md` stop saying isometric, pixel art and Phaser. Old sprites and Phaser are removed.
-**Needs a decision from Daniel first:** does the old game stay at `/classic`, or only as the tag?
-**Done when** the front page is the new game, and old saves still load.
+The front page, the README and CLAUDE.md were changed early, after step 3. What is left, in one pull request: old sprites, Phaser and the old scenes are removed, and `docs/design.md` stops saying isometric, pixel art and Phaser.
+**Needs a decision from Daniel first:** does the old game stay at `classic.html`, or only as the tag?
+**Done when** nothing in the new game needs the old one, and old saves still load.

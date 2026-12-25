@@ -134,8 +134,11 @@ function begin(): void {
 
 function carryOn(): void {
   const error = storage && continueOldSave(storage, store, place);
-  if (error) hud.ask('', `The old game's save could not be read. ${error}`, [{ label: 'Begin from the start', main: true, run: begin }]);
+  if (error) hud.ask('', `The save from the first version could not be read. ${error}`, [{ label: 'Begin from the start', main: true, run: begin }]);
 }
+
+/** The first version has what is not here yet: magic, the wolves and chapter 2. */
+const firstVersion = { label: 'Play the first version', run: () => location.assign('classic.html') };
 
 function menu(): void {
   if (busy()) return;
@@ -144,8 +147,9 @@ function menu(): void {
     hud.ask('', text, [{ label, main: true, run }, { label: 'Keep playing', run: () => undefined }]);
   hud.ask('', 'Your game here is saved whenever you stop.', [
     { label: 'Keep playing', main: true, run: () => undefined },
-    ...(hasOldSave(storage) ? [{ label: 'Carry on from the old game', run: sure('What you have done here is replaced by your game from the old Kallsjö, as it is now. The old game is not changed.', 'Replace it', carryOn) }] : []),
-    { label: 'Start over', run: sure('What you have done here is forgotten. The old game is not changed.', 'Forget it', begin) },
+    ...(hasOldSave(storage) ? [{ label: 'Carry on from the first version', run: sure('What you have done here is replaced by your game from the first version, as it is now. That one is not changed.', 'Replace it', carryOn) }] : []),
+    { label: 'Start over', run: sure('What you have done here is forgotten. The first version is not changed.', 'Forget it', begin) },
+    firstVersion,
   ]);
 }
 
@@ -303,11 +307,12 @@ addEventListener('pagehide', () => {
   if (!busy() && store.hasSave()) life.save();
 });
 if (!store.hasSave() || loadError) {
-  const about = 'You can walk, talk, find things out and finish both quests. Magic and the wolves are not here yet.';
+  const about = 'You can walk, talk, find things out and finish both quests. Magic, the wolves and chapter 2 are only in the first version so far.';
   const old = hasOldSave(storage);
-  hud.ask('Kallsjö', `${loadError ? `Your game could not be read: ${loadError}` : 'The village in its new look.'}\n${about}`, [
-    ...(old ? [{ label: 'Carry on from the old game', main: true, run: carryOn }] : []),
+  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Kallsjö, in its new look.'}\n${about}`, [
+    ...(old ? [{ label: 'Carry on from the first version', main: true, run: carryOn }] : []),
     { label: old ? 'Begin from the start' : 'Begin', main: !old, run: begin },
+    firstVersion,
   ]);
 }
 

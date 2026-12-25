@@ -1,20 +1,30 @@
 <!doctype html>
-<html lang="sv">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0d10" />
+    <meta name="theme-color" content="#05090f" />
+    <meta name="description" content="A story game where magic is memory: every bit of power costs someone a piece of who they are." />
     <title>Vidmark</title>
-    <style>
-      html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; overscroll-behavior: none; }
-      /* Taps and swipes belong to the game: no page scroll, pinch zoom or double-tap zoom. */
-      html, body, #game, canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-      #game { width: 100%; height: 100%; }
-      canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
-    </style>
+    <link rel="stylesheet" href="/src/kallsjo/kallsjo.css" />
   </head>
   <body>
-    <div id="game"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <canvas id="ground"></canvas>
+    <canvas id="figures"></canvas>
+    <div id="ui">
+      <div id="status" role="img"></div>
+      <div id="tools">
+        <button type="button" id="journal" title="Journal (J)">Journal</button>
+        <button type="button" id="menu" title="Start over, or carry on from the first version" aria-label="Menu">⋯</button>
+      </div>
+      <div id="news" role="status"></div>
+      <div id="name" role="status"></div>
+      <div id="line" role="status"></div>
+      <div id="hint"><span class="touch">Drag anywhere to walk</span><span class="keys">Walk with the arrow keys, or hold the mouse where she should go</span></div>
+      <button type="button" id="act" hidden></button>
+    </div>
+    <div id="stick" hidden><i></i></div>
+    <div id="card" role="dialog" aria-modal="true" hidden></div>
+    <script type="module" src="/src/kallsjo/main.ts"></script>
   </body>
 </html>
