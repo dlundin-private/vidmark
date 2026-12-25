@@ -16,7 +16,7 @@
 
 ## Status
 
-The new game has all of chapter 1, from its first film to its last: Kallsjö, everyone who lives there, magic, Weaves, the wolves on the ice road and the quests. What is missing is still in the first version.
+The new game has chapters 1 and 2: Kallsjö, with the wolves on the ice road, and Järnfors, with its dam and the ways to save it or lose it.
 
 | Step | What | Status |
 | --- | --- | --- |
@@ -25,8 +25,8 @@ The new game has all of chapter 1, from its first film to its last: Kallsjö, ev
 | 3 | People, dialogue, quests, journal and old saves | Done |
 | 4 | Magic and the wolves | Done |
 | 5 | Films | Done |
-| 6 | Järnfors (chapter 2) | Next |
-| 7 | Journal, dialogue and Weave screens | |
+| 6 | Järnfors (chapter 2) | Done |
+| 7 | Journal, dialogue and Weave screens | Next |
 | 8 | Remove the old art and engine | |
 
 The plan is in [docs/new-look.md](docs/new-look.md), with [one issue per step](https://github.com/dlundin-private/vidmark/milestone/1). All dialogue is a first draft.
@@ -37,23 +37,25 @@ The plan is in [docs/new-look.md](docs/new-look.md), with [one issue per step](h
 | --- | --- | --- |
 | Walk | Drag anywhere | Arrow keys or WASD, or hold the mouse where she should go |
 | Talk, look or rest | The button at the bottom, or tap who or what it is about | E, Space or Enter |
-| Use magic | Tap a spell, then tap where. Or drag from the spell to where | 1–4 (Weaves from 5), then click. Or hold the key, aim and let go |
+| Use magic | Tap a spell, then tap where. Or drag from the spell to where | 1–4 (then Kin, if she has it, then Weaves), then click. Or hold the key, aim and let go |
 | Continue / choose | Tap the box / tap a choice | Space or Enter / number keys |
 | Journal | Journal, at the top | J |
 | Start over, carry on from the first version | ⋯, at the top | |
 | Sound (starts muted) | Speaker, at the top | |
 
 - The game saves when Signe stops, and after every conversation.
-- Resting at home refills her Power and heals a wound.
+- Resting at home, or at the inn in Järnfors, refills her Power and heals a wound.
 - The dark, cracked ice doesn't bear her everywhere. Falling through costs a wound; the third sends her back to her last rest.
 - A spell costs nothing if nothing would come of it: the mark on the ground turns grey. With something after her, taking aim slows time down.
 - The wolves crouch before they leap. Step aside, open the ice under them, or push something into them. When half the pack is out of it, the rest run.
+- When the flood-bell rings, the dam holds for three more nights. Each rest is a night.
 - A save from the first version can be carried on in the new game. The original is never changed.
 
 The quests:
 
 - **The net-mender's hands:** Ebbe has forgotten how to mend nets, and the village needs them.
 - **The ice road:** a band of cracked ice cuts the road across the lake.
+- **In Järnfors:** small troubles in the city, and then the dam.
 
 Each can be finished by asking or by taking. Asking costs the one who gives. Taking everything leaves a Hollow, and the village notices.
 

@@ -11,9 +11,7 @@ import { Journal } from '../scenes/Journal';
 import { DeathScreen, SpeechBubbles } from '../scenes/Overlays';
 import * as A from '../state/actions';
 import { browserStorage } from '../state/save';
-import { chapterOneCanEnd } from '../systems/chapters';
 import { DialogueRunner } from '../systems/dialogue';
-import type { Spell } from '../systems/craft';
 import { trackTiles } from '../systems/combat';
 import { LiveTuning } from '../systems/tuning';
 import { WeaveScreen } from '../scenes/WeaveScreen';
@@ -21,19 +19,21 @@ import { KallsjoFigures, type Stir } from './figures';
 import { Film } from './film';
 import { Hud } from './hud';
 import { FLAG_WOLF_TRACKS, Life } from './life';
-import { reachOf } from './magic';
+import { reachOf, type Magic } from './magic';
 import { SpellBar } from './spellbar';
-import { footOf, Place, PLANKS } from './place';
-import { continueOldSave, hasOldSave, nearStore, oldSaveIsPastKallsjo, pastKallsjo } from './saves';
+import { footOf, makePlaces, PLANKS } from './place';
+import { continueOldSave, hasOldSave, nearStore } from './saves';
 
-// Kallsjö in the new look: walk in it, talk to those who live there, and
-// remember it, with her magic at her fingertips (docs/new-look.md).
+// The game in the new look: walk in Kallsjö and in Järnfors, talk to those who
+// live there, and remember it, with her magic at her fingertips (docs/new-look.md).
 
-const place = new Place();
+const places = makePlaces();
 const storage = browserStorage();
 const tuning = new LiveTuning(storage);
-const store = nearStore(storage, () => tuning.values, place);
+const store = nearStore(storage, () => tuning.values, places);
 const loadError = store.load();
+/** Where she is. */
+let place = places[store.state.map]!;
 
 /** A winter afternoon, already on its way to dusk. */
 const SKY: Sky = [0.98, 0.95, 1.02, 0.86];
@@ -46,8 +46,7 @@ const stick = document.getElementById('stick')!;
 const knob = stick.firstElementChild as HTMLElement;
 const g = canvas.getContext('2d')!;
 const ground = new Ground(groundCanvas);
-const figures = new KallsjoFigures(place);
-figures.sky = SKY;
+let figures = new KallsjoFigures(place);
 const cam = new Camera();
 
 let quality = 1;
@@ -98,7 +97,7 @@ function outOfPower(): void {
   const kept = KEEPSAKES.some((k) => !k.hiddenUntilLate && A.hasKeepsake(store.state, k.id));
   if (!foe && !kept) return;
   hud.ask('', `You have ${A.availablePower(store.state)} Power, and that takes more.`, [
-    ...(foe ? [{ label: 'Take everything from the wolf', run: () => life.takeFrom(foe) }] : []),
+    ...(foe ? [{ label: life.foes!.kind === 'thief' ? 'Take everything from Knut' : 'Take everything from the wolf', run: () => life.takeFrom(foe) }] : []),
     ...(kept ? [{ label: 'Burn a Keepsake…', run: () => journal.open('keepsakes') }] : []),
     { label: 'Not now', main: true, run: () => undefined },
   ]);
@@ -112,8 +111,17 @@ function onScreen(x: number, y: number): { x: number; y: number } {
 
 let life!: Life;
 let scene!: Scene;
+/** Everything that could light the ground here. Only the nearest do: the shader takes six. */
+let fires: Fire[] = [];
 function live(): void {
   life?.end();
+  const next = places[store.state.map]!;
+  if (next !== place) {
+    place = next;
+    figures = new KallsjoFigures(place);
+    ground.reset();
+  }
+  figures.sky = SKY;
   bubbles.clear();
   hud.clear();
   bar.clear();
@@ -126,7 +134,7 @@ function live(): void {
       figures.splash(x, y);
       cam.shake = 0.7;
     },
-    spell: (action, at) => figures.cast(action, at),
+    spell: (spell, at) => figures.cast(spell, at),
     blow: (x, y, hers) => {
       figures.blow(x, y, hers);
       cam.shake = Math.max(cam.shake, hers ? 0.8 : 0.4);
@@ -137,15 +145,21 @@ function live(): void {
       bar.clear();
       film.play(beats, done);
     },
-    chapterOver: () => theEnd(),
+    ask: (title, text, choices) => {
+      letGo();
+      bar.clear();
+      hud.ask(title, text, choices);
+    },
+    arrived: () => life.open(),
+    chapterOver: (chapter) => (chapter === 1 ? northward() : theEnd()),
     died: (lines) => {
       letGo();
       bar.clear();
       death.show(lines, () => store.returnToLastRest());
     },
   });
-  const fires: Fire[] = place.things.filter((o) => o.type === 'firepit').map((o) => ({ ...footOf(o), r: 3 }));
-  scene = { w: place.w, h: place.h, ground: place.shown, ice: place.ice, stress: place.stress, glow: place.glow, focus: life.signe, fires };
+  fires = place.map.objects.flatMap((o): Fire[] => (o.type === 'firepit' ? [{ ...footOf(o), r: 3 }] : o.type === 'forge' ? [{ x: o.footprint.x + 0.8, y: o.footprint.y + o.footprint.h + 0.3, r: 2.4 }] : []));
+  scene = { w: place.w, h: place.h, ground: place.shown, ice: place.ice, stress: place.stress, glow: place.glow, ...(place.map.numbers.crestY0 !== undefined ? { paved: place.paved } : {}), focus: life.signe, fires: fires.slice(0, 6) };
   journal.setMap({
     width: place.w,
     height: place.h,
@@ -154,6 +168,7 @@ function live(): void {
     places: place.map.places,
     signe: () => life.tile,
     flat: true,
+    gorge: place.map.numbers.crestY0 !== undefined,
   });
   cam.jump(life.signe.x, life.signe.y - 3);
   here = '';
@@ -183,19 +198,17 @@ function act(): void {
   bar.clear();
   life.stop();
   if (it.kind === 'take') {
-    hud.ask('', "The wolf can't get away from you, all ribs and teeth. You could take everything it is.", [
+    hud.ask('', life.foes!.kind === 'thief' ? "Knut can't get up. Forge, family, all of it: you could take everything he is, up here where the masons can see." : "The wolf can't get away from you, all ribs and teeth. You could take everything it is.", [
       { label: 'Take everything', run: () => life.takeFrom(it.foe) },
       { label: 'Let it be', run: () => undefined },
     ]);
   } else if (it.kind === 'talk') dialogue.open(it.who, life.talkTo(it.who));
-  else if (it.kind === 'look') dialogue.open(it.thing.inspect!, () => life.save());
-  else if (life.hunted) hud.say('Not with the wolves so close.');
+  else if (it.kind === 'look') dialogue.open(it.thing.inspect!, life.lookAt());
+  else if (life.hunted) hud.say(life.foes!.kind === 'thief' ? 'Not with them so close.' : 'Not with the wolves so close.');
   else {
-    hud.ask('', chapterOneCanEnd(store.state) ? 'Rest at home? The road across the ice is open now. Anything could come over it by morning.' : 'Rest by the fire? Power refills, a wound heals, and what Craft has done fades.', [
-      { label: 'Rest', main: true, run: () => {
-        life.rest();
-        if (pastKallsjo(store.state) && !film.isOpen) theEnd();
-      } },
+    hud.ask('', life.beforeRest, [
+      { label: 'Rest', main: true, run: () => life.rest() },
+      ...(store.state.map === 'kallsjo' && store.state.chapter > 1 ? [{ label: 'Go north to Järnfors', run: () => life.travel('jarnfors') }] : []),
       ...(store.state.flags.weaves_taught ? [{ label: 'Shape and choose Weaves', run: () => weaves.open() }] : []),
       { label: 'Not now', run: () => undefined },
     ]);
@@ -216,30 +229,49 @@ function begin(): void {
 }
 
 function carryOn(): void {
-  const error = storage && continueOldSave(storage, store, place);
+  const error = storage && continueOldSave(storage, store, places);
+  if (!error) goOn();
   if (error) hud.ask('', `The save from the first version could not be read. ${error}`, [{ label: 'Begin from the start', main: true, run: begin }]);
 }
 
-/** The first version has what is not here yet: chapter 2. */
 const firstVersion = { label: 'Play the first version', run: () => location.assign('classic.html') };
 
-/** The story goes on from here, but not in the new look yet: never leave anyone looking for the way. */
-function theEnd(): void {
-  hud.ask('The end, for now', 'Chapter 1 is over. Järnfors is not in the new look yet. Your game is kept, and goes on from here when it is.', [
-    { label: 'Stay in Kallsjö', main: true, run: () => undefined },
-    firstVersion,
+/** Chapter 1 is over, and she is still at home: never leave anyone looking for the way. */
+function northward(): void {
+  hud.ask('Järnfors', 'The Tithe has gone north with her, on the road you opened. There is nothing to wait for here.', [
+    { label: 'Go north to Järnfors', main: true, run: () => life.travel('jarnfors') },
+    { label: 'Stay in Kallsjö a while', run: () => hud.say('The village is quieter now. When you are ready, take the road north, or ask for it by your fire.', 7000) },
   ]);
+}
+
+/** As far as the story is written. */
+function theEnd(): void {
+  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem, and that part of the story is not written yet. Your game is kept.', [
+    { label: 'Stay in Järnfors a while', main: true, run: () => undefined },
+    { label: 'Start over', run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
+  ]);
+}
+
+/** A game taken up again: its film if she has not seen it, or where the story stands. */
+function goOn(): void {
+  const { chapter, map } = store.state;
+  if (chapter > 2) theEnd();
+  else if (chapter === 2 && map === 'kallsjo') northward();
+  else life.open();
+}
+
+function sureTo(text: string, label: string, run: () => void): void {
+  hud.ask('', text, [{ label, main: true, run }, { label: 'Keep playing', run: () => undefined }]);
 }
 
 function menu(): void {
   if (busy()) return;
   letGo();
   bar.clear();
-  const sure = (text: string, label: string, run: () => void) => () =>
-    hud.ask('', text, [{ label, main: true, run }, { label: 'Keep playing', run: () => undefined }]);
+  const sure = (text: string, label: string, run: () => void) => () => sureTo(text, label, run);
   hud.ask('', 'Your game here is saved whenever you stop.', [
     { label: 'Keep playing', main: true, run: () => undefined },
-    ...(hasOldSave(storage) && !oldSaveIsPastKallsjo(storage) ? [{ label: 'Carry on from the first version', run: sure('What you have done here is replaced by your game from the first version, as it is now. That one is not changed.', 'Replace it', carryOn) }] : []),
+    ...(hasOldSave(storage) ? [{ label: 'Carry on from the first version', run: sure('What you have done here is replaced by your game from the first version, as it is now. That one is not changed.', 'Replace it', carryOn) }] : []),
     { label: 'Start over', run: sure('What you have done here is forgotten. The first version is not changed.', 'Forget it', begin) },
     firstVersion,
   ]);
@@ -372,7 +404,10 @@ function whereabouts(): void {
   const onIce = place.ground[i] === ICE;
   sound.step(place.map.ground[i] === PLANKS ? 'wood' : onIce ? 'ice' : 'snow');
   sound.setExposure(onIce ? 1 : 0.25);
-  sound.setFireNearness(Math.max(0, 1 - Math.min(...scene.fires.map((f) => Math.hypot(f.x - signe.x, f.y - signe.y))) / 7));
+  const near6 = (f: Fire) => Math.hypot(f.x - signe.x, f.y - signe.y);
+  const lit = [...fires, ...place.things.filter((o) => o.type === 'lantern').map((o): Fire => ({ ...footOf(o), r: 1.6 }))].filter((f) => !place.flooded(f.x, f.y - 1.5)).sort((a, b) => near6(a) - near6(b));
+  scene.fires = lit.slice(0, 6);
+  sound.setFireNearness(lit.length ? Math.max(0, 1 - near6(lit[0]!) / 7) : 0);
 }
 
 /** The point just above someone's head, in CSS pixels, or null if they are out of sight. */
@@ -418,6 +453,7 @@ function frame(dt: number, whole = 0): void {
   const kept = { coat: A.hasKeepsake(store.state, 'coat'), swim: A.hasKeepsake(store.state, 'swim') };
   figures.draw(g, scene, signe, place.people as Life['people'], kept, v, innerWidth, innerHeight, dt, clock, WIND, {
     foes: life.foes?.all ?? [],
+    thieves: life.foes?.kind === 'thief',
     tell: tuning.values.foeTell,
     aim: aiming(),
     tracks: tracks.squares,
@@ -426,10 +462,10 @@ function frame(dt: number, whole = 0): void {
 }
 
 function aiming(): Stir['aim'] {
-  const spell: Spell | null = busy() ? null : bar.spell;
+  const spell: Magic | null = busy() ? null : bar.spell;
   if (!spell) return null;
   const at = cam.toGround(pointer.x, pointer.y, innerWidth, innerHeight);
-  return { spell, at: life.aim(spell, at.x, at.y), reach: reachOf(spell, tuning.values) };
+  return { spell, at: life.aimAny(spell, at.x, at.y), reach: reachOf(spell, tuning.values) };
 }
 
 live();
@@ -439,17 +475,13 @@ addEventListener('pagehide', () => {
   if (!busy() && store.hasSave()) life.save();
 });
 if (!store.hasSave() || loadError) {
-  const about = 'Chapter 1 can be played here. Chapter 2 is only in the first version so far.';
-  const past = oldSaveIsPastKallsjo(storage);
-  const old = hasOldSave(storage) && !past;
-  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Kallsjö, in its new look.'}\n${past ? 'Your game has gone on to Järnfors, which is only in the first version so far. Carry on there, or begin again here: neither changes the other.' : about}`, [
-    ...(past ? [{ ...firstVersion, label: 'Carry on in the first version', main: true }] : []),
+  const old = hasOldSave(storage);
+  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Magic is memory. Every bit of it costs someone a piece of who they are.'}\nTwo chapters: Kallsjö, and Järnfors.`, [
     ...(old ? [{ label: 'Carry on from the first version', main: true, run: carryOn }] : []),
-    { label: old ? 'Begin from the start' : 'Begin', main: !old && !past, run: begin },
-    ...(past ? [] : [firstVersion]),
+    { label: old ? 'Begin from the start' : 'Begin', main: !old, run: begin },
+    firstVersion,
   ]);
-} else if (pastKallsjo(store.state)) theEnd();
-else life.open();
+} else goOn();
 
 let last = performance.now();
 let slow = 0;
@@ -467,4 +499,4 @@ function loop(now: number): void {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (import.meta.env.DEV) Object.assign(window, { proto: { place, store, cam, frame, held, hud, film, bar, dialogue, journal, castAt, onScreen, get life() { return life; }, get signe() { return life.signe; }, get quality() { return quality; } } });
+if (import.meta.env.DEV) Object.assign(window, { proto: { get place() { return place; }, ground, store, cam, frame, held, hud, film, bar, dialogue, journal, castAt, onScreen, get life() { return life; }, get signe() { return life.signe; }, get quality() { return quality; } } });

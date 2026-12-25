@@ -1,5 +1,6 @@
 import { ECHO_INTERVAL_MS, MEETING_INTERVAL_MS, PERSON_IDLE_MS, PERSON_WALK_MS_PER_TILE } from '../config';
 import { MEETINGS } from '../../content/data/meetings';
+import type { KinAction } from '../../content/data/kin';
 import { NPCS, peopleOf, type NpcId, type SpotName } from '../../content/data/npcs';
 import { PLACES } from '../../content/data/places';
 import type { Tile } from '../iso/types';
@@ -8,21 +9,26 @@ import type { Effect } from '../audio/sound';
 import * as A from '../state/actions';
 import { SketchMemory } from '../state/explored';
 import type { GameStore } from '../state/store';
-import { chapterOneEnding, INTRO, type Beat } from '../../content/data/cinematics';
-import { chapterOneCanEnd, endChapterOne } from '../systems/chapters';
+import { ARRIVALS, chapterOneEnding, chapterTwoEnding, INTRO, type Beat } from '../../content/data/cinematics';
+import { chapterOneCanEnd, chapterTwoCanEnd, endChapterOne, endChapterTwo } from '../systems/chapters';
 import { cast, personStepsOnto, stepOnto, wouldBreakUnderPerson, wouldBreakUnderSigne, type Spell } from '../systems/craft';
+import { damOutcome, flood, restInJarnfors, restsLeft, type DamOutcome } from '../systems/dam';
 import type { DialogueRunner } from '../systems/dialogue';
+import { castKin } from '../systems/kin';
 import { PeopleSim } from '../systems/people';
 import { questsWouldChange, updateQuests, view as questView } from '../systems/quests';
+import { afterKnut, FLAG_THIEVES, letThievesGo, thievesDue, thievesStopped } from '../systems/thieves';
 import type { MapObject } from '../systems/tiledMap';
 import { FLAG_ICE_ROAD_OPEN, FLAG_KNOWS_SAFE_ROUTE, WorldModel } from '../systems/world';
 import { encodeTrackStarts } from '../systems/combat';
 import { Foes, type Foe } from './foes';
-import { aim, type Aimed, type Caster } from './magic';
-import { onRoute, type Place } from './place';
+import { aim, aimKin, type Aimed, type Caster, type KinAimed, type Magic } from './magic';
+import { onRoute, PLANKS, type Place } from './place';
+import { floodSquares } from './water';
 
-// What goes on in Kallsjö: Signe walking, people about their day, the ice, her
-// magic, the wolves, the quests, and what is remembered. No DOM and no pictures in here, so the whole
+// What goes on where she is, in Kallsjö or in Järnfors: Signe walking, people
+// about their day, the ice, her magic, the wolves, the dam and those who would
+// take it apart, the quests, and what is remembered. No DOM and no pictures in here, so the whole
 // story can be played in a test. The page says what it looks like (main.ts).
 
 /** What the page is told, to show or to sound. */
@@ -35,14 +41,24 @@ export interface Telling {
   /** Someone went through the ice here. */
   splash(x: number, y: number): void;
   /** A spell took hold here. */
-  spell(action: Spell['action'], at: Aimed): void;
+  spell(spell: Magic, at: { x: number; y: number; r: number }): void;
   /** She was bitten, or something was struck. */
   blow(x: number, y: number, hers: boolean): void;
   /** Plays a film, and says when it is over. */
   film(beats: readonly Beat[], done: () => void): void;
-  /** Chapter 1 has ended, film and all. */
-  chapterOver(): void;
+  /** A question for the player. */
+  ask(title: string, text: string, choices: Answer[]): void;
+  /** She has come to another district, and another Life goes on there. */
+  arrived(): void;
+  /** A chapter has ended, film and all. */
+  chapterOver(chapter: 1 | 2): void;
   died(lines: string[]): void;
+}
+
+export interface Answer {
+  label: string;
+  run(): void;
+  main?: boolean;
 }
 
 export interface Person extends Body {
@@ -75,6 +91,10 @@ export const FLAG_WOLF_TRACKS = 'wolf_tracks';
 const PUSH_SPEED = 13;
 /** Nobody sleeps with them this close. */
 const TOO_CLOSE = 14;
+/** The thieves are up on the crest (saved, so a reload brings them back). */
+const FLAG_THIEVES_FIGHTING = 'thieves_fighting';
+/** Knut leads them. */
+const KNUT = 0;
 
 /** What became of a spell. `short`: not enough Power; nothing was spent, and nothing happened. */
 export type CastResult = 'done' | 'nothing' | 'short';
@@ -82,6 +102,9 @@ export type CastResult = 'done' | 'nothing' | 'short';
 const LOOKS: Record<string, string> = {
   place_statue: 'Look at the statue', place_maren_home: 'Look at the doorpost', place_tithe_sled: 'Look at the sled',
   place_stranded_sled: 'Look at the sled', place_cairn: 'Look at the cairn', place_shelter: 'Look at the shelter',
+  place_dam_statue: 'Look at the statue', place_gallery: 'Look in at the door', place_relief_cut: 'Look at the blocks', place_hollow_house: 'Look at the house',
+  place_apprentices_hall: 'Look at the lintel', place_tithe_house: 'Look at the slate', place_drawing_table: 'Look at the table', place_tally_sticks: 'Look in the chest',
+  place_dam_crack: 'Look at the crack',
 };
 
 export class Life {
@@ -132,7 +155,7 @@ export class Life {
     this.echoIn = this.between(ECHO_INTERVAL_MS);
 
     const home = new Map(map.objects.filter((o) => o.npc).map((o) => [o.npc as NpcId, o]));
-    const defs = peopleOf('kallsjo').filter((n) => home.has(n.id));
+    const defs = peopleOf(store.state.map).filter((n) => home.has(n.id));
     this.people = defs.map((n) => {
       const f = home.get(n.id)!.footprint;
       return { id: n.id, x: f.x + 0.5, y: f.y + 0.5, vx: 0, vy: 0, face: Math.PI / 2, stride: 0, hollow: store.state.npcs[n.id].hollowed };
@@ -175,6 +198,7 @@ export class Life {
     if (A.hasFallen(store.state, store.tuningValues)) this.die();
     // Kept in the middle of it: those that were left are still out there.
     this.wolvesWait();
+    if (store.state.flags[FLAG_THIEVES_FIGHTING] && !store.state.flags[FLAG_THIEVES] && !this.fallen) this.thievesCome();
   }
 
   /** Stops listening: another Life takes over. */
@@ -211,10 +235,11 @@ export class Life {
     this.place.settle(dt);
     this.slideThings(dt);
     this.foes?.update(dt, s, this.byFire());
-    if (this.foes && this.foes.all.length === 0) this.foes = null;
+    if (this.foes && this.foes.all.length === 0 && (this.foes.kind === 'wolf' || !this.foes.hunting)) this.foes = null;
     if (this.fallen) return;
     if (this.foes?.hunting && this.foes.kind === 'wolf' && store.state.flags[FLAG_ICE_ROAD_OPEN]) this.roadWithoutThem();
     this.wolvesWait();
+    if (this.knutWaits) return this.askKnut();
     this.edge(my);
     this.updatePeople(dt, busy);
   }
@@ -223,11 +248,11 @@ export class Life {
   subject(): Subject | null {
     const s = this.signe;
     const foe = this.foes?.helpless(s);
-    if (foe) return { kind: 'take', foe, name: 'Take everything' };
+    if (foe) return { kind: 'take', foe, name: this.foes!.kind === 'thief' ? 'Take everything from Knut' : 'Take everything' };
     let who: Person | null = null;
     let near = TALK;
     for (const p of this.people) {
-      if (this.store.state.npcs[p.id].gone) continue;
+      if (this.away(p.id)) continue;
       const d = Math.hypot(p.x - s.x, p.y - s.y);
       if (d < near) [who, near] = [p, d];
     }
@@ -242,7 +267,7 @@ export class Life {
     }
     if (!best) return null;
     return best.rest && !best.broken
-      ? { kind: 'rest', thing: best, name: best.type === 'house' ? 'Rest at home' : 'Rest here' }
+      ? { kind: 'rest', thing: best, name: best.type === 'house' ? 'Rest at home' : best.type === 'inn' ? 'Rest at the inn' : 'Rest here' }
       : { kind: 'look', thing: best, name: LOOKS[best.inspect!] ?? 'Look closer' };
   }
 
@@ -255,8 +280,13 @@ export class Life {
     this.signe.face = Math.atan2(p.y - this.signe.y, p.x - this.signe.x);
     const knew = store.state.impressions[who]?.length ?? 0;
     const wasHollow = store.state.npcs[who].hollowed;
+    const domains = store.state.domains.length;
     return () => {
       this.talking = null;
+      if (store.state.domains.length > domains) {
+        tell.announce('A new domain: Kin', 'You can feel the living now the way you feel the made: how they hold, and where they hurt. Kin is beside your Craft.');
+        tell.sound('chime');
+      }
       if (!wasHollow && store.state.npcs[who].hollowed) {
         // Not the Hearth: a one-time reserve, so tell the player where the Power went.
         const gained = `+${store.tuningValues.hollowingReserve} Power, once. Your Hearth will refill less from now on.`;
@@ -288,26 +318,34 @@ export class Life {
     this.saved = true;
   }
 
-  /** Whether the story has come to where the new look ends. The end of chapter 1 waits for its films (docs/new-look.md, step 5). */
-  get atTheEnd(): boolean {
-    const { state } = this.store;
-    return state.chapter > 1 || chapterOneCanEnd(state);
-  }
-
   /** Whether they are near enough to keep her awake. */
   get hunted(): boolean {
     const { foes, signe: s } = this;
     return !!foes?.hunting && foes.all.some((f) => !f.down && Math.hypot(f.x - s.x, f.y - s.y) < TOO_CLOSE);
   }
 
-  /** A night by the fire. */
+  /** Before she lies down: what a night here means now. */
+  get beforeRest(): string {
+    const { state } = this.store;
+    if (chapterOneCanEnd(state)) return 'Rest at home? The road across the ice is open now. Anything could come over it by morning.';
+    if (chapterTwoCanEnd(state)) return 'Rest at the inn? Whatever the dam is now, there is nothing left here that needs you. In the morning the road north is open.';
+    return `Rest ${state.map === 'kallsjo' ? 'by the fire' : 'at the inn'}? Power refills, a wound heals, and what your magic has done fades.`;
+  }
+
+  /** A night by the fire. In Järnfors it brings the bell, or the break, nearer. */
   rest(): void {
     const { store, tell } = this;
     const ending = chapterOneCanEnd(store.state);
+    const endingTwo = chapterTwoCanEnd(store.state);
+    // Asleep with them still up on the crest: that is letting them.
+    if (this.foes?.kind === 'thief' && this.foes.hunting) return this.letThem(true);
     store.update(A.restAtHome);
+    const night = store.update((s, t) => restInJarnfors(s, t));
     this.save();
     store.saveRestPoint();
     if (ending) return this.endChapter();
+    if (endingTwo) return this.endSecondChapter();
+    if (night) return this.damNight(night);
     const power = store.state.power;
     const rested = A.echoCount(store.state) > 0
       ? `You rest by the fire, but other lives crowd in around it. Power refills to ${power}. You will remember this.`
@@ -315,13 +353,27 @@ export class Life {
     tell.say(rested, 5000);
   }
 
-  /** A game's first film, once. Remembered when it has been seen, so that a reload in the middle shows it again. */
+  /** The first film of a game, or of a new place, once. Remembered when it has been seen, so that a reload in the middle shows it again. */
   open(): void {
-    if (this.store.state.flags.intro_seen) return;
-    this.tell.film(INTRO, () => {
-      this.store.update((s) => A.setFlag(s, 'intro_seen', true));
+    const { state } = this.store;
+    const arrival = ARRIVALS[state.map];
+    const flag = arrival ? `arrived_${state.map}` : 'intro_seen';
+    if (state.flags[flag]) return;
+    this.tell.film(arrival ? arrival(state.chapters.at(-1)) : INTRO, () => {
+      this.store.update((s) => A.setFlag(s, flag, true));
       this.save();
     });
+  }
+
+  /** Off to another district. Whoever listens to the store begins a new Life there. */
+  travel(map: string): void {
+    const at = this.standing();
+    this.store.rebuild((s) => {
+      A.setPosition(s, at);
+      A.travel(s, map);
+    });
+    this.store.save();
+    this.tell.arrived();
   }
 
   /** The morning after the road opened: the Tithe has taken Lilja. */
@@ -331,14 +383,163 @@ export class Life {
     const record = store.update((s) => endChapterOne(s));
     store.save();
     store.saveRestPoint();
-    tell.film(chapterOneEnding(record, { torvaldHollowed }), () => tell.chapterOver());
+    tell.film(chapterOneEnding(record, { torvaldHollowed }), () => tell.chapterOver(1));
+  }
+
+  /** The dam is decided, and the road goes on north. */
+  private endSecondChapter(): void {
+    const { store, tell } = this;
+    const record = store.update((s) => endChapterTwo(s));
+    store.save();
+    store.saveRestPoint();
+    tell.film(chapterTwoEnding(record), () => tell.chapterOver(2));
+  }
+
+  // --- The dam ----------------------------------------------------------------------------------------
+
+  /** What came with the night: the bell rings, it has rung all night, or the dam broke. */
+  private damNight(night: 'rang' | 'ticked' | 'broke'): void {
+    const { store, tell } = this;
+    if (night === 'broke') return this.damDecided('broken');
+    tell.sound('fall');
+    if (night === 'rang') return tell.announce('The flood-bell', 'You wake to it: the bell on the dam, ringing and ringing. A crack has opened across the crest. The masons give it three nights.');
+    if (thievesDue(store.state)) return this.thievesAtNight();
+    const left = restsLeft(store.state);
+    tell.say(`The bell rang all night. ${left === 1 ? 'One more night, the masons say.' : `${left} more nights, the masons say.`}`, 6000);
+  }
+
+  /** She looks closely at something. What she decides there may be the dam. Returns what to do when she has. */
+  lookAt(): () => void {
+    this.stop();
+    const before = damOutcome(this.store.state);
+    return () => {
+      const dam = damOutcome(this.store.state);
+      if (dam && dam !== before) this.damDecided(dam);
+      this.save();
+    };
+  }
+
+  /** The dam is saved one way, or lost: the water goes where it goes. */
+  private damDecided(outcome: DamOutcome): void {
+    const { store, tell, place, signe: s } = this;
+    const { cutOutX, cutOutY } = place.map.numbers;
+    // The plug is at the head of the cut, and so is she.
+    if (outcome === 'relief') Object.assign(s, { x: cutOutX! + 0.5, y: cutOutY! + 0.5, vx: 0, vy: 0 });
+    const wet = floodSquares(place, outcome);
+    if (wet.some((q) => q.x === this.tile.x && q.y === this.tile.y)) Object.assign(s, { x: place.map.spawn.x + 0.5, y: place.map.spawn.y + 0.5, vx: 0, vy: 0 });
+    this.safe = { x: s.x, y: s.y };
+    if (wet.length > 0) store.update((st) => flood(st, wet));
+    if (outcome === 'broken') {
+      tell.sound('splash');
+      tell.announce('The dam went at dawn', 'The city is rooftops in brown water. The people climbed above it in the night. Nobody blames you. They just say: when the dam went.');
+    } else {
+      tell.sound('chime');
+      if (outcome === 'relief') tell.say('You get up out of the cut, and it goes past beneath you, all of it, on its way down.', 6000);
+    }
+    this.save();
+  }
+
+  /** Somebody is up on the crest with bars, in the dark. */
+  private thievesAtNight(): void {
+    this.tell.ask('', 'In the night, iron is screaming up on the crest: someone is prying the cramps out of the dam.', [
+      { label: 'Go up to the crest', main: true, run: () => {
+        const n = this.place.map.numbers;
+        Object.assign(this.signe, { x: n.thievesSigneX! + 0.5, y: n.thievesSigneY! + 0.5, vx: 0, vy: 0, face: 0 });
+        this.safe = { x: this.signe.x, y: this.signe.y };
+        this.thievesCome();
+        this.save();
+      } },
+      { label: 'Let them', run: () => this.letThem() },
+    ]);
+  }
+
+  /** They have their iron, and are gone with it before anyone is up. */
+  private letThem(sleeps = false): void {
+    const { store, tell } = this;
+    this.foes = null;
+    const result = store.update((s, t) => {
+      if (sleeps) A.restAtHome(s, t);
+      A.setFlag(s, FLAG_THIEVES_FIGHTING, false);
+      return letThievesGo(s);
+    });
+    this.save();
+    store.saveRestPoint();
+    if (result === 'broke') return this.damDecided('broken');
+    tell.say("By morning they're gone, and their families with them. The crack is wider: a night less.", 7000);
+  }
+
+  /** Knut and two more from the lower quarter, with pry-bars. */
+  private thievesCome(): void {
+    const { store, tell, place, random } = this;
+    const n = place.map.numbers;
+    const starts = [0, 1, 2].map((i) => ({ x: n[`thief${i}X`]! + 0.5, y: n[`thief${i}Y`]! + 0.5 }));
+    this.foes = new Foes('thief', starts, place, {
+      bite: (f) => this.bitten(f),
+      thud: (f) => {
+        tell.sound('hit');
+        tell.blow(f.x, f.y, false);
+      },
+      through: (f) => {
+        tell.sound('crack');
+        tell.splash(f.x, f.y);
+        tell.say(`The plank goes under ${f.id === KNUT ? 'Knut' : 'him'}. He drops to the ledge below, hurt, and stays there.`, 3500);
+      },
+      fled: () => tell.say('A thief throws down his bar and runs for the stairs.', 2500),
+      breaks: (f) => this.breaksUnder(f),
+      over: () => this.thievesGone(),
+    }, () => store.tuningValues, random, starts.length, KNUT, (_x, y) => y < n.crestY0! || y > n.crestY1! + 1, { x: n.stairEX! + 1.5, y: n.crestY1! + 3 });
+    store.update((s) => A.setFlag(s, FLAG_THIEVES_FIGHTING, true));
+    tell.announce('Up on the crest', 'Three of them, with bars, and Knut in front. They mean to have the iron. They swing where you are going: be somewhere else, or let a plank go under them.');
+  }
+
+  private thievesGone(): void {
+    const { store, tell } = this;
+    store.update((s) => {
+      A.setFlag(s, FLAG_THIEVES_FIGHTING, false);
+      thievesStopped(s);
+    });
+    this.save();
+    tell.announce('The thieves are gone', 'The cramps stay in the stone tonight. The crack slows: the masons give it one more night.');
+    if (store.state.npcs.knut.hollowed) return;
+    // Out of the middle of the moment that ended it.
+    this.knutWaits = true;
+  }
+  private knutWaits = false;
+
+  /** Knut, beaten: what now is hers to say. */
+  private askKnut(): void {
+    const { store, tell } = this;
+    this.knutWaits = false;
+    const knut = this.foes?.all.find((f) => f.id === KNUT);
+    const choose = (what: 'spare' | 'offer' | 'hollow') => () => {
+      store.update((s, t) => afterKnut(s, t, what));
+      if (knut && what === 'hollow') this.foes?.empty(knut);
+      else if (knut) this.foes?.release(knut);
+      if (what === 'hollow') tell.sound('hollow');
+      tell.say({
+        spare: 'You let him go. He looks back once from the stairs.',
+        offer: 'He gives you the morning the forge first answered to him. To buy his family a way out of the water.',
+        hollow: `The masons on the towers see it. +${store.tuningValues.hollowingReserve} Power, once. Your Hearth will refill less from now on.`,
+      }[what], 6000);
+      this.save();
+    };
+    tell.ask('', `Knut is ${knut?.state === 'yield' ? 'on his knees on the stone, his bar thrown down' : 'on the ledge below, holding his arm'}. “Go on, then.”`, [
+      { label: 'Spare him', main: true, run: choose('spare') },
+      { label: 'Ask him for something', run: choose('offer') },
+      { label: 'Take everything', run: choose('hollow') },
+    ]);
+  }
+
+  /** Not to be met where they usually are: gone, or Knut while he is up on the crest. */
+  private away(id: NpcId): boolean {
+    return !!this.store.state.npcs[id].gone || (id === 'knut' && this.foes?.kind === 'thief');
   }
 
   // --- Magic ------------------------------------------------------------------------------------------
 
   private get caster(): Caster {
     const { place, world, signe, store } = this;
-    return { place, world, signe, state: store.state, t: store.tuningValues, people: this.people.filter((p) => !store.state.npcs[p.id].gone) };
+    return { place, world, signe, state: store.state, t: store.tuningValues, people: this.people.filter((p) => !this.away(p.id)) };
   }
 
   /** Where a spell would land if she aimed it there, and what it would do. */
@@ -355,10 +556,46 @@ export class Life {
     return this.foes?.kind === 'wolf' ? this.foes.all.find((f) => f.state === 'drown' && Math.hypot(f.x - at.x, f.y - at.y) < at.r + 0.5) : undefined;
   }
 
+  /** Who or what Kin would reach if she aimed it there. */
+  aimAny(spell: Magic, x: number, y: number): Aimed | KinAimed {
+    return 'kin' in spell ? aimKin(this.caster, spell.kin, this.foes?.all ?? [], x, y) : this.aim(spell, x, y);
+  }
+
+  /** Uses Kin on someone living, herself or another. */
+  private castKin(spell: { kin: KinAction }, x: number, y: number): CastResult {
+    const { store, tell } = this;
+    const at = aimKin(this.caster, spell.kin, this.foes?.all ?? [], x, y);
+    if (!at.plan.ok) {
+      tell.say(at.plan.reason, 3000);
+      return 'nothing';
+    }
+    const { kin, foe } = at.plan;
+    const have = A.availablePower(store.state);
+    if (have < kin.cost) {
+      tell.say(`That needs ${kin.cost} Power. You have ${have}.`, 4000);
+      return 'short';
+    }
+    let message = store.update((s) => castKin(s, kin));
+    if (kin.target.kind === 'person' && kin.action === 'sense') {
+      const { id } = kin.target;
+      message = this.lines.linesOf(store.state.npcs[id].hollowed ? 'sense_hollow' : `sense_${id}`).map((l) => l.text).join(' ');
+    }
+    if (foe && kin.action === 'calm') this.foes!.calm(foe, store.tuningValues.kinCalmSeconds);
+    // The rules speak of wolves; these are men, and frightened ones.
+    if (foe && this.foes!.kind === 'thief') message = kin.action === 'calm' ? 'His bar comes down. For a moment he only stands there.' : 'He is thinking of a cart, and who has to fit on it.';
+    if (at.x !== this.signe.x || at.y !== this.signe.y) this.signe.face = Math.atan2(at.y - this.signe.y, at.x - this.signe.x);
+    tell.spell(spell, at);
+    tell.sound(kin.action === 'sense' ? 'echo' : 'mend');
+    tell.say(message, kin.action === 'sense' ? 9000 : 4000);
+    store.save();
+    return 'done';
+  }
+
   /** Casts a spell at a place. If nothing would come of it, it costs nothing. */
-  cast(spell: Spell, x: number, y: number): CastResult {
+  cast(spell: Magic, x: number, y: number): CastResult {
     const { store, tell, place } = this;
     if (this.fallen) return 'nothing';
+    if ('kin' in spell) return this.castKin(spell, x, y);
     const at = this.aim(spell, x, y);
     if (!at.plan.ok) {
       tell.say(at.plan.reason, 3000);
@@ -382,13 +619,14 @@ export class Life {
       });
     } else if (plan.tiles?.length === 0) message = store.update((s) => (A.spendPower(s, plan.cost), ''));
     else message = store.update((s, t) => cast(this.world, s, t, plan));
+    if (plan.tiles?.length && plan.tiles.every((q) => place.map.ground[q.y * place.w + q.x] === PLANKS)) message = message.replace(/^The ice.*?\.( It will not hold the next weight\.)?/, spell.action === 'strengthen' ? 'The planks draw together and hold.' : spell.modifier === 'trigger' ? 'The planks look whole. They will not hold the next weight.' : 'The planks crack and fall away.');
     place.flare(closes ?? plan.tiles ?? place.squares(at.x, at.y, at.r));
     if (freezes) {
       this.foes!.freeze(freezes);
       store.update((s) => A.closeIce(s, Math.floor(freezes.x), Math.floor(freezes.y)));
       message = 'The water closes round the wolf. It is held there, alive, looking at you.';
     }
-    tell.spell(spell.action, at);
+    tell.spell(spell, at);
     tell.sound(spell.action);
     if (spell.action === 'weaken' && plan.tiles && spell.modifier !== 'trigger') tell.sound('crack');
     if (plan.pushTo && was) {
@@ -472,6 +710,7 @@ export class Life {
   /** Those she once met keep to the road north of the cracks, and come when she does. */
   private wolvesWait(): void {
     const { flags } = this.store.state;
+    if (this.place.map.numbers.bandY0 === undefined) return;
     if (this.foes || !flags[FLAG_WOLVES_HUNTING] || flags[FLAG_WOLVES_GONE]) return;
     if (this.signe.y < this.place.map.numbers.bandY0! && !this.place.onLand(this.signe.x, this.signe.y)) this.wolvesCome(true);
   }
@@ -504,12 +743,13 @@ export class Life {
     this.grace = store.tuningValues.biteGrace;
     s.vx += f.vx * 0.7;
     s.vy += f.vy * 0.7;
-    tell.sound('bite');
+    const thief = this.foes?.kind === 'thief';
+    tell.sound(thief ? 'hit' : 'bite');
     tell.blow(s.x, s.y, true);
     store.update((st, t) => {
-      for (let i = 0; i < t.wolfBiteWounds; i++) A.addWound(st, t);
+      for (let i = 0; i < (thief ? 1 : t.wolfBiteWounds); i++) A.addWound(st, t);
     });
-    if (!this.fallen) tell.say('Teeth in your arm. You tear free.', 2500);
+    if (!this.fallen) tell.say(thief ? 'A pry-bar catches your shoulder.' : 'Teeth in your arm. You tear free.', 2500);
   }
 
   /** One of them is out of it: a reload brings back only the others. */
@@ -540,6 +780,14 @@ export class Life {
     const { store, tell } = this;
     if (this.foes?.helpless(this.signe, 2.2) !== f) {
       tell.say('It is on its feet again.', 2500);
+      return;
+    }
+    if (this.foes.kind === 'thief') {
+      store.update((s, t) => afterKnut(s, t, 'hollow'));
+      tell.sound('hollow');
+      tell.say(`The masons on the towers see it. +${store.tuningValues.hollowingReserve} Power, once. Your Hearth will refill less from now on.`, 6000);
+      this.foes.empty(f);
+      this.save();
       return;
     }
     store.update((s, t) => A.hollowWolf(s, t));
@@ -598,6 +846,7 @@ export class Life {
    */
   private crossing(): void {
     const { bandY0, bandY1 } = this.place.map.numbers;
+    if (bandY0 === undefined) return;
     const { x, y } = this.tile;
     if (this.place.ground[y * this.place.w + x] !== ICE) {
       this.side = null; // round by the shore is not across the ice
@@ -623,10 +872,26 @@ export class Life {
   private edge(my: number): void {
     if (this.warned > 0) return;
     const { signe: s, place, tell } = this;
-    if (my > 0.3 && s.y > place.h - 1.2) tell.say('The pass is snowed shut. Nobody gets out this way before spring.');
-    else if (my < -0.3 && s.y < 1.2) tell.say(this.atTheEnd ? "The road goes on to Järnfors. That part isn't in the new look yet. (Menu: Play the first version)" : 'The road goes on north, toward Kronvall. Not today.');
-    else return;
+    const { state } = this.store;
+    const south = my > 0.3 && s.y > place.h - 1.2;
+    const north = my < -0.3 && s.y < 1.2;
+    if (!south && !north) return;
     this.warned = 6;
+    if (state.map === 'jarnfors') {
+      if (north) return tell.say('The ice goes on into the gorge, and nobody has walked on it. There is nothing for you out there.');
+      this.stop();
+      return tell.ask('', 'The Tithe road goes south from here: four days to Kallsjö, and four days back.', [
+        { label: 'Stay in Järnfors', main: true, run: () => undefined },
+        { label: 'Go home to Kallsjö', run: () => this.travel('kallsjo') },
+      ]);
+    }
+    if (south) return tell.say('The pass is snowed shut. Nobody gets out this way before spring.');
+    if (state.chapter < 2) return tell.say(chapterOneCanEnd(state) ? 'The road goes on north, open now. It is late, and your fire is behind you. (Rest at home)' : 'The road goes on north, toward Kronvall. Not today.');
+    this.stop();
+    tell.ask('', 'The road north. They took her this way.', [
+      { label: 'Go north to Järnfors', main: true, run: () => this.travel('jarnfors') },
+      { label: 'Not yet', run: () => undefined },
+    ]);
   }
 
   /** The square to come back to: never one on ice that breaks. */
@@ -728,7 +993,7 @@ export class Life {
       if (speed > 0.4) p.face = Math.atan2(p.vy, p.vx);
       else if (!p.hollow && close < 4) p.face = Math.atan2(s.y - p.y, s.x - p.x);
     }
-    this.place.people = this.people.filter((p) => !state.npcs[p.id].gone);
+    this.place.people = this.people.filter((p) => !this.away(p.id));
   }
 
   /** The world changed: people whose spot moves with it (the hermit to the fire, Lilja and Olle onto the open road). */
@@ -747,6 +1012,9 @@ export class Life {
 
   private spot(name: SpotName): Tile | null {
     const n = this.place.map.numbers;
+    // 'brita-crest' is where the map's britaCrestX and britaCrestY say.
+    const key = name.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+    if (n[`${key}X`] !== undefined) return { x: n[`${key}X`]!, y: n[`${key}Y`]! };
     if (name === 'village-fire') return { x: n.hermitVillageX!, y: n.hermitVillageY! };
     if (name === 'ice-road-near') return { x: n.iceRoadX0! + 1, y: n.bandY1! + 6 };
     if (name === 'ice-road-far') return { x: n.iceRoadX0! + 1, y: n.bandY0! - 6 };

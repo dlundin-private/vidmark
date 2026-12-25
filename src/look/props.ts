@@ -247,4 +247,186 @@ export class Props extends Figures {
     g.fillStyle = this.lit([72, 54, 42], (x0 + x1) / 2, y0);
     for (const px of [x0, x1]) g.fillRect(this.sx(px) - u * 0.08, this.sy(y0) - u * 0.35, u * 0.16, u * 0.6);
   }
+
+  /** A stone house: blocks instead of logs, a chimney, and a door in it that shuts. */
+  protected drawStoneHouse(wx: number, wy: number, width: number, o: { hue: RGB; lamp: boolean; bars?: boolean; smoke?: boolean; forge?: boolean; sign?: boolean; marks?: boolean }): void {
+    const { g } = this;
+    const u = this.v.s;
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    const { hue } = o;
+    const c = (k: RGB) => this.lit(k, wx - 2, wy);
+    const w = u * width;
+    const wall = u * 1.75;
+    this.blob(x, y + u * 0.05, w * 1.1, u * 0.4, 'rgba(2,8,16,0.4)');
+    g.fillStyle = c(hue);
+    g.fillRect(x - w, y - wall, w * 2, wall);
+    // Its blocks, no two rows alike.
+    g.strokeStyle = c([hue[0] * 0.68, hue[1] * 0.68, hue[2] * 0.7]);
+    g.lineWidth = Math.max(1, u * 0.035);
+    g.beginPath();
+    for (let row = 0; row < 5; row++) {
+      const top = y - wall + (wall * row) / 5;
+      g.moveTo(x - w, top);
+      g.lineTo(x + w, top);
+      for (let bx = -w + u * (row % 2 ? 0.55 : 0.3); bx < w; bx += u * 0.62) {
+        g.moveTo(x + bx, top);
+        g.lineTo(x + bx, top + wall / 5);
+      }
+    }
+    g.stroke();
+    // The chimney, and the roof with the winter on it.
+    const chimney = x + w * 0.55;
+    g.fillStyle = c([hue[0] * 0.75, hue[1] * 0.75, hue[2] * 0.78]);
+    g.fillRect(chimney, y - wall - u * 1.75, u * 0.42, u * 0.9);
+    g.fillStyle = c([200, 212, 228]);
+    g.beginPath();
+    g.moveTo(x - w * 1.1, y - wall + u * 0.08);
+    g.lineTo(x - w * 0.8, y - wall - u * 1.22);
+    g.lineTo(x + w * 0.8, y - wall - u * 1.22);
+    g.lineTo(x + w * 1.1, y - wall + u * 0.08);
+    g.fill();
+    g.fillStyle = c([84, 88, 104]);
+    g.fillRect(x - w * 1.1, y - wall + u * 0.04, w * 2.2, u * 0.09);
+    if (o.smoke) {
+      for (let i = 0; i < 4; i++) {
+        const k = (this.t * 0.22 + i / 4) % 1;
+        this.blob(chimney + u * (0.2 + k * 0.9 + Math.sin(this.t + i) * 0.08), y - wall - u * (1.85 + k * 1.5), u * (0.16 + k * 0.3), u * (0.13 + k * 0.22), `rgba(150,156,172,${0.3 * (1 - k)})`);
+      }
+    }
+    // The door.
+    const dx = x - w * 0.62;
+    g.fillStyle = o.forge ? 'rgba(255,120,40,0.95)' : c([58, 40, 32]);
+    if (o.forge) {
+      g.shadowColor = '#ff7a20';
+      g.shadowBlur = u * (0.9 + 0.2 * Math.sin(this.t * 7));
+    }
+    g.beginPath();
+    g.moveTo(dx - u * 0.38, y);
+    g.lineTo(dx - u * 0.38, y - u * 0.85);
+    g.quadraticCurveTo(dx, y - u * 1.4, dx + u * 0.38, y - u * 0.85);
+    g.lineTo(dx + u * 0.38, y);
+    g.fill();
+    g.shadowBlur = 0;
+    if (o.forge) {
+      // The anvil, black against the fire.
+      g.fillStyle = 'rgba(24,18,20,0.95)';
+      g.fillRect(dx - u * 0.2, y - u * 0.42, u * 0.4, u * 0.13);
+      g.fillRect(dx - u * 0.09, y - u * 0.3, u * 0.18, u * 0.3);
+    }
+    if (o.marks) {
+      // Nine marks in the lintel, the last scratched out.
+      g.fillStyle = c([214, 210, 196]);
+      for (let i = 0; i < 9; i++) g.fillRect(dx - u * 0.44 + i * u * 0.1, y - u * 1.38, u * (i === 8 ? 0.1 : 0.035), u * 0.13);
+    }
+    // Windows.
+    const count = width > 2.2 ? 3 : 2;
+    for (let i = 0; i < count; i++) {
+      const px = x - w * 0.12 + i * u * 0.95;
+      g.fillStyle = o.lamp ? `rgba(255,196,96,${0.84 + 0.08 * Math.sin(this.t * 3 + i)})` : c([36, 40, 54]);
+      g.shadowColor = '#ff9a30';
+      g.shadowBlur = o.lamp ? u * 0.55 : 0;
+      g.fillRect(px, y - u * 1.2, u * 0.46, u * 0.56);
+      g.shadowBlur = 0;
+      g.strokeStyle = o.bars ? 'rgba(14,16,24,0.95)' : 'rgba(60,44,36,0.95)';
+      g.lineWidth = u * 0.05;
+      g.beginPath();
+      for (const k of o.bars ? [0.25, 0.5, 0.75] : [0.5]) {
+        g.moveTo(px + u * 0.46 * k, y - u * 1.2);
+        g.lineTo(px + u * 0.46 * k, y - u * 0.64);
+      }
+      g.stroke();
+    }
+    if (o.sign) {
+      const sx = dx + u * 0.62;
+      const swing = Math.sin(this.t * 1.4) * u * 0.03;
+      g.strokeStyle = c([70, 52, 40]);
+      g.lineWidth = u * 0.06;
+      g.beginPath();
+      g.moveTo(sx - u * 0.1, y - u * 1.5);
+      g.lineTo(sx + u * 0.34, y - u * 1.5);
+      g.stroke();
+      g.fillStyle = c([150, 60, 44]);
+      g.fillRect(sx - u * 0.05 + swing, y - u * 1.42, u * 0.4, u * 0.32);
+      this.blob(sx + u * 0.15 + swing, y - u * 1.26, u * 0.09, u * 0.08, c([240, 206, 130]));
+    }
+  }
+
+  /** A two-wheeled cart with something heavy on it. */
+  protected drawCart(wx: number, wy: number, load: RGB, winch: boolean): void {
+    const { g } = this;
+    const u = this.v.s;
+    const x = this.sx(wx);
+    const y = this.sy(wy) + u * 0.18;
+    this.blob(x, y, u * 0.6, u * 0.18, 'rgba(2,8,16,0.42)');
+    g.fillStyle = this.lit([104, 76, 52], wx, wy);
+    g.fillRect(x - u * 0.5, y - u * 0.52, u, u * 0.24);
+    g.fillStyle = this.lit(load, wx, wy);
+    if (winch) {
+      g.fillRect(x - u * 0.34, y - u * 0.98, u * 0.1, u * 0.5);
+      g.fillRect(x + u * 0.24, y - u * 0.98, u * 0.1, u * 0.5);
+      this.blob(x, y - u * 0.84, u * 0.3, u * 0.13, this.lit([170, 150, 112], wx, wy));
+    } else {
+      g.fillRect(x - u * 0.4, y - u * 0.82, u * 0.42, u * 0.32);
+      g.fillRect(x + u * 0.04, y - u * 0.74, u * 0.34, u * 0.24);
+    }
+    g.strokeStyle = this.lit([58, 44, 36], wx, wy);
+    g.lineWidth = u * 0.07;
+    for (const k of [-0.3, 0.3]) {
+      g.beginPath();
+      g.arc(x + k * u, y - u * 0.17, u * 0.17, 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+
+  /** A lantern on a post. */
+  protected drawLantern(wx: number, wy: number): void {
+    const { g } = this;
+    const u = this.v.s;
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    g.strokeStyle = this.lit([72, 62, 58], wx, wy);
+    g.lineWidth = u * 0.07;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x, y - u * 1.15);
+    g.stroke();
+    g.shadowColor = '#ff9a30';
+    g.shadowBlur = u * 0.8;
+    this.blob(x, y - u * 1.24, u * 0.12, u * 0.15, `rgba(255,206,112,${0.9 + 0.08 * Math.sin(this.t * 6 + wx)})`);
+    g.shadowBlur = 0;
+  }
+
+  /** Squared stone: a wall's end, or a plug set in a channel. */
+  protected drawBlocks(wx: number, wy: number, width: number, tall: number, letter = ''): void {
+    const { g } = this;
+    const u = this.v.s;
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    const w = width * u;
+    const h = tall * u;
+    g.fillStyle = this.lit([118, 124, 136], wx, wy);
+    g.fillRect(x - w / 2, y - h, w, h);
+    g.fillStyle = this.lit([176, 186, 200], wx, wy);
+    g.fillRect(x - w / 2, y - h - u * 0.16, w, u * 0.2);
+    g.strokeStyle = this.lit([70, 74, 88], wx, wy);
+    g.lineWidth = Math.max(1, u * 0.05);
+    g.beginPath();
+    const rows = Math.max(2, Math.round(tall / 0.45));
+    for (let r = 0; r <= rows; r++) {
+      g.moveTo(x - w / 2, y - (h * r) / rows);
+      g.lineTo(x + w / 2, y - (h * r) / rows);
+      if (r < rows) for (let k = r % 2 ? 0.3 : 0.62; k * u < w; k += 0.7) {
+        g.moveTo(x - w / 2 + k * u, y - (h * r) / rows);
+        g.lineTo(x - w / 2 + k * u, y - (h * (r + 1)) / rows);
+      }
+    }
+    g.stroke();
+    if (letter) {
+      g.fillStyle = this.lit([40, 42, 54], wx, wy);
+      g.font = `700 ${u * 0.5}px Georgia, serif`;
+      g.textAlign = 'center';
+      g.fillText(letter, x, y - h * 0.62);
+    }
+  }
 }

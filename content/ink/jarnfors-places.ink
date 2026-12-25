@@ -44,14 +44,7 @@ At its head it is sealed: a plug of great blocks, mortared tight, with a single 
 Somebody built a way to let the lake out slowly. Somebody else made sure it could never be used.
 { dam_rests() > 0:
     { has_flag("plug_weakened") and has_flag("cut_walls_strengthened") and has_flag("cut_carts_cleared"):
-        The plug is brittle now, the carts are clear of the channel, and the walls at its mouth are hard as the dam itself.
-        One push, and the lake goes out this way instead of through the city. The lower quarter is at the bottom of the cut.
-        * [Open the cut] You put your hand to the H and push.
-            ~ dam_save("relief", "", "")
-            The plug goes all at once. The lake comes down the cut like a held breath let out, roaring, and does not stop.
-            Far below, in the lower quarter, someone starts shouting, and then everyone.
-            -> END
-        * [Not yet] -> END
+        -> ready
     - else:
         To let the lake out this way: weaken the plug, clear the carts left in the channel, and strengthen the walls at its mouth.
         { has_flag("plug_weakened"): The plug is weak. }
@@ -60,6 +53,17 @@ Somebody built a way to let the lake out slowly. Somebody else made sure it coul
     }
 }
 -> END
+
+// On its own: a choice offered inside a conditional is lost at the END that follows it.
+= ready
+The plug is brittle now, the carts are clear of the channel, and the walls at its mouth are hard as the dam itself.
+One push, and the lake goes out this way instead of through the city. The lower quarter is at the bottom of the cut.
+* [Open the cut] You put your hand to the H and push.
+    ~ dam_save("relief", "", "")
+    The plug goes all at once. The lake comes down the cut like a held breath let out, roaring, and does not stop.
+    Far below, in the lower quarter, someone starts shouting, and then everyone.
+    -> END
+* [Not yet] -> END
 
 === place_hollow_house ===
 ~ set_flag("seen_hollow_house", true)

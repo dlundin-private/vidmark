@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NpcId } from '../../content/data/npcs';
 import * as A from '../state/actions';
+import type { GameState } from '../state/GameState';
 import { onRoute } from './place';
 import { DT, game } from './play';
 
@@ -103,15 +104,25 @@ describe('the new Kallsjö, lived in', () => {
     expect(game().life.subject()?.name).toBe('Rest at home');
   });
 
-  it('says where the story goes on, once Kallsjö has no more of it', () => {
-    const north = (open: boolean) => {
-      const g = game((store) => store.update((s) => A.setFlag(s, 'ice_road_open', open)));
+  it('says why she goes no further north, until there is a reason to: then the road goes on to Järnfors, and back', () => {
+    const north = (prepare: (s: GameState) => void) => {
+      const g = game((store) => store.update(prepare));
       Object.assign(g.life.signe, { x: 48.5, y: 1 });
+      g.answers.push('Go north');
       g.life.update(DT, 0, -1);
-      return { end: g.life.atTheEnd, told: g.told.join(' ') };
+      return g;
     };
-    expect(north(false)).toMatchObject({ end: false, told: expect.stringContaining('Not today') as string });
-    expect(north(true)).toMatchObject({ end: true, told: expect.stringContaining('Järnfors') as string });
+    expect(north(() => undefined).told.join(' ')).toContain('Not today');
+    expect(north((s) => A.setFlag(s, 'ice_road_open', true)).told.join(' ')).toContain('Rest at home');
+    const g = north((s) => (s.chapter = 2));
+    expect(g.store.state.map).toBe('jarnfors');
+    expect(g.life.people.map((p) => p.id)).toContain('edda');
+    expect(g.films.map((b) => b.title)).toContain('Järnfors');
+    g.answers.push('Go home');
+    Object.assign(g.life.signe, { x: 9.5, y: 87 });
+    g.life.update(DT, 0, 1);
+    expect(g.store.state.map).toBe('kallsjo');
+    expect(g.life.people.map((p) => p.id)).toContain('ebbe');
   });
 
   it('moves the hermit to the village fire once he has given his memory away', () => {

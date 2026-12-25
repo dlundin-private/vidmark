@@ -6,7 +6,7 @@ import type { SaveStorage } from '../state/save';
 import { DialogueRunner } from '../systems/dialogue';
 import { questStatuses } from '../systems/quests';
 import { Life, type Telling } from './life';
-import { Place } from './place';
+import { makePlaces } from './place';
 import { nearStore } from './saves';
 
 // Plays the game without a screen, for the tests: walks, talks and waits.
@@ -17,12 +17,14 @@ export const DT = 1 / 30;
 export function game(prepare: (store: ReturnType<typeof nearStore>) => void = () => undefined) {
   const data = new Map<string, string>();
   const storage: SaveStorage = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
-  const place = new Place();
-  const store = nearStore(storage, () => DEFAULT_TUNING, place);
+  const places = makePlaces();
+  const store = nearStore(storage, () => DEFAULT_TUNING, places);
   prepare(store);
   const told: string[] = [];
   const spoken: string[] = [];
   const films: Beat[] = [];
+  /** What to answer when she is asked, in order; the first choice if nothing is given. */
+  const answers: string[] = [];
   const tell: Telling = {
     say: (text) => void told.push(text),
     announce: (title) => void told.push(title),
@@ -35,13 +37,30 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
       films.push(...beats);
       done();
     },
+    ask: (_title, text, choices) => {
+      told.push(text);
+      const want = answers.shift();
+      const c = want === undefined ? choices[0] : choices.find((q) => q.label.includes(want));
+      if (!c) throw new Error(`No "${want}" in ${choices.map((q) => q.label).join(' | ')}`);
+      c.run();
+    },
+    arrived: () => life.open(),
     chapterOver: () => void told.push('Chapter over'),
     died: () => void told.push('died'),
   };
   let seed = 11;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const live = () => new Life(place, store, new DialogueRunner(storyJson, store), tell, random);
+  let place = places[store.state.map]!;
+  const live = () => new Life((place = places[store.state.map]!), store, new DialogueRunner(storyJson, store), tell, random);
   let life = live();
+  // Travel, a load, waking up again: another Life, as on the page.
+  let generation = store.generation;
+  store.subscribe(() => {
+    if (store.generation === generation) return;
+    generation = store.generation;
+    life.end();
+    life = live();
+  });
 
   /** Steers her along the shortest way to within `reach` of a point, round people and ice that breaks. */
   function walkTo(x: number, y: number, reach = 1.2): boolean {
@@ -90,7 +109,7 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
   function talk(who: NpcId, picks: string[] = []): void {
     const p = life.people.find((q) => q.id === who)!;
     for (let tries = 0; ; tries++) {
-      walkTo(p.x, p.y, 1.3);
+      walkTo(p.x, p.y, tries % 2 ? 1.3 : 0.9);
       wait(0.6);
       const s = life.subject();
       if (s?.kind === 'talk' && s.who === who) break;
@@ -109,16 +128,32 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
       if (i < 0) throw new Error(`No "${want}" in ${step.options.join(' | ')}`);
       runner.choose(i);
     }
+    if (queue.length > 0) throw new Error(`Never offered: ${queue.join(', ')}`);
     done();
   }
   const outcome = (id: string) => questStatuses(store.state).find((q) => q.def.id === id)!.outcome?.id ?? null;
   return {
-    place, store, told, spoken, films, walkTo, wait, talk, converse, outcome,
+    get place() { return place; }, answers, store, told, spoken, films, walkTo, wait, talk, converse, outcome,
     get life() { return life; },
     reload() {
-      life.end();
       if (store.load() !== null) throw new Error('The save could not be read.');
-      life = live();
+    },
+    /** Walks up to a thing and looks at it. */
+    look(inspect: string, picks: string[] = []): void {
+      const o = place.things.find((q) => q.inspect === inspect)!;
+      if (!o) throw new Error(`${inspect} is not there`);
+      const f = o.footprint;
+      if (!walkTo(f.x + f.w / 2, f.y + f.h + 0.5, 0.4) && !walkTo(f.x + f.w / 2, f.y + f.h / 2, 1.8)) throw new Error(`No way to ${inspect}`);
+      wait(0.6);
+      const s = life.subject();
+      if (s?.kind !== 'look' || s.thing.inspect !== inspect) throw new Error(`At ${inspect} she could only ${JSON.stringify(s?.name)}`);
+      converse(inspect, picks, life.lookAt());
+    },
+    /** Walks to her bed for the district, and sleeps. */
+    rest(): void {
+      const bed = place.things.find((o) => o.rest && !o.broken && (o.type === 'inn' || o.type === 'house'))!.footprint;
+      if (!walkTo(bed.x + bed.w / 2, bed.y + bed.h + 0.6, 0.8)) throw new Error('No way to bed');
+      life.rest();
     },
   };
 }

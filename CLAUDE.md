@@ -42,7 +42,7 @@ Protagonist: **Signe**. Sister: **Lilja**. Father: **Torvald**. Slice NPCs: **Eb
 ## Tech stack
 
 - **TypeScript** (strict), built with **Vite**. The new game has no engine: a WebGL2 shader for the ground, a 2D canvas for the figures, HTML for the screens.
-- **Tiled** maps as JSON in `assets/maps/`. The new game's is `kallsjo-near.json`.
+- **Tiled** maps as JSON in `assets/maps/`. The new game's are `kallsjo-near.json` and `jarnfors-near.json`, written by the scripts in `scripts/` (`npm run gen:map:near`).
 - **Phaser 3** in the first version only.
 - **Ink** (`inkjs`) for all dialogue. Stories in `content/ink/`, compiled to JSON at build time.
 - Local saves only (JSON). No backend, no analytics, no external services.
@@ -63,7 +63,7 @@ Protagonist: **Signe**. Sister: **Lilja**. Father: **Torvald**. Slice NPCs: **Eb
 ```
 src/
   look/            the new look: ground shader, figures, camera
-  kallsjo/         the new game
+  kallsjo/         the new game (both districts)
   night/           One Night, the prototype of the new look
   main.ts          the first version: Phaser config and boot
   scenes/          the first version's scenes; journal and dialogue box, used by both

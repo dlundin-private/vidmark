@@ -79,6 +79,8 @@ export class Foes {
     readonly leader: number | null = null,
     /** Where they won't go by choice. */
     private readonly keepOff: (x: number, y: number) => boolean = () => false,
+    /** Where they run to when they have had enough, and are gone. */
+    private readonly exit: Point | null = null,
   ) {
     this.count = count;
     this.all = starts.map((p, id) => ({
@@ -101,7 +103,8 @@ export class Foes {
     for (const f of this.all) this.move(f, dt, signe, safe);
     for (let i = this.all.length - 1; i >= 0; i--) {
       const f = this.all[i]!;
-      if ((f.state === 'drown' && f.t <= 0) || ((f.state === 'flee' || f.state === 'blank') && len(f.x - signe.x, f.y - signe.y) > AWAY)) this.all.splice(i, 1);
+      const out = this.exit && (f.state === 'flee' || f.state === 'blank') && len(f.x - this.exit.x, f.y - this.exit.y) < 1.3;
+      if (out || (['drown', 'flee', 'blank'].includes(f.state) && f.t <= 0) || ((f.state === 'flee' || f.state === 'blank') && len(f.x - signe.x, f.y - signe.y) > AWAY)) this.all.splice(i, 1);
     }
   }
 
@@ -110,7 +113,8 @@ export class Foes {
     let best: Foe | null = null;
     let near = reach;
     for (const f of this.all) {
-      if (this.kind === 'thief' ? f.id !== this.leader || f.state === 'flee' || f.state === 'drown' : !['stunned', 'rest', 'frozen', 'calm'].includes(f.state)) continue;
+      if (this.kind === 'thief' && f.id !== this.leader) continue;
+      if (!['stunned', 'rest', 'frozen', 'calm', 'yield'].includes(f.state)) continue;
       const d = len(f.x - at.x, f.y - at.y);
       if (d < near) [best, near] = [f, d];
     }
@@ -136,7 +140,7 @@ export class Foes {
 
   /** Nobody left in it. */
   empty(f: Foe): void {
-    this.set(f, 'blank', Infinity);
+    this.set(f, 'blank', this.leaves);
     f.down = true;
     this.check();
   }
@@ -145,6 +149,16 @@ export class Foes {
   calm(f: Foe, seconds: number): void {
     f.vx = f.vy = 0;
     this.set(f, 'calm', seconds);
+  }
+
+  /** Those with somewhere to run to are gone after a while, even if they never got there. */
+  private get leaves(): number {
+    return this.exit ? 12 : Infinity;
+  }
+
+  /** One who yielded gets up and goes. */
+  release(f: Foe): void {
+    this.set(f, 'flee', this.leaves);
   }
 
   /** It ends without them: they lose interest and go. */
@@ -177,7 +191,7 @@ export class Foes {
       this.set(f, 'yield', Infinity);
       return;
     }
-    this.set(f, 'flee', Infinity);
+    this.set(f, 'flee', this.leaves);
     this.hooks.fled(f);
   }
 
@@ -223,7 +237,9 @@ export class Foes {
       case 'blank':
       case 'flee': {
         // Off the way it came: north, and away from her.
-        const dir = this.steer(f, -ux, -uy - 0.6, 0.9);
+        const { exit } = this;
+        const way = exit ? len(exit.x - f.x, exit.y - f.y) || 1 : 1;
+        const dir = exit ? this.steer(f, (exit.x - f.x) / way, (exit.y - f.y) / way, 0.9) : this.steer(f, -ux, -uy - 0.6, 0.9);
         go(dir?.x ?? 0, dir?.y ?? 0, f.state === 'blank' ? 1 : 5.8, 4);
         break;
       }

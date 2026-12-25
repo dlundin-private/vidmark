@@ -341,3 +341,5 @@ Daniel played it and wanted to go again. Next step, approved by him: an evening 
 **The wolf fight is live in the new look (Daniel, 25 December 2026).** As in One Night, not turn-based. Built in step 4 of [new-look.md](new-look.md).
 
 **Magic and wolves in the new look (drafts, 25 December 2026).** Daniel decided that the fight is live and that everything can still be taken from a wolf. The rest is Claude's: reach and patch sizes, that a Push costs 1 Power and slides, that Mend closes broken ice, that one wolf leaps at a time, that a wolf which runs head first into something is hurt by it, and that nobody can rest with wolves close by. Craft still never touches the living: only the ice under them and the things pushed into them do.
+
+**Järnfors in the new look (drafts by Claude, 25 December 2026).** Daniel asked for the step; the story, the endings and the rules are those already decided for chapter 2. New and open to change: the layout, Kin's reach and that Calm lasts 6 seconds in a live fight, that the thieves run for the east stairs when they have had enough, and the short texts about travelling, the new domain and the end of chapter 2.

@@ -1,6 +1,7 @@
 import type { Tuning } from '../../content/data/tuning';
 import * as A from '../state/actions';
 import type { GameState } from '../state/GameState';
+import { bellRinging, restsLeft } from '../systems/dam';
 
 // What is on the screen besides the picture: her Power and wounds, what just
 // happened, what she can do here, and simple questions.
@@ -48,6 +49,7 @@ export class Hud {
     this.status.replaceChildren(
       el('div', 'pips', [...pips, ...once]),
       ...(state.wounds > 0 ? [el('div', 'wounds', wounds)] : []),
+      ...(bellRinging(state) ? [el('div', 'bell', `The dam: ${restsLeft(state) === 1 ? 'one more night' : `${restsLeft(state)} nights`}`)] : []),
     );
     this.status.setAttribute('aria-label', `Power ${state.power} of ${max}${state.reserve ? `, and ${state.reserve} once` : ''}. Wounds ${state.wounds} of ${t.maxWounds}.`);
   }

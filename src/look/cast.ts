@@ -3,9 +3,9 @@ import { Props } from './props';
 import type { Body } from './scene';
 
 // The people of Vidmark, the same whichever page they are on: Signe, Lilja,
-// and those who live in Kallsjö. Where they are and why is up to the game.
+// and those who live in Kallsjö and Järnfors. Where they are and why is up to the game.
 
-export type Villager = 'torvald' | 'ebbe' | 'hermit' | 'gerda' | 'olle' | 'hollow';
+export type Villager = 'torvald' | 'ebbe' | 'hermit' | 'gerda' | 'olle' | 'hollow' | 'edda' | 'brita' | 'halvar' | 'gudmund' | 'clerk' | 'arn' | 'knut' | 'thief';
 type Turned = Body & { face: number };
 
 const VILLAGERS: Record<Villager, { size: number; coat: RGB; hood: RGB; wide: number }> = {
@@ -15,6 +15,14 @@ const VILLAGERS: Record<Villager, { size: number; coat: RGB; hood: RGB; wide: nu
   gerda: { size: 0.86, coat: [104, 62, 100], hood: [198, 190, 184], wide: 0.12 },
   olle: { size: 1.1, coat: [40, 42, 52], hood: [24, 25, 32], wide: 0.03 },
   hollow: { size: 1.06, coat: [126, 120, 112], hood: [110, 104, 100], wide: 0.04 },
+  edda: { size: 0.98, coat: [92, 112, 96], hood: [226, 220, 206], wide: 0.08 },
+  brita: { size: 0.8, coat: [70, 64, 84], hood: [222, 218, 214], wide: 0.14 },
+  halvar: { size: 1.08, coat: [118, 112, 104], hood: [150, 148, 146], wide: 0.05 },
+  gudmund: { size: 1.12, coat: [140, 132, 118], hood: [86, 78, 72], wide: 0.08 },
+  clerk: { size: 1.02, coat: [38, 44, 66], hood: [30, 32, 44], wide: 0 },
+  arn: { size: 0.68, coat: [142, 118, 92], hood: [120, 84, 56], wide: 0.08 },
+  knut: { size: 1.12, coat: [96, 58, 42], hood: [54, 44, 40], wide: 0.02 },
+  thief: { size: 1.06, coat: [70, 66, 62], hood: [42, 40, 42], wide: 0.02 },
 };
 
 export class Cast extends Props {
@@ -40,7 +48,23 @@ export class Cast extends Props {
     const u = this.v.s * k.size;
     const px = this.sx(x);
     const py = this.sy(y);
-    if (who === 'olle') {
+    if (who === 'brita') {
+      // The bowl, always on its way to him.
+      this.blob(px + u * 0.2, py - u * 0.62, u * 0.13, u * 0.075, this.lit([196, 170, 130], x, y));
+      this.blob(px + u * 0.2, py - u * 0.65, u * 0.09, u * 0.04, this.lit([240, 226, 190], x, y));
+    }
+    if (who === 'gudmund') {
+      // A mason's hammer in his belt.
+      g.strokeStyle = this.lit([110, 80, 50], x, y);
+      g.lineWidth = u * 0.05;
+      g.beginPath();
+      g.moveTo(px - u * 0.24, py - u * 0.3);
+      g.lineTo(px - u * 0.2, py - u * 0.68);
+      g.stroke();
+      g.fillStyle = this.lit([150, 156, 168], x, y);
+      g.fillRect(px - u * 0.32, py - u * 0.74, u * 0.24, u * 0.1);
+    }
+    if (who === 'olle' || who === 'clerk') {
       // The book.
       g.fillStyle = this.lit([150, 40, 34], x, y);
       g.fillRect(px - u * 0.17, py - u * 0.72, u * 0.34, u * 0.22);
@@ -55,5 +79,46 @@ export class Cast extends Props {
       g.lineTo(px + u * 0.36, py - u * 1.35);
       g.stroke();
     }
+  }
+
+  /**
+   * Someone with a pry-bar, who will use it. `state` as a wolf's: 'tell' lifts
+   * the bar, 'lunge' swings it, 'rest', 'stunned' and 'yield' have it down.
+   * `fall` 0..1: gone through what was under them.
+   */
+  protected thief(who: 'knut' | 'thief', b: Turned, stride: number, state: string, fall: number): void {
+    const { g } = this;
+    const u = this.v.s * VILLAGERS[who].size;
+    const down = state === 'stunned' || state === 'yield';
+    g.save();
+    if (fall > 0) {
+      g.beginPath();
+      g.rect(this.sx(b.x) - u * 2, this.sy(b.y) - u * 3, u * 4, u * 3.1);
+      g.clip();
+      g.translate(0, fall * u * 1.6);
+    }
+    // On their knees: the lower half is folded away.
+    if (down) {
+      g.beginPath();
+      g.rect(this.sx(b.x) - u * 2, this.sy(b.y) - u * 3, u * 4, u * 3.1);
+      g.clip();
+      g.translate(0, u * 0.34);
+    }
+    this.villager(who, b, stride, state === 'blank');
+    g.restore();
+    if (fall > 0) return;
+    const x = this.sx(b.x);
+    const y = this.sy(b.y);
+    const side = Math.cos(b.face) < 0 ? -1 : 1;
+    // The bar: over the shoulder, lifted, swung, or dropped.
+    const [ax, ay, bx, by] = down || state === 'blank' || state === 'flee' ? [0.3, 0.02, 0.98, 0.1] : state === 'tell' ? [0.16, -0.95, 0.02, -1.95] : state === 'lunge' ? [0.2, -0.72, 1.12, -0.5] : [0.26, -0.5, 0.42, -1.4];
+    if (state === 'flee') return;
+    g.strokeStyle = this.lit([128, 134, 148], b.x, b.y);
+    g.lineCap = 'round';
+    g.lineWidth = u * 0.075;
+    g.beginPath();
+    g.moveTo(x + side * u * ax, y + u * ay);
+    g.lineTo(x + side * u * bx, y + u * by);
+    g.stroke();
   }
 }

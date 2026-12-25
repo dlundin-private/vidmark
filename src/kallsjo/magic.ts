@@ -1,11 +1,14 @@
 import { CRAFTABLES } from '../../content/data/craft';
+import type { KinAction } from '../../content/data/kin';
 import type { NpcId } from '../../content/data/npcs';
 import type { Tuning } from '../../content/data/tuning';
 import { ICE, OPEN, type Point } from '../look/scene';
 import type { GameState } from '../state/GameState';
 import { planCast, spellCost, type CastPlan, type Spell } from '../systems/craft';
+import { planKin, type KinPlan, type KinTarget } from '../systems/kin';
 import type { MapObject } from '../systems/tiledMap';
 import type { WorldModel } from '../systems/world';
+import type { Foe } from './foes';
 import type { Place } from './place';
 
 // Aiming Craft by hand, as in One Night: tap a spell, tap where. What a spell
@@ -22,6 +25,13 @@ export interface Caster {
   people: readonly (Point & { id: NpcId })[];
 }
 
+/** Kin, waiting for someone to use it on. */
+export interface KinSpell {
+  kin: KinAction;
+}
+/** Anything she can have at her fingertips. */
+export type Magic = Spell | KinSpell;
+
 type Done = Extract<CastPlan, { ok: true }>;
 
 /** Where a spell would land, and what it would do there. */
@@ -33,7 +43,7 @@ export interface Aimed extends Point {
   plan: { ok: true; plan: Done; closes?: Point[] } | { ok: false; reason: string };
 }
 
-export const reachOf = (spell: Spell, t: Tuning): number => (spell.modifier === 'range' ? t.reachExtended : t.reach);
+export const reachOf = (spell: Magic, t: Tuning): number => ('action' in spell && spell.modifier === 'range' ? t.reachExtended : t.reach);
 
 /** From a point to the nearest part of a thing. */
 export function toThing(o: MapObject, x: number, y: number): number {
@@ -53,6 +63,31 @@ function thingAt(c: Caster, x: number, y: number, within: number, will: (o: MapO
     if (d < near) [best, near] = [o, d];
   }
   return best;
+}
+
+/** Where Kin would land: something living, her or another. */
+export interface KinAimed extends Point {
+  r: number;
+  plan: { ok: true; kin: Extract<KinPlan, { ok: true }>; foe?: Foe } | { ok: false; reason: string };
+}
+
+/** Kin works on the living: whoever is nearest where she points, if they are near enough to touch. */
+export function aimKin(c: Caster, action: KinAction, foes: readonly Foe[], tx: number, ty: number): KinAimed {
+  const { signe, t } = c;
+  type Who = Point & { target: KinTarget; foe?: Foe };
+  const all: Who[] = [
+    { x: signe.x, y: signe.y, target: { kind: 'self' } },
+    ...c.people.map((p): Who => ({ x: p.x, y: p.y, target: { kind: 'person', id: p.id } })),
+    ...foes.filter((f) => !f.down && f.state !== 'drown').map((f): Who => ({ x: f.x, y: f.y, target: { kind: 'creature', id: f.id }, foe: f })),
+  ];
+  // People stand up from their feet: a tap on a head is a tap on them.
+  const far = (w: Point) => Math.min(Math.hypot(w.x - tx, w.y - ty), Math.hypot(w.x - tx, w.y - 1 - ty));
+  const who = all.reduce((a, b) => (far(b) < far(a) ? b : a));
+  if (far(who) > 1.1) return { x: tx, y: ty, r: 0.6, plan: no('Kin works on the living. Tap yourself, or someone close.') };
+  const at = { x: who.x, y: who.y, r: 0.6 };
+  if (Math.hypot(who.x - signe.x, who.y - signe.y) > t.reach) return { ...at, plan: no('Too far. Kin needs you close.') };
+  const plan = planKin(c.state, t, action, who.target);
+  return { ...at, plan: plan.ok ? { ok: true, kin: plan, ...(who.foe ? { foe: who.foe } : {}) } : plan };
 }
 
 export function aim(c: Caster, spell: Spell, tx: number, ty: number): Aimed {
@@ -86,7 +121,7 @@ function aimMend(c: Caster, spell: Spell, at: Point, reach: number): Aimed {
   if (thing) return { ...middle(thing), r: thing.footprint.w / 2 + 0.25, plan: toThing(thing, c.signe.x, c.signe.y) > reach ? no('Too far away.') : ruled(c, spell, thing) };
   // Ice that was broken is a broken thing too: it closes over (as in One Night).
   const r = c.t.patch + (spell.modifier === 'size' ? c.t.patchSize : 0);
-  const closes = c.place.squares(at.x, at.y, r).filter((s) => c.world.isBrokenIce(s.x, s.y));
+  const closes = c.place.squares(at.x, at.y, r).filter((s) => c.world.isBrokenIce(s.x, s.y) && !c.place.flooded(s.x, s.y));
   if (closes.length === 0) return { ...at, r, plan: no(c.place.isWater(at.x, at.y) ? 'This water was never ice you could mend.' : 'Nothing there is broken.') };
   return { ...at, r, plan: { ok: true, closes, plan: { ok: true, spell, cost: spellCost(c.state as GameState, c.t, spell) } } };
 }

@@ -1,9 +1,10 @@
+import jarnfors from '../../assets/maps/jarnfors-near.json';
 import near from '../../assets/maps/kallsjo-near.json';
 import { ICE, LAND, OPEN, ROCK, SOLID, THIN, type Body, type Point } from '../look/scene';
 import { type IsoMap, type MapObject, parseTiledMap, type TiledJson } from '../systems/tiledMap';
 import { showing, type WorldModel } from '../systems/world';
 
-// Kallsjö for the new look: the Tiled map as ground to draw and to walk on.
+// A district for the new look (Kallsjö, Järnfors): the Tiled map as ground to draw and to walk on.
 // No DOM and no pictures in here, so it can be tested.
 
 /** Ground frames (tileset order in scripts/generate-placeholders.mjs). */
@@ -12,6 +13,11 @@ const WATER = 6;
 const ROCK_FRAME = 12;
 const THIN_FRAME = 13;
 export const PLANKS = 11;
+/** Järnfors: paved streets, the dam's crest, the river that never freezes, and the dam's face. */
+const STONE = 14;
+const DAM = 15;
+const RIVER = 16;
+const FACE = 17;
 
 /** How far round her feet Signe takes up room, in squares. */
 const SIGNE_R = 0.3;
@@ -22,8 +28,8 @@ const THIN_STRESS = 0.32;
 export const WALK = 4.3;
 
 /** Round things one walks around. Everything else with a footprint is a block; the rest can be walked over. */
-const ROUND: Record<string, number> = { 'tree-birch': 0.16, 'tree-spruce': 0.24, statue: 0.42, crate: 0.4, cairn: 0.5, firepit: 0.42 };
-const FLAT = new Set(['ice-marker', 'reeds', 'net-ice', 'torch-burnt', 'npc']);
+const ROUND: Record<string, number> = { 'tree-birch': 0.16, 'tree-spruce': 0.24, statue: 0.42, crate: 0.4, cairn: 0.5, firepit: 0.42, 'sluice-cart': 0.42, 'windlass-cart': 0.42, 'tally-chest': 0.4, lantern: 0.14 };
+const FLAT = new Set(['ice-marker', 'reeds', 'net-ice', 'torch-burnt', 'npc', 'dam-crack', 'cramp']);
 
 /**
  * How tall things are drawn, in squares: used to see through what she stands
@@ -32,6 +38,7 @@ const FLAT = new Set(['ice-marker', 'reeds', 'net-ice', 'torch-burnt', 'npc']);
 export const TALL: Record<string, number> = {
   house: 3.05, 'house-small': 3.05, hut: 3.05, boathouse: 3.05, shelter: 3.05,
   'tree-birch': 2.7, 'tree-spruce': 2.4, ruin: 1.2, statue: 2.2, cairn: 1.1, 'net-rack': 1.3,
+  'hollow-house': 3.05, hall: 3.05, stonehouse: 3.05, 'stonehouse-big': 3.05, inn: 3.05, forge: 3.05, 'tithe-house': 3.05,
 };
 /** Tilt of the ground (src/look/camera.ts): a thing this tall hides ground this far behind it. */
 export const BEHIND = 1 / 0.76;
@@ -92,6 +99,10 @@ export class Place {
   readonly ways: Way[];
   /** The ground as it is drawn: under the forest that rings the valley lies snow. */
   readonly shown: Uint8Array;
+  /** The ground before any water came over it. */
+  private readonly dry: Uint8Array;
+  /** Where it is laid with stone (255) or not. */
+  readonly paved: Uint8Array;
   /** The forest nobody gets through, from the edge of the valley and on. The furthest away first. */
   readonly forest: Wild[];
   /** What is there now, where it is now, but not the people. */
@@ -120,15 +131,19 @@ export class Place {
     this.flash = new Float32Array(size);
     this.lit = new Float32Array(size);
     this.map.ground.forEach((frame, i) => {
-      const lake = frame === WATER || frame === THIN_FRAME || ICE_FRAMES.has(frame);
-      this.ground[i] = lake ? ICE : frame === ROCK_FRAME ? ROCK : LAND;
-      if (frame === WATER) this.ice[i] = OPEN;
+      const lake = frame === WATER || frame === RIVER || frame === THIN_FRAME || ICE_FRAMES.has(frame);
+      this.ground[i] = lake ? ICE : frame === ROCK_FRAME || frame === FACE ? ROCK : LAND;
+      if (frame === WATER || frame === RIVER) this.ice[i] = OPEN;
       if (frame === THIN_FRAME) {
         this.ice[i] = THIN;
         this.stress[i] = THIN_STRESS;
       }
     });
-    this.shown = this.ground.map((k) => (k === ROCK ? LAND : k));
+    this.dry = this.ground.slice();
+    this.paved = Uint8Array.from(this.map.ground, (f) => (f === STONE || f === DAM || f === FACE ? 255 : 0));
+    // A gorge has walls of rock; a valley has forest.
+    const gorge = this.map.numbers.crestY0 !== undefined;
+    this.shown = this.ground.map((k, i) => (k === ROCK && !(gorge && this.map.ground[i] === ROCK_FRAME) ? LAND : k));
     this.put(this.map.objects.filter((o) => showing(o.show, {})));
     const paths = json.layers.find((l) => l.name === 'paths');
     const lines = paths && 'objects' in paths ? paths.objects : [];
@@ -139,7 +154,17 @@ export class Place {
       if (end.y <= 0) points.push({ x: end.x + 0.4, y: -5 });
       if (end.y >= this.h) points.push({ x: end.x - 0.5, y: this.h + BEYOND });
     }
-    this.forest = this.plant();
+    this.forest = gorge ? [] : this.plant();
+  }
+
+  /** The squares of a rectangle the map names by its corners, but for rock: what goes under when the water comes. */
+  region(name: string): Point[] {
+    const n = this.map.numbers;
+    const [x0, y0, x1, y1] = [n[`${name}X0`], n[`${name}Y0`], n[`${name}X1`], n[`${name}Y1`]];
+    const out: Point[] = [];
+    if (x0 === undefined || y0 === undefined || x1 === undefined || y1 === undefined) return out;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (this.dry[y * this.w + x] !== ROCK) out.push({ x, y });
+    return out;
   }
 
   private put(things: readonly MapObject[]): void {
@@ -158,11 +183,18 @@ export class Place {
     this.put(this.map.objects.filter((o) => world.isShown(o)).map((o) => ({ ...o, footprint: world.footprintOf(o), broken: world.isBroken(o) })));
     const marks: { x: number; y: number; kind: 'armed' | 'held' }[] = [];
     this.map.ground.forEach((frame, i) => {
-      if (this.ground[i] !== ICE) return;
       const x = i % this.w;
       const y = Math.floor(i / this.w);
+      if (this.dry[i] !== ICE) {
+        // Streets with the river in them.
+        const under = world.isBrokenIce(x, y);
+        this.shown[i] = under ? ICE : this.dry[i] === ROCK && this.map.ground[i] === FACE ? LAND : this.shown[i] === ICE ? this.dry[i]! : this.shown[i]!;
+        if (this.dry[i] === LAND) this.ground[i] = under ? ICE : LAND;
+        this.ice[i] = under ? OPEN : SOLID;
+        return;
+      }
       const thin = world.isThinIce(x, y);
-      this.ice[i] = frame === WATER || world.isBrokenIce(x, y) ? OPEN : thin && world.isDangerousIce(x, y, false) ? THIN : SOLID;
+      this.ice[i] = frame === WATER || frame === RIVER || world.isBrokenIce(x, y) ? OPEN : thin && world.isDangerousIce(x, y, false) ? THIN : SOLID;
       this.stress[i] = this.ice[i] === THIN ? THIN_STRESS : 0;
       // The way the hermit remembered: she can see it.
       const effect = world.tileEffect(x, y);
@@ -279,8 +311,16 @@ export class Place {
     return wet > 0.4;
   }
 
+  /** Ground that doesn't slide away under one's feet: land, and planks. */
   onLand(x: number, y: number): boolean {
-    return this.ground[this.at(x, y)] === LAND;
+    const i = this.at(x, y);
+    return this.ground[i] === LAND || this.map.ground[i] === PLANKS;
+  }
+
+  /** Land, or a street, that has gone under. */
+  flooded(x: number, y: number): boolean {
+    const i = this.at(x, y);
+    return this.dry[i] === LAND && this.ground[i] === ICE;
   }
 
   /** Whether there is no room for her here because of the ground, a wall or the edge of the map. */
@@ -322,4 +362,11 @@ export class Place {
       }
     }
   }
+}
+
+export type Places = Record<string, Place>;
+
+/** Every district the new look has, by its map's name. */
+export function makePlaces(): Places {
+  return { kallsjo: new Place(), jarnfors: new Place(jarnfors as unknown as TiledJson) };
 }

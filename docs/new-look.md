@@ -107,6 +107,21 @@ The intro and chapter endings.
 The district, the seven people, Kin, the side quests and the dam.
 **Done when** chapter 2 can be played to its end, with each way to save the city, or lose it.
 
+**Done 25 December 2026.** Both chapters can be played in the new look, from the awakening to the morning after the dam.
+
+- **The district** is 64 × 88 squares and laid out for this view: the dam across the top with its stairs and spillway, the streets and the river below it, the lower quarter at the south gate, and Halvar's old cut along the west wall. Drawn by `scripts/generate-jarnfors-near.mjs`.
+- **The dam** can be held in all the ways the story has: knit with Brita, taken from someone, let out through the cut, or held by those on the crest. Or it goes, and the lower streets stay under water. A test plays each of them.
+- **The relief cut could never be opened**, in the first version either: the choice was written so that the dialogue ended before it was offered. Fixed for both.
+- **Kin** is cast like Craft and has its own buttons. On a phone, two buttons above the spells switch between them.
+- **The thieves** on the dam are a live fight with the wolves' rules, and with people who can be talked down.
+- **Travel:** the road north and home, and a choice when resting at home. A first-version save goes over whichever district it is in.
+
+| File | What it does |
+|---|---|
+| `src/kallsjo/place.ts` | Either district's map, and what it is like to stand on |
+| `src/kallsjo/water.ts` | Which squares are under water after the dam |
+| `src/kallsjo/jarnfors.test.ts` | Plays chapter 2 |
+
 ### 7. Journal, dialogue and Weave screens ([#7](https://github.com/dlundin-private/vidmark/issues/7))
 Same typefaces, colours and icons as One Night, readable on a phone.
 **Done when** no screen looks as if it belongs to the old game.

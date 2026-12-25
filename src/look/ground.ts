@@ -11,7 +11,7 @@ const FRAG = `#version 300 es
 precision highp float;
 out vec4 o;
 uniform vec2 uRes, uCam, uGrid, uSigne;
-uniform float uS, uYS, uT, uStory, uColour, uStorm, uSight;
+uniform float uLedge, uS, uYS, uT, uStory, uColour, uStorm, uSight;
 uniform vec4 uFires[6], uSky;
 uniform sampler2D uState, uNoise, uWater;
 
@@ -85,8 +85,27 @@ void main(){
   col = mix(col, snow, land);
   vec3 rock = mix(vec3(0.075, 0.09, 0.115), vec3(0.15, 0.17, 0.20), fbm(p * vec2(2.6, 1.4)));
   col = mix(col, rock * 0.75, foot);
-  col = mix(col, mix(rock * 1.5, snow * 0.92, smoothstep(0.42, 0.56, fbm(p * 1.3 + 3.0))), top);
+  vec3 tops = mix(rock * 1.5, snow * 0.92, smoothstep(0.42, 0.56, fbm(p * 1.3 + 3.0)));
+  if (uLedge > 0.0 && top > 0.0) {
+    // The walls of a gorge: ledge above ledge, snow lying on each, bare stone falling away under it.
+    float lp = p.y * 0.62 + fbm(vec2(p.x * 0.28, p.y * 0.12)) * 3.4 + warp.y * 0.5;
+    float step_ = fract(lp);
+    vec3 face = mix(vec3(0.10, 0.12, 0.155), vec3(0.24, 0.265, 0.32), fbm(vec2(p.x * 2.3 + floor(lp) * 7.0, p.y * 0.55))) * mix(1.15, 0.6, step_);
+    float lies = smoothstep(0.34 + n1 * 0.35, 0.26 + n1 * 0.35, step_) * smoothstep(0.0, 0.03, step_);
+    tops = mix(face, snow * mix(0.95, 0.72, step_ * 2.0), lies);
+  }
+  col = mix(col, tops, top);
   float body = max(foot, top);
+
+  // --- Streets and quays: worn stones, with snow lying in the joints and over some of them.
+  float pave = smoothstep(0.35, 0.62, texture(uWater, (p + warp * 0.18) / uGrid).g) * land * (1.0 - body);
+  if (pave > 0.0) {
+    vec2 sp = p * vec2(1.5, 1.9) + warp * 0.12;
+    float joint = smoothstep(0.03, 0.17, lines(sp));
+    vec3 stone = mix(vec3(0.20, 0.225, 0.27), vec3(0.36, 0.385, 0.43), hash(floor(sp)) * 0.35 + n2 * 0.75) * mix(0.62, 1.0, joint);
+    float lies = smoothstep(0.50, 0.66, fbm(p * 0.75 + 17.0));
+    col = mix(col, mix(stone, snow * 0.92, lies * 0.8 + (1.0 - joint) * 0.12), pave);
+  }
 
   // --- Light: a low blue moon, less of it the further from Signe, and fire.
   float ds = length((p - uSigne) * vec2(1.0, 1.0));
@@ -172,7 +191,7 @@ export class Ground {
     const a = gl.getAttribLocation(prog, 'a');
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['uRes', 'uCam', 'uGrid', 'uSigne', 'uS', 'uYS', 'uT', 'uStory', 'uColour', 'uStorm', 'uSight', 'uFires', 'uState', 'uNoise', 'uWater', 'uSky']) this.u.set(n, gl.getUniformLocation(prog, n));
+    for (const n of ['uLedge', 'uRes', 'uCam', 'uGrid', 'uSigne', 'uS', 'uYS', 'uT', 'uStory', 'uColour', 'uStorm', 'uSight', 'uFires', 'uState', 'uNoise', 'uWater', 'uSky']) this.u.set(n, gl.getUniformLocation(prog, n));
     const noise = new Uint8Array(256 * 256 * 4);
     let r = 12345;
     for (let i = 0; i < noise.length; i++) {
@@ -208,7 +227,7 @@ export class Ground {
     this.px = new Uint8Array(size * 4);
     this.shown = new Float32Array(size).fill(-1);
     this.strain = new Float32Array(size);
-    this.wet = new Uint8Array(size);
+    this.wet = new Uint8Array(size * 2);
     this.wetShown = new Float32Array(size);
   }
 
@@ -229,7 +248,8 @@ export class Ground {
       const water = g === ICE && n.ice[i] === OPEN ? 1 : 0;
       // Water opens faster than it closes over: never dry-looking when it isn't.
       this.wetShown[i]! += (water - this.wetShown[i]!) * (was < 0 ? 1 : water ? 1 - (1 - k) ** 3 : k);
-      this.wet[i] = this.wetShown[i]! * 255;
+      this.wet[i * 2] = this.wetShown[i]! * 255;
+      this.wet[i * 2 + 1] = n.paved?.[i] ?? 0;
       this.strain[i]! += (n.stress[i]! - this.strain[i]!) * k;
       this.px[i * 4] = now * 255;
       this.px[i * 4 + 1] = g * 127;
@@ -239,7 +259,7 @@ export class Ground {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.px);
     gl.activeTexture(gl.TEXTURE2);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, W, H, 0, gl.RED, gl.UNSIGNED_BYTE, this.wet);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, W, H, 0, gl.RG, gl.UNSIGNED_BYTE, this.wet);
     gl.activeTexture(gl.TEXTURE0);
     const cw = this.canvas.width;
     const ch = this.canvas.height;
@@ -251,6 +271,7 @@ export class Ground {
     gl.uniform1f(u.get('uS')!, v.s * (cw / this.canvas.clientWidth));
     gl.uniform1f(u.get('uYS')!, v.ys);
     gl.uniform1f(u.get('uT')!, t);
+    gl.uniform1f(u.get('uLedge')!, n.paved ? 1 : 0);
     gl.uniform1f(u.get('uStory')!, this.story);
     gl.uniform1f(u.get('uColour')!, this.colour);
     gl.uniform1f(u.get('uStorm')!, storm);

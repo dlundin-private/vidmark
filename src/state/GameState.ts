@@ -168,8 +168,8 @@ export interface GameState {
   elsewhere: Record<string, MapMemory>;
   /** What each finished chapter decided, oldest first. */
   chapters: ChapterRecord[];
-  /** Which map of Kallsjö its positions are for: the new, smaller one, or (not set) the old (src/kallsjo/carry.ts). */
-  layout?: 'near';
+  /** Which maps its positions are for: the old, larger ones (not set), the new one of Kallsjö only, or the new ones of both (src/kallsjo/carry.ts). */
+  layout?: 'near' | 'both';
 }
 
 export function createNewGame(basePower: number): GameState {

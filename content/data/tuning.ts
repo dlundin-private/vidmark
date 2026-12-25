@@ -71,6 +71,8 @@ export const DEFAULT_TUNING = {
   kinCalmCost: 1,
   kinHealCost: 1,
   kinSenseCost: 1,
+  /** Seconds something calmed in a fight stands still. */
+  kinCalmSeconds: 6,
 
   // --- The dam crisis (chapter 2) ---
   /** Rests between the flood-bell and the break (Daniel: three). */
@@ -160,6 +162,7 @@ export const TUNING_LABELS: Record<TuningKey, string> = {
   kinCalmCost: 'Kin: Calm cost',
   kinHealCost: 'Kin: Heal cost',
   kinSenseCost: 'Kin: Sense cost',
+  kinCalmSeconds: 'Kin: seconds a foe stays calm',
   damRests: 'Dam: rests between bell and break',
   damKnitCost: 'Dam: Power to knit it (Kin + Craft)',
   damHoldCost: "Dam: Power to hold it with Gudmund's keeping",

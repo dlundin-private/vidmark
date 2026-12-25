@@ -23,6 +23,8 @@ export interface SketchSource {
   signe(): Tile;
   /** The map is drawn from above (the new look), not isometric. */
   flat?: boolean;
+  /** Seen from above: what nobody gets through is rock, not forest. */
+  gorge?: boolean;
 }
 
 type Page = 'quests' | 'map' | 'people' | 'hearth' | 'keepsakes';
@@ -303,13 +305,13 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
           if (fr === ROCK || obj.startsWith('mountain')) rock++;
           if (obj.startsWith('birch') || obj.startsWith('tree')) trees++;
           if (ROAD.has(fr) || fr === WOOD) roads++;
-          if (/house|hut|boathouse|shelter|ruin/.test(obj)) houses++;
+          if (/house|hut|boathouse|shelter|ruin|^inn$|^forge$|^hall$/.test(obj)) houses++;
         }
       }
       const i = cy * cw + cx;
       seen[i] = n / (CELL * CELL);
       if (n === 0) continue;
-      kind[i] = thin > n * 0.3 ? 'cracked' : ice + thin > n * 0.5 ? 'lake' : rock > n * 0.5 ? (flat ? 'forest' : 'mountain') : trees > n * 0.2 ? 'forest' : 'land';
+      kind[i] = thin > n * 0.3 ? 'cracked' : ice + thin > n * 0.5 ? 'lake' : rock > n * 0.5 ? (flat && !src.gorge ? 'forest' : 'mountain') : trees > n * 0.2 ? 'forest' : 'land';
       road[i] = roads >= 2 ? 1 : 0;
       building[i] = houses > 0 ? 1 : 0;
     }

@@ -11,7 +11,7 @@
     "lint": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && eslint .",
     "gen:art": "node scripts/generate-placeholders.mjs",
     "gen:map": "node scripts/generate-kallsjo-map.mjs",
-    "gen:map:near": "node scripts/generate-kallsjo-near.mjs"
+    "gen:map:near": "node scripts/generate-kallsjo-near.mjs && node scripts/generate-jarnfors-near.mjs"
   },
   "dependencies": {
     "howler": "^2.2.4",
