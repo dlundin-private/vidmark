@@ -56,6 +56,8 @@ Go out from home, find Lilja at the far end of the lake, bring her back. When yo
 | Push | A crate in the water is something to step on | Slides crates and braziers | A sliding crate knocks one down |
 | Mend | Closes cracks | Lights a brazier, makes a crate whole | They keep away from fire |
 
+A spell with nothing to work on costs nothing: the ring is grey while aiming, and a line says why. Ice made from water stays frosted, so it can't be mistaken for water.
+
 Craft still works only on made things, never on the living.
 
 | Keepsake | What it does | Burned |

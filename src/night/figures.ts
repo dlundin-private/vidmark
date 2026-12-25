@@ -803,7 +803,7 @@ export class Figures {
     const { g, n, v } = this;
     const u = v.s;
     const s = n.signe;
-    const c = { strengthen: '130,225,255', weaken: '255,120,95', push: '240,240,250', mend: '255,205,110' }[a.spell];
+    const c = !n.works(a.spell, a.x, a.y) ? '150,155,165' : { strengthen: '130,225,255', weaken: '255,120,95', push: '240,240,250', mend: '255,205,110' }[a.spell];
     const sx = this.sx(s.x);
     const sy = this.sy(s.y);
     g.strokeStyle = `rgba(${c},0.30)`;
@@ -830,7 +830,7 @@ export class Figures {
       return;
     }
     const p = n.aim(a.x, a.y);
-    const r = a.spell === 'mend' ? 1.5 : TUNE.area;
+    const r = a.spell === 'mend' ? TUNE.mendReach : TUNE.area;
     g.fillStyle = `rgba(${c},0.17)`;
     g.beginPath();
     g.ellipse(this.sx(p.x), this.sy(p.y), r * u, r * u * v.ys, 0, 0, TAU);

@@ -156,6 +156,11 @@ function pointAt(x: number, y: number): void {
 function castAt(x: number, y: number): void {
   if (!aiming || paused) return;
   const p = toIce(x, y);
+  // Nothing there to work on: it cost nothing, and she can aim again.
+  if (!night.works(aiming, p.x, p.y)) {
+    night.cast(aiming, p.x, p.y);
+    return;
+  }
   night.cast(aiming, p.x, p.y);
   select(null);
 }
@@ -784,6 +789,9 @@ function react(e: Ev): void {
     case 'turn':
       sound.play('groan');
       shake = 0.8;
+      break;
+    case 'wasted':
+      say(e.spell === 'mend' && e.water ? LINES.mendWater : LINES.wasted, 3);
       break;
     case 'nopower':
       pips.classList.remove('short');

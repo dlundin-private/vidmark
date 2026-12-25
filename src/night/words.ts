@@ -18,6 +18,8 @@ export const LINES = {
   fish: 'Fish. They forget about you.',
   drown: 'It went through where you went over.',
   crate: 'It hit the crate, not you.',
+  mendWater: 'Mend closes cracks. It takes Strengthen to turn water to ice.',
+  wasted: 'There is nothing there for that to work on.',
   nopower: 'Nothing left in you. A fire gives a little back. A memory gives a lot.',
   cold: 'You can\'t feel your hands.',
   swim: 'Swim for the edge. The cold is quicker than you are.',

@@ -119,6 +119,39 @@ describe('Lilja', () => {
   });
 });
 
+describe('a spell with nothing to work on', () => {
+  it('costs nothing, and says so', () => {
+    const n = flat();
+    const before = n.power;
+    for (const spell of ['strengthen', 'mend', 'push'] as const) {
+      expect(n.cast(spell, 20, 63)).toBe(false);
+      expect(n.events.at(-1)).toEqual({ k: 'wasted', spell, water: false });
+    }
+    expect(n.power).toBe(before);
+  });
+
+  it('Mend is not charged for water, even with cracks beside it', () => {
+    const n = flat();
+    paint(n, 20, 62, 3, THIN);
+    n.stress.fill(0.5);
+    paint(n, 20, 62, 1, OPEN);
+    const before = n.power;
+    expect(n.cast('mend', 20.5, 62.5)).toBe(false);
+    expect(n.power).toBe(before);
+    expect(n.cast('mend', 20.5, 65.5)).toBe(true);
+    expect(n.power).toBe(before - 1);
+  });
+
+  it('Strengthen always makes ice of water it is aimed at', () => {
+    const n = flat();
+    paint(n, 20, 62, 1, OPEN);
+    expect(n.cast('strengthen', 20.5, 62.5)).toBe(true);
+    expect(n.isOpen(20.5, 62.5)).toBe(false);
+    run(n, 3);
+    expect(n.glow[62 * W + 20]).toBeGreaterThan(0.3);
+  });
+});
+
 describe('what a Keepsake is for', () => {
   it('the swim: she stays up in the water; without it she drowns', () => {
     const knows = flat();

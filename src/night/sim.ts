@@ -41,6 +41,9 @@ export const TUNE = {
   fireRadius: 3.4,
   brazierBurns: 80,
   /** Seconds of one person's weight that thin ice bears. */
+  /** How near a thing must be to be mended, and how far round it cracks close. */
+  mendReach: 1.5,
+  mendArea: 2.6,
   thinBears: 0.8,
   /** Once Lilja is found the whole lake is strained, but never past this share of what it bears. */
   strainMax: 0.6,
@@ -146,6 +149,8 @@ export type Cause = 'cold' | 'icewater' | 'water' | 'wolves' | 'lilja';
 export type Ev =
   | { k: 'crack' | 'break' | 'splash' | 'thud' | 'shatter' | 'light' | 'freeze'; x: number; y: number }
   | { k: 'cast'; spell: Spell; x: number; y: number }
+  /** A spell with nothing to work on. It costs nothing. */
+  | { k: 'wasted'; spell: Spell; water: boolean }
   | { k: 'bite'; who: 'signe' | 'lilja'; x: number; y: number }
   | { k: 'burn'; what: Keepsake }
   | { k: 'take'; who: 'wolf' | 'lilja'; x: number; y: number }
@@ -178,6 +183,8 @@ export class Night {
   readonly stress = new Float32Array(W * H);
   /** Recently strengthened: a glow for the picture. */
   readonly glow = new Float32Array(W * H);
+  /** Where she has made ice out of water: it stays frosted, so that it can't be taken for water. */
+  private readonly made = new Uint8Array(W * H);
 
   readonly signe: Body & { face: number; wet: number; under: number; safe: number } = { x: W / 2, y: HOME_Y + 2.2, vx: 0, vy: 0, face: -Math.PI / 2, wet: 0, under: 0, safe: 0 };
   readonly lilja: Body & { found: boolean; hollow: boolean; hurt: number; safe: number; face: number; stuck: number } = { x: 0, y: 0, vx: 0, vy: 0, found: false, hollow: false, hurt: 0, safe: 0, face: Math.PI / 2, stuck: 0 };
@@ -318,8 +325,35 @@ export class Night {
     return { x: this.signe.x + (dx / d) * TUNE.range, y: this.signe.y + (dy / d) * TUNE.range };
   }
 
+  /** Whether a spell aimed there would do anything at all. */
+  works(spell: Spell, tx: number, ty: number): boolean {
+    if (spell === 'push') return this.pushed(tx, ty).length > 0;
+    const { x, y } = this.aim(tx, ty);
+    let found = false;
+    if (spell === 'mend') {
+      if (this.things.some((t) => len(t.x - x, t.y - y) <= TUNE.mendReach && (t.broken || (t.kind === 'brazier' && t.fire < TUNE.brazierBurns * 0.9)))) return true;
+      // Aimed at water she wants ice, and closing the cracks beside it is not that.
+      if (this.isOpen(x, y)) return false;
+      this.cells(x, y, TUNE.mendArea, (i) => {
+        if (this.ground[i] === ICE && this.ice[i] === THIN && this.stress[i]! > 0.05) found = true;
+      });
+      return found;
+    }
+    if (spell === 'weaken' && this.things.some((t) => !t.broken && len(t.x - x, t.y - y) < TUNE.area + 0.3)) return true;
+    if (spell === 'strengthen' && this.wolves.some((w) => w.state === 'drown' && len(w.x - x, w.y - y) < TUNE.area + 0.5)) return true;
+    this.cells(x, y, TUNE.area, (i) => {
+      if (this.ground[i] === ICE && this.ice[i] !== (spell === 'strengthen' ? SOLID : OPEN)) found = true;
+    });
+    return found;
+  }
+
   cast(spell: Spell, tx: number, ty: number): boolean {
     if (this.over) return false;
+    if (!this.works(spell, tx, ty)) {
+      const at = this.aim(tx, ty);
+      this.events.push({ k: 'wasted', spell, water: this.isOpen(at.x, at.y) });
+      return false;
+    }
     const free = spell === 'mend' && this.prep.freeMend;
     if (this.power < 1 && !free) {
       this.events.push({ k: 'nopower' });
@@ -345,6 +379,7 @@ export class Night {
     this.cells(x, y, TUNE.area, (i, cx, cy) => {
       if (this.ground[i] !== ICE) return;
       if (spell === 'strengthen') {
+        if (this.ice[i] === OPEN) this.made[i] = 1;
         this.ice[i] = this.ice[i] === OPEN ? THIN : SOLID;
         this.stress[i] = 0;
         this.glow[i] = 1;
@@ -374,27 +409,32 @@ export class Night {
 
   /** Made things in front of her slide away over the ice until something stops them. */
   private push(tx: number, ty: number): void {
+    const d = len(tx - this.signe.x, ty - this.signe.y) || 1;
+    for (const t of this.pushed(tx, ty)) {
+      t.vx = ((tx - this.signe.x) / d) * 13;
+      t.vy = ((ty - this.signe.y) / d) * 13;
+    }
+  }
+
+  private pushed(tx: number, ty: number): Thing[] {
     const s = this.signe;
     const d = len(tx - s.x, ty - s.y) || 1;
     const ux = (tx - s.x) / d;
     const uy = (ty - s.y) / d;
-    for (const t of this.things) {
-      if (t.broken && t.kind === 'crate') continue;
+    return this.things.filter((t) => {
+      if (t.broken && t.kind === 'crate') return false;
       const rx = t.x - s.x;
       const ry = t.y - s.y;
       const along = rx * ux + ry * uy;
       const off = Math.abs(rx * uy - ry * ux);
-      if (along > -0.4 && along < 4.2 && off < 0.9 + along * 0.12) {
-        t.vx = ux * 13;
-        t.vy = uy * 13;
-      }
-    }
+      return along > -0.4 && along < 4.2 && off < 0.9 + along * 0.12;
+    });
   }
 
   /** Mend: lights a brazier, makes a crate whole, closes cracks. */
   private mend(x: number, y: number): void {
     for (const t of this.things) {
-      if (len(t.x - x, t.y - y) > 1.5) continue;
+      if (len(t.x - x, t.y - y) > TUNE.mendReach) continue;
       t.broken = false;
       t.fish = 0;
       if (t.kind === 'brazier') {
@@ -402,7 +442,7 @@ export class Night {
         this.events.push({ k: 'light', x: t.x, y: t.y });
       }
     }
-    this.cells(x, y, 2.6, (i) => {
+    this.cells(x, y, TUNE.mendArea, (i) => {
       this.stress[i] = 0;
       if (this.ice[i] !== OPEN) this.glow[i] = Math.max(this.glow[i]!, 0.6);
     });
@@ -460,7 +500,7 @@ export class Night {
         this.iceGoes(0.22);
       }
     }
-    for (let i = 0; i < this.glow.length; i++) if (this.glow[i]! > 0) this.glow[i] = Math.max(0, this.glow[i]! - dt * 0.7);
+    for (let i = 0; i < this.glow.length; i++) if (this.glow[i]! > 0) this.glow[i] = Math.max(this.made[i] && this.ice[i] === THIN ? 0.4 : 0, this.glow[i]! - dt * 0.7);
   }
 
   private moveSigne(dt: number, input: Input): void {
@@ -567,6 +607,7 @@ export class Night {
           if (this.ground[i] === ICE && this.ice[i] === OPEN) {
             this.ice[i] = THIN;
             this.stress[i] = 0;
+            this.made[i] = 1;
             this.glow[i] = 0.7;
           }
         });
