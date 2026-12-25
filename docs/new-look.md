@@ -51,6 +51,7 @@ A new page that draws the Kallsjö map from its Tiled file in the new look, with
 - Every person, place and thing is still there, **with the same id**, because saves refer to things by id. Positions in old saves (where Signe stands, things she has pushed, broken ice, the sketched map) are not translated yet: that is step 3.
 - The lake, the cracked ice across it, the ice road, and where the places lie from each other are the same. The layout is a draft by Claude.
 - From Signe's door, every place is at most 25 seconds' walk. A test checks it, and that nothing worth finding is hidden behind a tree or a house. What she walks behind turns to glass.
+- The valley ends in a spruce forest that fades into mist, with mountains behind it to the north. It replaced bare rock, which Daniel thought looked odd. `place.ts` plants it wherever the map says rock.
 - Not there yet: people (step 3), and ice that breaks (step 4). She can walk over the cracked ice, and stops at open water.
 
 The code is in `src/kallsjo/`: `place.ts` is the map and walking, `figures.ts` what stands there, `main.ts` input and drawing. Birches, ruins, the statue, the boat and the rest are in `src/look/props.ts`, for Järnfors to use too.

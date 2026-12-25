@@ -114,15 +114,16 @@ export class Figures extends Brush {
     }
   }
 
-  protected drawSpruce(wx: number, wy: number, size: number): void {
+  /** `mist` 0..1 fades it into the air, deep in a forest. */
+  protected drawSpruce(wx: number, wy: number, size: number, mist = 0): void {
     const { g } = this;
     const u = this.v.s * size;
     const x = this.sx(wx);
     const y = this.sy(wy);
     if (x < -u * 2 || x > this.w + u * 2) return;
     this.blob(x, y, u * 0.5, u * 0.18, 'rgba(2,8,16,0.35)');
-    const dark = this.lit([34, 58, 56], wx, wy);
-    const snow = this.lit([190, 206, 222], wx, wy);
+    const dark = this.lit([34 + 100 * mist, 58 + 92 * mist, 56 + 126 * mist], wx, wy);
+    const snow = this.lit([190 - 30 * mist, 206 - 30 * mist, 222 - 18 * mist], wx, wy);
     for (let i = 0; i < 3; i++) {
       const by = y - u * (0.12 + i * 0.42);
       const r = u * (0.62 - i * 0.16);

@@ -59,7 +59,8 @@ for (let y = 0; y < H; y++) {
     const edge = (Math.abs(x + 0.5 - W / 2) / 32.6) ** 5 + (Math.abs(y + 0.5 - H / 2) / 45.5) ** 5 + (noise(x, y, 5, 23) - 0.5) * 0.5;
     // Ice all the way round the island: she was born on it, not beside it.
     if ((lake < 1 || island < 1.6) && island >= 1 && headland >= 1 && y < SHORE) set(x, y, 'ice');
-    else if (edge > 1 && lake > 1.06) set(x, y, 'mountain');
+    // Closed all the way round, or she would walk into nothing at the edge of the map.
+    else if ((edge > 1 && lake > 1.06) || x < 2 || y < 2 || x >= W - 2 || y >= H - 2) set(x, y, 'mountain');
   }
 }
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

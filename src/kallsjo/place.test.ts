@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import old from '../../assets/maps/kallsjo.json';
 import { parseTiledMap, type TiledJson } from '../systems/tiledMap';
-import { footOf, hides, Place, WALK } from './place';
+import { footOf, hides, Place, WALK, wildHides } from './place';
 
 const place = new Place();
 const was = parseTiledMap(old as unknown as TiledJson);
@@ -61,6 +61,23 @@ describe('Kallsjö in the new look', () => {
   it('hides nothing worth finding behind a tree or a house', () => {
     const hidden = worth.flatMap((p) => place.things.filter((o) => hides(o, p.x, p.y - 0.01) && footOf(o).y - p.y > 0.6).map((o) => `${p.what} behind ${o.type} ${o.id}`));
     expect(hidden).toEqual([]);
+  });
+
+  it('is ringed by forest that shows where the valley ends, and hides nothing worth finding', () => {
+    const hidden = worth.filter((p) => place.forest.some((t) => wildHides(t, p.x, p.y))).map((p) => p.what);
+    expect(hidden).toEqual([]);
+    // Wherever the ground stops her at the edge, there is a tree to see.
+    const bare: string[] = [];
+    for (let y = 0; y < place.h; y++) for (let x = 0; x < place.w; x++) {
+      if (place.ground[y * place.w + x] === 2 && !place.forest.some((t) => Math.hypot(t.x - x - 0.5, t.y - y - 0.5) < 1.5)) bare.push(`${x},${y}`);
+    }
+    expect(bare).toEqual([]);
+    // And the only ways out are the two passes.
+    const out = new Set<string>();
+    for (let y = 0; y < place.h; y++) for (let x = 0; x < place.w; x++) {
+      if ((x === 0 || y === 0 || x === place.w - 1 || y === place.h - 1) && place.ground[y * place.w + x] !== 2) out.add(y === 0 && Math.abs(x - 37) < 3 ? 'north' : y === place.h - 1 && Math.abs(x - 31) < 3 ? 'south' : `${x},${y}`);
+    }
+    expect([...out].sort()).toEqual(['north', 'south']);
   });
 
   it("keeps Maren's village an island: only the ice leads there", () => {

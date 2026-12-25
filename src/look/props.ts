@@ -193,6 +193,42 @@ export class Props extends Figures {
     this.blob(this.sx(wx), this.sy(wy) - u * 0.34, u * 0.07, u * 0.05, this.lit([230, 90, 60], wx, wy));
   }
 
+  /** A peak standing far off: `far` 0..1 fades it into the air. */
+  protected drawPeak(wx: number, wy: number, width: number, height: number, seed: number, far: number): void {
+    const { g } = this;
+    const u = this.v.s;
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    const w = (width / 2) * u;
+    const h = height * u;
+    if (x + w < 0 || x - w > this.w || y < 0 || y - h > this.h) return;
+    // Its foot is lost in drifting snow.
+    const air = (c: RGB): CanvasGradient => {
+      const paint = (a: number) => this.lit([c[0] + (150 - c[0]) * far, c[1] + (166 - c[1]) * far, c[2] + (196 - c[2]) * far], this.scene.focus.x, this.scene.focus.y, a);
+      const down = g.createLinearGradient(0, y - h, 0, y);
+      down.addColorStop(0, paint(1));
+      down.addColorStop(0.55, paint(1));
+      down.addColorStop(1, paint(0));
+      return down;
+    };
+    const r = (i: number) => (Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453) % 1;
+    // Down both sides from the top, each side a little broken.
+    const side = (k: number): [number, number][] => [0, 0.16, 0.34, 0.52, 0.74, 1].map((t, i) => [x + k * w * (t + (i % 5 ? r(i + k * 9) * 0.06 : 0)), y - h * (1 - t) ** 1.12 + (i % 5 ? r(i + k * 5) * h * 0.035 : 0)]);
+    const left = side(-1);
+    const right = side(1);
+    const shape = (points: [number, number][], fill: CanvasGradient) => {
+      g.fillStyle = fill;
+      g.beginPath();
+      for (const [px, py] of points) g.lineTo(px, py);
+      g.closePath();
+      g.fill();
+    };
+    const top = left[0]!;
+    const spine: [number, number][] = [[x + w * 0.1, y - h * 0.72], [x - w * 0.04, y - h * 0.46], [x + w * 0.16, y - h * 0.2], [x + w * 0.05, y]];
+    shape([...left, ...right.slice(1).reverse()], air([178, 192, 214]));
+    shape([top, ...right.slice(1), ...spine.slice().reverse()], air([116, 130, 162]));
+  }
+
   /** Planks across, from (x0, y0) to (x1, y1). */
   protected drawJetty(x0: number, y0: number, x1: number, y1: number): void {
     const { g } = this;

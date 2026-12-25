@@ -12,7 +12,7 @@ const place = new Place();
 const spawn = place.map.spawn;
 const signe = { x: spawn.x + 0.5, y: spawn.y + 0.5, vx: 0, vy: 0, face: Math.PI / 2 };
 const fires: Fire[] = place.things.filter((o) => o.type === 'firepit').map((o) => ({ ...footOf(o), r: 3 }));
-const scene: Scene = { w: place.w, h: place.h, ground: place.ground, ice: place.ice, stress: place.stress, glow: place.glow, focus: signe, fires };
+const scene: Scene = { w: place.w, h: place.h, ground: place.shown, ice: place.ice, stress: place.stress, glow: place.glow, focus: signe, fires };
 /** A winter afternoon, already on its way to dusk. */
 const SKY: Sky = [0.98, 0.95, 1.02, 0.86];
 const WIND = 0.14;

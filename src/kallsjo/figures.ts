@@ -2,7 +2,7 @@ import type { G, RGB, Standing } from '../look/brush';
 import { Props } from '../look/props';
 import type { Body, Scene, View } from '../look/scene';
 import type { MapObject } from '../systems/tiledMap';
-import { footOf, hides, type Place, PLANKS } from './place';
+import { BEYOND, footOf, hides, type Place, PLANKS, wildHides } from './place';
 
 // Kallsjö's things, from the map, and Signe walking among them.
 
@@ -31,6 +31,7 @@ export class KallsjoFigures extends Props {
   draw(g: G, scene: Scene, signe: Body & { face: number }, v: View, w: number, h: number, dt: number, t: number, wind: number): void {
     this.begin(g, scene, v, w, h, t);
     this.stride += Math.hypot(signe.vx, signe.vy) * dt * 2.7;
+    this.drawPeaks();
     this.drawWays();
     const j = this.jetty;
     this.drawJetty(j.x0, j.y0, j.x1, j.y1);
@@ -42,11 +43,7 @@ export class KallsjoFigures extends Props {
     for (const o of this.place.things) {
       const foot = footOf(o);
       if (o.npc || foot.x < left || foot.x > right || foot.y < top || foot.y > bottom) continue;
-      // What she walks behind turns to glass, so she is never lost.
-      const want = hides(o, signe.x, signe.y) ? 0.38 : 1;
-      const was = this.clear.get(o.id) ?? 1;
-      const a = was + (want - was) * (1 - Math.exp(-9 * dt));
-      this.clear.set(o.id, a);
+      const a = this.glass(o.id, hides(o, signe.x, signe.y), dt);
       list.push({
         y: foot.y,
         f: () => {
@@ -56,9 +53,44 @@ export class KallsjoFigures extends Props {
         },
       });
     }
+    this.place.forest.forEach((tree, i) => {
+      if (tree.x < left || tree.x > right || tree.y < top || tree.y > bottom) return;
+      const a = this.glass(-1 - i, wildHides(tree, signe.x, signe.y), dt);
+      list.push({
+        y: tree.y,
+        f: () => {
+          g.globalAlpha = a;
+          this.drawSpruce(tree.x, tree.y, tree.size, tree.mist);
+          g.globalAlpha = 1;
+        },
+      });
+    });
     this.stand(list);
     this.drawBits(dt);
     this.drawSnow(dt, wind);
+  }
+
+  /** What she walks behind turns to glass, so she is never lost. */
+  private glass(id: number, hiding: boolean, dt: number): number {
+    const was = this.clear.get(id) ?? 1;
+    if (!hiding && was > 0.995) return 1;
+    const a = was + ((hiding ? 0.38 : 1) - was) * (1 - Math.exp(-9 * dt));
+    this.clear.set(id, a);
+    return a;
+  }
+
+  /** The mountains north of the valley, range behind range. The road north goes in between them. */
+  private drawPeaks(): void {
+    if (this.sy(0) < 0) return;
+    for (let row = 5; row >= 0; row--) {
+      const step = 8.5;
+      for (let i = -2; i * step < this.place.w + BEYOND; i++) {
+        const seed = row * 31 + i * 7 + 40;
+        const x = i * step + (row % 2) * 4.2 + ((seed * 5) % 7) * 0.3;
+        if (row < 2 && Math.abs(x - 37.6) < 6.4) continue;
+        this.drawPeak(x, -1.6 - row * 2.6, 13 + (seed % 4), 5.6 + ((seed * 3) % 5) * 0.55, seed, Math.min(0.85, 0.1 + row * 0.15));
+      }
+    }
   }
 
   private drawThing(o: MapObject, x: number, y: number): void {

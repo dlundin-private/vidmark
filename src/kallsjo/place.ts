@@ -32,6 +32,26 @@ export const TALL: Record<string, number> = {
 /** Tilt of the ground (src/look/camera.ts): a thing this tall hides ground this far behind it. */
 export const BEHIND = 1 / 0.76;
 
+export interface Wild {
+  x: number;
+  y: number;
+  size: number;
+  /** 0 at the edge of the forest, up to 1 deep inside it. */
+  mist: number;
+}
+
+/** How far the forest goes on past the edge of the map, as far as anyone can see from inside it. */
+export const BEYOND = 16;
+/** North of this row the mountains begin. */
+const FOREST_ENDS = -3;
+/** A spruce of size 1, in squares, as src/look/figures.ts draws it. */
+const SPRUCE = { tall: 1.78, wide: 0.62 };
+
+/** Whether a spruce covers someone standing at a point. */
+export function wildHides(t: Wild, x: number, y: number): boolean {
+  return Math.abs(x - t.x) < t.size * SPRUCE.wide + 0.2 && y < t.y && y > t.y - t.size * SPRUCE.tall * BEHIND;
+}
+
 export interface Way {
   name: string;
   points: Point[];
@@ -61,6 +81,10 @@ export class Place {
   readonly stress: Float32Array;
   readonly glow: Float32Array;
   readonly ways: Way[];
+  /** The ground as it is drawn: under the forest that rings the valley lies snow. */
+  readonly shown: Uint8Array;
+  /** The forest nobody gets through, from the edge of the valley and on. The furthest away first. */
+  readonly forest: Wild[];
   /** What is there now. Things that only come with a quest's ending wait for step 3. */
   readonly things: MapObject[];
   private readonly round: { x: number; y: number; r: number }[] = [];
@@ -84,6 +108,7 @@ export class Place {
         this.stress[i] = 0.32;
       }
     });
+    this.shown = this.ground.map((k) => (k === ROCK ? LAND : k));
     this.things = this.map.objects.filter((o) => !o.show);
     for (const o of this.things) {
       const r = ROUND[o.type];
@@ -93,6 +118,45 @@ export class Place {
     const paths = json.layers.find((l) => l.name === 'paths');
     const lines = paths && 'objects' in paths ? paths.objects : [];
     this.ways = lines.map((o) => ({ name: o.name, points: (o.polyline ?? []).map((p) => ({ x: (o.x + p.x) / json.tileheight, y: (o.y + p.y) / json.tileheight })) }));
+    // The passes go on out of the valley.
+    for (const { points } of this.ways) {
+      const end = points.at(-1)!;
+      if (end.y <= 0) points.push({ x: end.x + 0.4, y: -5 });
+      if (end.y >= this.h) points.push({ x: end.x - 0.5, y: this.h + BEYOND });
+    }
+    this.forest = this.plant();
+  }
+
+  private plant(): Wild[] {
+    const wall = (x: number, y: number) => this.ground[this.at(x, y)] === ROCK;
+    const random = (x: number, y: number, k: number) => {
+      let h = Math.imul(x + 64, 374761393) + Math.imul(y + 64, 668265263) + Math.imul(k, 982451653);
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    // Nothing worth finding, and no road out, may be lost behind it.
+    const keep = [...this.map.places.map((p) => ({ x: p.tile.x + 0.5, y: p.tile.y + 0.5 })), ...this.things.filter((o) => !o.type.startsWith('tree')).map(footOf)];
+    for (const { points } of this.ways) {
+      for (let i = 1; i < points.length; i++) {
+        const [a, b] = [points[i - 1]!, points[i]!];
+        const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y));
+        for (let s = 0; s <= n; s++) keep.push({ x: a.x + ((b.x - a.x) * s) / n, y: a.y + ((b.y - a.y) * s) / n });
+      }
+    }
+    const trees: Wild[] = [];
+    for (let y = FOREST_ENDS; y < this.h + BEYOND; y++) {
+      for (let x = -BEYOND; x < this.w + BEYOND; x++) {
+        if (!wall(x + 0.5, y + 0.5)) continue;
+        let deep = 0;
+        while (deep < 9 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => wall(x + 0.5 + dx! * (deep + 1), y + 0.5 + dy! * (deep + 1)))) deep++;
+        // Tight at the edge, so that it reads as a wall; further in there is less to see.
+        if (deep > 0 && (x + y) % 2) continue;
+        const t: Wild = { x: x + 0.5 + (random(x, y, 1) - 0.5) * 0.9, y: y + 0.6 + (random(x, y, 2) - 0.5) * 0.8, size: 1.15 + Math.min(4, deep) * 0.14 + random(x, y, 3) * 0.75, mist: Math.min(0.92, Math.max(0, deep - 0.5) * 0.115 + random(x, y, 4) * 0.08) };
+        while (t.size > 0.45 && keep.some((p) => wildHides(t, p.x, p.y))) t.size -= 0.1;
+        trees.push(t);
+      }
+    }
+    return trees.sort((a, b) => a.y - b.y);
   }
 
   private at(x: number, y: number): number {
