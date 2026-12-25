@@ -45,7 +45,7 @@ The same village, by daylight. Each person answers for what was given, taken and
 
 ## The night
 
-Go out from home, find Lilja at the far end of the lake, bring her back. When you find her, the ice begins to break up, and even the hermit's way turns thin. She follows in Signe's footsteps. You lose to the cold, three wounds, deep water (if you can't swim) or if Lilja is bitten twice.
+Go out from home, find Lilja at the far end of the lake, bring her back. When you find her, the ice begins to break up, and even the hermit's way turns thin. She follows Signe and finds her own way round water, but can't cross it. Ice with black water in its cracks is about to give. You lose to the cold, three wounds, deep water (if you can't swim) or if Lilja is bitten twice.
 
 **Power:** three, refilled slowly by a fire. A burned Keepsake gives a lot at once. "Take everything" works on a stunned or frozen wolf, and on Lilja.
 
@@ -75,7 +75,7 @@ Daniel: the isometric view was a poor decision. So this page drops it, and pixel
 
 `src/night/`: `village.ts` is the evening's rules and `village-words.ts` its text (a first draft). `sim.ts` is the whole night without pictures (numbers in `TUNE`), `bot.ts` plays it for tests and tuning, `ground.ts` is the ice, `figures.ts` everything on it, `words.ts` all text (a first draft), `main.ts` input, interface and sound.
 
-A bot that dodges but uses only Strengthen and Mend, over 24 nights each: 10 won with nothing from the village, 8 to 11 with any single gift (too few nights to tell them apart, and it doesn't know how to use fish or crates), 14 after three honest gifts, 21 after emptying three people. Taking is meant to be the easy way. None are won without magic. This says the night is possible and not trivial. It says nothing about fun.
+[playtest.md](playtest.md) has five kinds of player on 40 lakes each, before and after the latest changes. It says the night is possible and not trivial. It says nothing about fun.
 
 ## To judge when playing
 

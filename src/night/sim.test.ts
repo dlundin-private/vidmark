@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { playNight } from './bot';
-import { HOME_Y, ICE, Night, OPEN, SOLID, THIN, TUNE, W } from './sim';
+import { GIVES, HOME_Y, ICE, Night, OPEN, SOLID, THIN, TUNE, W } from './sim';
 
 const DT = 1 / 60;
 const still = { mx: 0, my: 0 };
@@ -65,6 +65,23 @@ describe('ice', () => {
     expect(n.inWater).toBe(true);
   });
 
+  it('is strained when Lilja is found, but not so far that one step breaks it', () => {
+    const n = new Night(3);
+    Object.assign(n.signe, { x: n.lilja.x, y: n.lilja.y + 1 });
+    run(n, 0.2);
+    expect(n.lilja.found).toBe(true);
+    expect(TUNE.strainMax).toBeLessThan(GIVES);
+    // Time to run across one patch of it.
+    expect((1 - TUNE.strainMax) * TUNE.thinBears).toBeGreaterThan(1 / TUNE.walk);
+  });
+
+  it('freezing in the water is its own ending', () => {
+    const n = flat();
+    paint(n, 20, 66, 3, OPEN);
+    run(n, 7);
+    expect(n.over).toEqual({ won: false, cause: 'icewater' });
+  });
+
   it('closes over water when strengthened twice', () => {
     const n = flat();
     paint(n, 20, 62, 1, OPEN);
@@ -72,6 +89,33 @@ describe('ice', () => {
     expect(n.ice[62 * W + 20]).toBe(THIN);
     n.cast('strengthen', 20.5, 62.5);
     expect(n.ice[62 * W + 20]).toBe(SOLID);
+  });
+});
+
+describe('Lilja', () => {
+  /** Water between them, with a way round at one end if there is `gap`. */
+  function apart(gap: boolean): Night {
+    const n = flat();
+    for (let x = 0; x < W; x++) if (!(gap && x === 27)) for (const y of [62, 63, 64]) n.ice[y * W + x] = OPEN;
+    Object.assign(n.lilja, { x: 20.5, y: 60.5, found: true });
+    return n;
+  }
+
+  it('walks round the water to her sister, whatever way Signe came', () => {
+    const n = apart(true);
+    run(n, 7);
+    expect(Math.hypot(n.lilja.x - n.signe.x, n.lilja.y - n.signe.y)).toBeLessThan(2);
+  });
+
+  it('waits at the edge when there is no way, and comes when there is one', () => {
+    const n = apart(false);
+    run(n, 3);
+    expect(n.lilja.y).toBeLessThan(62);
+    expect(n.lilja.stuck).toBeGreaterThan(0.8);
+    paint(n, 20.5, 63.5, 1.6, THIN);
+    run(n, 3);
+    expect(n.lilja.y).toBeGreaterThan(64);
+    expect(n.lilja.stuck).toBe(0);
   });
 });
 

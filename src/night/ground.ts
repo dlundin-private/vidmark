@@ -59,10 +59,15 @@ void main(){
   float bubbles = smoothstep(br, br * 0.55, length(fract(bp) - 0.5 - (hash2(bi) - 0.5) * 0.6)) * step(0.72, bh);
   vec3 thinC = deep + vec3(0.02, 0.055, 0.065) * n2 + vec3(0.10, 0.19, 0.21) * smoothstep(0.05, 0.0, c2) * 0.7 + bubbles * vec3(0.09, 0.15, 0.17);
   ice = mix(ice, thinC, thin * 0.93);
-  // Strain: new cracks, bright and sharp, for anyone to see.
+  // Strain: new cracks, bright and sharp, for anyone to see. Close to giving
+  // way (GIVES in sim.ts), black water wells up between them and the plates go dark.
   float strain = st.b;
   float c3 = min(lines(p * 1.9 + warp), lines(p * 0.95 + 3.0 + warp));
-  ice += vec3(0.75, 0.92, 0.97) * smoothstep(0.02 + strain * 0.10, 0.0, c3) * smoothstep(0.03, 0.35, strain);
+  float gives = smoothstep(0.60, 0.74, strain);
+  ice += vec3(0.75, 0.92, 0.97) * smoothstep(0.02 + min(strain, 0.6) * 0.07, 0.0, c3) * smoothstep(0.03, 0.5, strain) * 0.8;
+  float seep = smoothstep(0.34, 0.10, c3);
+  ice = mix(ice, vec3(0.004, 0.016, 0.027), gives * (0.45 + 0.5 * seep));
+  ice += vec3(0.75, 0.92, 0.97) * gives * smoothstep(0.03, 0.0, abs(c3 - 0.20)) * 0.8;
 
   // --- Water: black, moving, holding a little of the sky.
   float w1 = fbm(p * vec2(1.1, 2.1) + vec2(uT * 0.17, uT * 0.10)), w2 = fbm(p * vec2(1.6, 3.0) - vec2(uT * 0.13, 0.0));

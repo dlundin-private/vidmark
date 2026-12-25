@@ -20,10 +20,12 @@ export const LINES = {
   crate: 'It hit the crate, not you.',
   nopower: 'Nothing left in you. A fire gives a little back. A memory gives a lot.',
   cold: 'You can\'t feel your hands.',
+  swim: 'Swim for the edge. The cold is quicker than you are.',
+  gives: 'Black water in the cracks. That ice won\'t bear you again.',
   firedies: 'The brazier goes out behind you.',
   foundKnown: '"I knew you\'d come." The ice groans, a long way off.',
   foundStranger: 'A child, blue with cold. She holds out her arms to you. The ice groans, a long way off.',
-  left: 'She has stopped. She can\'t follow you over that.',
+  left: 'She has stopped at the water. She needs ice to cross.',
   maren: 'Someone is walking beside you. Chapped hands. She doesn\'t say anything. She keeps walking, so you do.',
   route: 'Spruce sprigs. You put your feet down without looking.',
   father: 'Fire, out by the wreck. He came.',
@@ -32,10 +34,11 @@ export const LINES = {
   takeLilja: 'It is all yours: every winter she had. She takes your hand, because it is there.',
 };
 
-export const BURNED = 'It goes up like paper, and you are warm with it. What was it?';
+export const BURNED = 'It goes up like paper, and you are strong with it. What was it?';
 
 export const DEATHS: Record<Cause, string> = {
   cold: 'You sit down in the snow, only for a moment.',
+  icewater: 'After a while the water stops being cold.',
   water: 'The black water closes over you. You don\'t know what to do with your arms.',
   wolves: 'They were only hungry.',
   lilja: 'She doesn\'t get up again.',

@@ -25,3 +25,17 @@ What stopped them, over 128 lost nights: the cold 102 (often in the water or jus
 ## What works
 
 Father waiting with a fire. Signe's red coat gone from her body once the coat is burned. The swim's words, which made the player choose another memory. The taker's Echoes on the ice ("Over, under, pull"), and Lilja the morning after: "Papa won't talk to me. Did I do something?" The best writing is met only by those who take.
+
+## After the first fixes, the same day
+
+Changed: thin ice bears a person 0.8 s instead of 0.62, the lake is strained to 0.6 of that when Lilja is found instead of 0.8, and a hole strains its neighbours less. Ice about to give now shows black water in its cracks; before, it looked the same as ice that would hold. Lilja finds her own way round water, and a line says so when there is none. The misleading lines are corrected, and there is one for when Signe falls in.
+
+| Player | Home before, of 40 | Home after |
+|---|---|---|
+| The taker | 40 | 40 |
+| The careful one | 21 | 36 |
+| The rusher | 8 | 35 (burning 1.6 memories a night) |
+| The keeper | 3 | 13 |
+| The beginner | 0 | 0, but all 40 reach Lilja (26 before) |
+
+Scripts steer better than people, so expect lower numbers from a person. Not touched: what taking pays, the wolves, and how hard the cold is on a beginner.

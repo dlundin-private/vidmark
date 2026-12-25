@@ -41,7 +41,11 @@ export const TUNE = {
   fireRadius: 3.4,
   brazierBurns: 80,
   /** Seconds of one person's weight that thin ice bears. */
-  thinBears: 0.62,
+  thinBears: 0.8,
+  /** Once Lilja is found the whole lake is strained, but never past this share of what it bears. */
+  strainMax: 0.6,
+  /** What a hole opening does to the thin ice beside it. */
+  strainSpread: 0.2,
   range: 5.5,
   area: 1.6,
   maxWounds: 3,
@@ -134,7 +138,10 @@ export interface Thing extends Body {
   fish: number;
 }
 
-export type Cause = 'cold' | 'water' | 'wolves' | 'lilja';
+/** Ice strained this far is about to go: ground.ts shows black water in it. */
+export const GIVES = 0.65;
+
+export type Cause = 'cold' | 'icewater' | 'water' | 'wolves' | 'lilja';
 
 export type Ev =
   | { k: 'crack' | 'break' | 'splash' | 'thud' | 'shatter' | 'light' | 'freeze'; x: number; y: number }
@@ -204,7 +211,8 @@ export class Night {
   private marenCame = false;
   private routeIce: number[] = [];
   /** Signe's footsteps since Lilja last had a clear way to her. */
-  private trail: { x: number; y: number }[] = [];
+  private liljaPath: { x: number; y: number }[] = [];
+  private liljaThinks = 0;
 
   constructor(readonly seed: number, readonly prep: Prep = NO_PREP) {
     this.rand = rng(seed);
@@ -497,7 +505,7 @@ export class Night {
       this.warmth = TUNE.marenWarmth;
       this.events.push({ k: 'maren' });
     }
-    if (this.warmth <= 0) return this.end(false, 'cold');
+    if (this.warmth <= 0) return this.end(false, this.inWater ? 'icewater' : 'cold');
     if (fire && this.power < this.maxPower) {
       this.powerT += dt;
       if (this.powerT >= TUNE.powerEvery) {
@@ -609,28 +617,33 @@ export class Night {
     const speed = (l.hollow ? 3.7 : knows ? 4.35 : 3.8) + (knows && this.prep.farewell === 'find' ? 0.35 : 0);
     let tx = 0;
     let ty = 0;
-    // Straight to her sister if the way is clear; otherwise in her footsteps, round the water.
-    if (this.clearWay(l.x, l.y, s.x, s.y)) this.trail.length = 0;
-    const lastStep = this.trail.at(-1);
-    if (!lastStep || len(lastStep.x - s.x, lastStep.y - s.y) > 0.6) this.trail.push({ x: s.x, y: s.y });
-    // The furthest step she can walk straight to.
-    for (let i = this.trail.length - 1; i > 0; i--) {
-      const p = this.trail[i]!;
-      if (len(p.x - l.x, p.y - l.y) < 9 && this.clearWay(l.x, l.y, p.x, p.y)) {
-        this.trail.splice(0, i);
-        break;
+    // Straight to her sister if the way is clear; otherwise round the water, or as near as she can get.
+    l.stuck = Math.max(0, l.stuck);
+    if (this.clearWay(l.x, l.y, s.x, s.y)) {
+      this.liljaPath.length = 0;
+      l.stuck = 0;
+      if (d > gap) {
+        tx = (s.x - l.x) / d;
+        ty = (s.y - l.y) / d;
       }
+    } else {
+      this.liljaThinks -= dt;
+      if (this.liljaThinks <= 0) {
+        this.liljaThinks = 0.3;
+        this.liljaPath = this.wayOver(l, s);
+      }
+      while (this.liljaPath.length > 0 && len(this.liljaPath[0]!.x - l.x, this.liljaPath[0]!.y - l.y) < 0.3) this.liljaPath.shift();
+      // The furthest step she can walk straight to.
+      const to = [...this.liljaPath].reverse().find((p) => this.clearWay(l.x, l.y, p.x, p.y)) ?? this.liljaPath[0];
+      if (to) {
+        const td = len(to.x - l.x, to.y - l.y) || 1;
+        tx = (to.x - l.x) / td;
+        ty = (to.y - l.y) / td;
+      }
+      const end = this.liljaPath.at(-1) ?? l;
+      // Nowhere nearer to go, and still water between them.
+      l.stuck = len(end.x - l.x, end.y - l.y) < 0.8 && !this.inWater ? l.stuck + dt : 0;
     }
-    if (d > gap && d < 26) {
-      const to = this.trail[0] ?? s;
-      const td = len(to.x - l.x, to.y - l.y) || 1;
-      tx = (to.x - l.x) / td;
-      ty = (to.y - l.y) / td;
-      const dir = this.steer(l, tx, ty, 0.55, false);
-      l.stuck = dir ? 0 : l.stuck + dt;
-      tx = dir ? dir.x : 0;
-      ty = dir ? dir.y : 0;
-    } else l.stuck = 0;
     const k = 1 - Math.exp(-8 * dt);
     const hurry = d > gap + 1.5 ? 1.1 : 1;
     l.vx += (tx * speed * hurry - l.vx) * k;
@@ -647,6 +660,39 @@ export class Night {
       }
     }
     if (s.y > HOME_Y + 0.6 && l.y > HOME_Y - 0.2 && d < 5) this.end(true, null);
+  }
+
+  /** Dry steps from one to the other; if there is no way, to the nearest she can come. */
+  private wayOver(from: { x: number; y: number }, to: { x: number; y: number }): { x: number; y: number }[] {
+    const start = this.at(from.x, from.y);
+    const came = new Int32Array(W * H).fill(-1);
+    came[start] = start;
+    const queue = [start];
+    let best = start;
+    let bd = len(to.x - from.x, to.y - from.y);
+    for (let q = 0; q < queue.length; q++) {
+      const i = queue[q]!;
+      const x = (i % W) + 0.5;
+      const y = Math.floor(i / W) + 0.5;
+      const d = len(to.x - x, to.y - y);
+      if (d < bd - 0.01) {
+        bd = d;
+        best = i;
+      }
+      if (d < 0.8) break;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = this.at(nx, ny);
+        if (came[j] !== -1 || this.isOpen(nx, ny) || this.isRock(nx, ny)) continue;
+        came[j] = i;
+        queue.push(j);
+      }
+    }
+    const out: { x: number; y: number }[] = [];
+    for (let i = best; i !== start; i = came[i]!) out.unshift({ x: (i % W) + 0.5, y: Math.floor(i / W) + 0.5 });
+    return out;
   }
 
   private clearWay(x0: number, y0: number, x1: number, y1: number): boolean {
@@ -917,7 +963,7 @@ export class Night {
       if (len(x - s.x, y - s.y) < 2.5 || len(x - l.x, y - l.y) < 2.5) continue;
       const edge = [i - 1, i + 1, i - W, i + W].some((n) => this.ground[n] === ICE && this.ice[n] === OPEN);
       if (edge && this.rand() < share) goes.push(i);
-      else this.stress[i] = Math.min(0.8, this.stress[i]! + 0.2 * share);
+      else this.stress[i] = Math.max(this.stress[i]!, Math.min(TUNE.strainMax, this.stress[i]! + 0.2 * share));
     }
     for (const i of goes) {
       this.ice[i] = OPEN;
@@ -931,7 +977,7 @@ export class Night {
     this.stress[i] = 0;
     this.events.push({ k: 'break', x, y });
     for (const n of [i - 1, i + 1, i - W, i + W]) {
-      if (this.ground[n] === ICE && this.ice[n] === THIN) this.stress[n] = Math.min(0.97, this.stress[n]! + 0.3);
+      if (this.ground[n] === ICE && this.ice[n] === THIN) this.stress[n] = Math.min(0.97, this.stress[n]! + TUNE.strainSpread);
     }
   }
 

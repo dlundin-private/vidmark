@@ -1,7 +1,7 @@
 import { sound } from '../audio/sound';
 import { Figures, type Aim } from './figures';
 import { Ground, type Sky, type View } from './ground';
-import { H, HOME_Y, HOUSES, NO_PREP, Night, THIN, TUNE, W, type Ev, type Keepsake, type Prep, type Spell } from './sim';
+import { GIVES, H, HOME_Y, HOUSES, NO_PREP, Night, THIN, TUNE, W, type Ev, type Keepsake, type Prep, type Spell } from './sim';
 import { Evening, HOURS, LIFE, PEOPLE, type Aftermath, type Who } from './village';
 import { BLANK, ECHOES, EVENING, LEAVING, MORNING, NAMES, NO_LIGHT, TALK, eveningEnding, morningLilja, morningOf, type Said } from './village-words';
 import { BURNED, DEATHS, KEEPSAKES, LINES, ending } from './words';
@@ -822,18 +822,26 @@ function whisper(dt: number): void {
 }
 
 /** Says what a thing is for, the first time she is near it. */
-function notice(): void {
+let leftT = 0;
+function notice(dt: number): void {
   const s = night.signe;
   let thin = false;
   let open = false;
+  let gives = false;
   for (let a = 0; a < 8; a++) {
     const x = s.x + Math.cos(a * 0.785) * 2;
     const y = s.y + Math.sin(a * 0.785) * 2;
     const i = night.at(x, y);
     if (night.isOpen(x, y)) open = true;
-    else if (night.ground[i] === 0 && night.ice[i] === THIN) thin = true;
+    else if (night.ground[i] === 0 && night.ice[i] === THIN) {
+      thin = true;
+      if (night.stress[i]! >= GIVES) gives = true;
+    }
   }
+  // This one can't wait its turn.
+  if (night.inWater && night.kept.has('swim')) once('swim', 3);
   if (lineT > 0) return;
+  if (gives) once('gives');
   if (thin && night.kept.has('story')) once('dark');
   if (open) once('water', 4.5);
   if (night.things.some((t) => t.kind === 'brazier' && t.fire <= 0 && Math.hypot(t.x - s.x, t.y - s.y) < 4)) once('brazier');
@@ -841,8 +849,9 @@ function notice(): void {
   if (night.father && Math.hypot(night.father.x - s.x, night.father.y - s.y) < 9) once('father');
   if (night.markers.some((m) => Math.hypot(m.x - s.x, m.y - s.y) < 3)) once('route');
   const l = night.lilja;
-  if (l.found && l.stuck > 1.2 && Math.hypot(l.x - s.x, l.y - s.y) > 3.5) {
-    l.stuck = -8;
+  leftT -= dt;
+  if (l.found && l.stuck > 0.8 && leftT <= 0) {
+    leftT = 12;
     say(LINES.left);
   }
   if (night.wolves.some((w) => w.state === 'drown')) once('drown');
@@ -923,7 +932,7 @@ function frame(dt: number): void {
       }
     }
     if (phase === 'night') {
-      notice();
+      notice(dt);
       whisper(dt);
     } else aboutTown(dt);
   }
