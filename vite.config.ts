@@ -9,8 +9,9 @@ export default defineConfig({
     // Keep sprites as files so pixel art is never re-encoded or inlined.
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 2000,
-    // The game, the "One Night" prototype (docs/one-night.md), and the look by itself (docs/new-look.md).
-    rollupOptions: { input: { main: 'index.html', night: 'night.html', look: 'look.html' } },
+    // The game, the "One Night" prototype (docs/one-night.md), and the main game
+    // on its way to the new look: Kallsjö, and the look by itself (docs/new-look.md).
+    rollupOptions: { input: { main: 'index.html', night: 'night.html', look: 'look.html', kallsjo: 'kallsjo.html' } },
   },
   test: {
     include: ['src/**/*.test.ts', 'content/**/*.test.ts'],

@@ -331,3 +331,5 @@ Daniel played it and wanted to go again. Next step, approved by him: an evening 
 **Taking stays free (Daniel, 25 December 2026).** The playtest ([playtest.md](playtest.md)) showed that taking everything costs no light, and that the light left over also makes the night milder, so the taker is paid twice. Claude suggested that taking should cost an hour. Daniel said no: taking is meant to be the quick, easy way. Its price is what it does to people, not the clock.
 
 **The new look (Daniel, 25 December 2026).** The graphics uplift is run through GitHub: the old game is tagged `isometric-v1`, each step is an issue, and the new version is built beside the old one until it is swapped in. The plan is in [new-look.md](new-look.md).
+
+**A smaller Kallsjö (Daniel, 25 December 2026).** In the new look the map is 68 × 96 squares instead of 256 × 256: every place is kept and pulled closer, because the long walks were part of why the old game wasn't engaging. The layout is a draft by Claude ([new-look.md](new-look.md)).

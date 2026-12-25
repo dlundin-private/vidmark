@@ -39,6 +39,22 @@ A game extends `Figures` with who is who, as `src/night/figures.ts` does. Nothin
 A new page that draws the Kallsjö map from its Tiled file in the new look, with Signe walking freely, collisions, and touch controls.
 **Done when** the whole village and lake can be walked on a phone, and nothing is hidden behind trees or houses.
 
+**Done 25 December 2026**, at [kallsjo.html](https://dlundin-private.github.io/vidmark/kallsjo.html). Daniel decided that Kallsjö should be **smaller**.
+
+![The new Kallsjö from above](kallsjo-near.jpg)
+
+| | Old map | New map |
+|---|---|---|
+| Size | 256 × 256 | 68 × 96 squares |
+| File | `kallsjo.json` | `kallsjo-near.json`, from `npm run gen:map:near` |
+
+- Every person, place and thing is still there, **with the same id**, because saves refer to things by id. Positions in old saves (where Signe stands, things she has pushed, broken ice, the sketched map) are not translated yet: that is step 3.
+- The lake, the cracked ice across it, the ice road, and where the places lie from each other are the same. The layout is a draft by Claude.
+- From Signe's door, every place is at most 25 seconds' walk. A test checks it, and that nothing worth finding is hidden behind a tree or a house. What she walks behind turns to glass.
+- Not there yet: people (step 3), and ice that breaks (step 4). She can walk over the cracked ice, and stops at open water.
+
+The code is in `src/kallsjo/`: `place.ts` is the map and walking, `figures.ts` what stands there, `main.ts` input and drawing. Birches, ruins, the statue, the boat and the rest are in `src/look/props.ts`, for Järnfors to use too.
+
 ### 3. Kallsjö: people, dialogue and saves ([#3](https://github.com/dlundin-private/vidmark/issues/3))
 The people, their walks and meetings, dialogue, quests and the journal, on the same `GameState` and save format.
 **Done when** both quests can be finished, and a save from the old game loads.

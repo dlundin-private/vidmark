@@ -1,0 +1,14 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #05090f; color: #eef3f8; overscroll-behavior: none; }
+html, body, canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+[hidden] { display: none !important; }
+#name, #hint { position: fixed; left: 50%; transform: translateX(-50%); width: min(90vw, 520px); text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.5s; font: 500 24px/1.3 Georgia, 'Times New Roman', serif; text-shadow: 0 1px 3px #000, 0 0 16px #000; }
+#name { top: max(12%, calc(env(safe-area-inset-top) + 20px)); }
+#hint { bottom: max(9%, calc(env(safe-area-inset-bottom) + 30px)); font-size: 18px; }
+#name.on, #hint.on { opacity: 1; }
+#hint .keys { display: none; }
+@media (hover: hover) { #hint .keys { display: inline; } #hint .touch { display: none; } }
+#stick { position: fixed; width: 108px; height: 108px; margin: -54px 0 0 -54px; border-radius: 50%; border: 1.5px solid rgba(220, 235, 250, 0.45); background: rgba(200, 225, 245, 0.1); pointer-events: none; }
+#stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(225, 238, 250, 0.5); }
+@media (prefers-reduced-motion: reduce) { #name, #hint { transition: none; } }

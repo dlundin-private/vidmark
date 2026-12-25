@@ -33,6 +33,8 @@ interface TiledObject {
   width: number;
   height: number;
   properties?: TiledProperty[];
+  /** A line of points (the paths of the new look's maps). */
+  polyline?: { x: number; y: number }[];
 }
 
 export interface MapObject {
@@ -86,9 +88,10 @@ const LAYER_PLACES = 'places';
 // Tiled stores flip flags in the top bits of each gid.
 const GID_MASK = 0x1fffffff;
 
-export function parseTiledMap(json: TiledJson): IsoMap {
-  if (json.orientation !== 'isometric') {
-    throw new Error(`Expected an isometric map, got "${json.orientation}"`);
+/** The old maps are isometric; the ones for the new look (docs/new-look.md) are orthogonal. */
+export function parseTiledMap(json: TiledJson, orientation: 'isometric' | 'orthogonal' = 'isometric'): IsoMap {
+  if (json.orientation !== orientation) {
+    throw new Error(`Expected an ${orientation} map, got "${json.orientation}"`);
   }
   const { width, height } = json;
   const firstgid = json.tilesets[0]?.firstgid ?? 1;
