@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import { playNight } from './bot';
+import { HOME_Y, ICE, Night, OPEN, SOLID, THIN, TUNE, W } from './sim';
+
+const DT = 1 / 60;
+const still = { mx: 0, my: 0 };
+
+/** A night with nothing on the lake but Signe, on solid ice, far from any fire. */
+function flat(): Night {
+  const n = new Night(1);
+  n.ground.fill(ICE);
+  n.ice.fill(SOLID);
+  n.things.length = 0;
+  n.wolves.length = 0;
+  Object.assign(n.signe, { x: 20, y: 66, vx: 0, vy: 0 });
+  return n;
+}
+function run(n: Night, seconds: number, input = still): void {
+  for (let t = 0; t < seconds && !n.over; t += DT) n.step(DT, input);
+}
+function paint(n: Night, x: number, y: number, r: number, ice: number): void {
+  for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) n.ice[j * W + i] = ice;
+}
+const crate = (x: number, y: number) => ({ id: 900, kind: 'crate' as const, x, y, vx: 0, vy: 0, broken: false, fire: 0, fish: 0 });
+
+describe('the whole night', () => {
+  it('can be won, and lost, by a careful bot', () => {
+    const nights = [1, 2, 3, 4, 5, 6].map((s) => playNight(s, { dodges: true, patience: 300 }));
+    const won = nights.filter((r) => r.won).length;
+    expect(won).toBeGreaterThan(0);
+    expect(won).toBeLessThan(6);
+  }, 30_000);
+
+  it('cannot be won without magic', () => {
+    for (const s of [1, 2, 3, 4]) expect(playNight(s, { dodges: true, casts: false, patience: 300 }).won).toBe(false);
+  }, 30_000);
+
+  it('is the same night again for the same seed', () => {
+    const o = { dodges: true, patience: 120 };
+    expect(playNight(7, o)).toEqual(playNight(7, o));
+  }, 30_000);
+
+  it('is won when both of them are home', () => {
+    const n = flat();
+    Object.assign(n.signe, { x: 20, y: HOME_Y + 2 });
+    Object.assign(n.lilja, { x: 21, y: HOME_Y + 1, found: true });
+    run(n, 0.2);
+    expect(n.over).toEqual({ won: true, cause: null });
+  });
+});
+
+describe('ice', () => {
+  it('bears someone who keeps running, once', () => {
+    const n = flat();
+    paint(n, 20, 62, 1, THIN);
+    run(n, 2, { mx: 0, my: -1 });
+    expect(n.signe.y).toBeLessThan(60);
+    expect(Math.max(...n.stress)).toBeGreaterThan(0.2);
+  });
+
+  it('gives way under someone who stops', () => {
+    const n = flat();
+    paint(n, 20, 66, 1, THIN);
+    run(n, TUNE.thinBears + 0.2);
+    expect(n.inWater).toBe(true);
+  });
+
+  it('closes over water when strengthened twice', () => {
+    const n = flat();
+    paint(n, 20, 62, 1, OPEN);
+    n.cast('strengthen', 20.5, 62.5);
+    expect(n.ice[62 * W + 20]).toBe(THIN);
+    n.cast('strengthen', 20.5, 62.5);
+    expect(n.ice[62 * W + 20]).toBe(SOLID);
+  });
+});
+
+describe('what a Keepsake is for', () => {
+  it('the swim: she stays up in the water; without it she drowns', () => {
+    const knows = flat();
+    paint(knows, 20, 66, 3, OPEN);
+    run(knows, 2);
+    expect(knows.over).toBeNull();
+    const forgot = flat();
+    paint(forgot, 20, 66, 3, OPEN);
+    forgot.burn('swim');
+    run(forgot, 2);
+    expect(forgot.over).toEqual({ won: false, cause: 'water' });
+  });
+
+  it('the coat: the cold is far worse without it', () => {
+    const withCoat = flat();
+    const without = flat();
+    without.burn('coat');
+    run(withCoat, 10);
+    run(without, 10);
+    expect(100 - without.warmth).toBeGreaterThan((100 - withCoat.warmth) * 2);
+  });
+
+  it('gives its Power once', () => {
+    const n = flat();
+    const before = n.power;
+    expect(n.burn('story')).toBe(true);
+    expect(n.burn('story')).toBe(false);
+    expect(n.power).toBe(before + TUNE.burn.story);
+  });
+});
+
+describe('wolves', () => {
+  it('are knocked down by a pushed crate, never by the push itself', () => {
+    const n = flat();
+    const w = n.addWolf(20, 60);
+    n.cast('push', 20, 60);
+    expect([w.x, w.y, w.vx, w.vy]).toEqual([20, 60, 0, 0]);
+    n.things.push(crate(20, 64));
+    n.cast('push', 20, 60);
+    for (let t = 0; t < 1.5 && w.state !== 'stunned'; t += DT) {
+      Object.assign(w, { x: 20, y: 60 });
+      n.step(DT, still);
+    }
+    expect(w.state).toBe('stunned');
+  });
+
+  it('can be frozen in where they went through', () => {
+    const n = flat();
+    paint(n, 20, 62, 2, OPEN);
+    const w = n.addWolf(20.5, 62.5);
+    w.state = 'drown';
+    w.t = 2;
+    n.cast('strengthen', 20.5, 62.5);
+    expect(w.state).toBe('frozen');
+  });
+
+  it('would rather have fish', () => {
+    const n = flat();
+    n.things.push(crate(23, 62));
+    const w = n.addWolf(25, 60);
+    n.cast('weaken', 23, 62);
+    run(n, 4);
+    expect(w.state).toBe('eat');
+  });
+});

@@ -70,10 +70,11 @@ class Sound {
     this.renderButton();
   }
 
-  setMuted(muted: boolean): void {
+  /** `remember`: whether the choice is saved for next time (the prototype page only borrows the sound). */
+  setMuted(muted: boolean, remember = true): void {
     this.muted = muted;
     try {
-      localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+      if (remember) localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
     } catch {
       // Storage blocked: the setting lasts this visit only.
     }

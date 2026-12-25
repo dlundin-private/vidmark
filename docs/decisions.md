@@ -321,3 +321,7 @@ All lines in `content/ink/` are Claude's first drafts. They stay within the desi
 | Each conversation starts fresh from GameState; "have we met" is a world flag (`met_ebbe`), never Ink state. | From CLAUDE.md |
 | The game saves after every conversation, as well as whenever Signe stops walking. | Draft |
 | Tap someone to walk beside them and talk; or stand beside them and press E, Space or Enter. | Draft |
+
+## One Night: testing the play before building more
+
+Daniel: the story is great, but he does not want to play his own game. Chapter 3 is paused. A separate prototype (`night.html`, [one-night.md](one-night.md)) tries Keepsakes as abilities, time pressure and spells with many uses. He also called the isometric view a poor decision, so the prototype is seen from above and is not pixel art. Whether the main game changes is decided after he has played it.

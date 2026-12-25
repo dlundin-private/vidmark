@@ -1,0 +1,60 @@
+:root { --ink: #eef3f8; --dim: #9fb0c2; --warm: #ffc46b; --panel: rgba(6, 12, 20, 0.72); --line: rgba(190, 215, 240, 0.22); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #05090f; color: var(--ink); overscroll-behavior: none; font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+html, body, canvas, button { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#frost, #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
+#frost { background: radial-gradient(ellipse at center, transparent 38%, rgba(190, 225, 250, 0.35) 78%, rgba(225, 242, 255, 0.85) 100%); }
+#hurt { background: radial-gradient(ellipse at center, transparent 45%, rgba(150, 12, 8, 0.75) 100%); }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#ui button { font: inherit; color: inherit; pointer-events: auto; cursor: pointer; }
+[hidden] { display: none !important; }
+
+.status { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display: grid; gap: 8px; text-shadow: 0 1px 4px #000; }
+.warmth { position: relative; width: min(33vw, 190px); height: 12px; border-radius: 6px; background: rgba(6, 12, 20, 0.7); border: 1px solid var(--line); overflow: hidden; }
+.warmth i { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(90deg, #ff7b3a, #ffc46b); transition: background-color 0.3s; }
+.warmth.low i { background: linear-gradient(90deg, #6fb4e8, #cfe9ff); }
+.pips { display: flex; gap: 5px; align-items: center; min-height: 16px; }
+.pips b { width: 12px; height: 12px; transform: rotate(45deg); border: 1.5px solid #8fe0ff; border-radius: 2px; }
+.pips b.on { background: #8fe0ff; box-shadow: 0 0 9px #58c8ff; }
+.pips b.once { border-color: var(--warm); background: var(--warm); box-shadow: 0 0 9px #ff9d3a; }
+.pips.short { animation: shake 0.35s; }
+.pips b { margin: 0 2px; }
+.wounds { display: flex; gap: 4px; }
+.wounds s { width: 16px; height: 4px; background: #e0453a; transform: rotate(-28deg); text-decoration: none; border-radius: 2px; }
+
+.keepsakes { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+.keepsakes button { width: 46px; height: 46px; padding: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255, 205, 130, 0.42), rgba(50, 28, 12, 0.85)); border: 1.5px solid rgba(255, 205, 130, 0.65); display: grid; place-items: center; }
+.keepsakes svg { width: 26px; height: 26px; stroke: #ffe2b0; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.keepsakes button.gone { background: rgba(8, 12, 18, 0.6); border: 1.5px dashed rgba(160, 175, 190, 0.3); }
+.keepsakes button.gone svg { opacity: 0.08; }
+
+.spells { position: absolute; bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px)); right: max(14px, env(safe-area-inset-right)); display: grid; grid-template-columns: repeat(2, 80px); gap: 10px; }
+.spells button { position: relative; height: 74px; padding: 6px 2px 5px; border-radius: 20px; background: var(--panel); border: 1.5px solid var(--line); display: grid; justify-items: center; align-content: center; gap: 1px; font-size: 12px; transition: transform 0.12s, opacity 0.2s; }
+.spells button svg { width: 32px; height: 32px; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.spells button.on { border-color: var(--c); box-shadow: 0 0 20px -4px var(--c); transform: scale(1.07); }
+.spells kbd { position: absolute; top: 5px; left: 9px; font: 600 11px system-ui; color: var(--dim); }
+.spells.empty button { opacity: 0.5; }
+@media (hover: none) { .spells kbd { display: none; } }
+@media (min-width: 900px) { .spells { grid-template-columns: repeat(4, 86px); right: 50%; transform: translateX(50%); } }
+
+.take { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px)); padding: 9px 15px; border-radius: 20px; background: rgba(12, 12, 16, 0.6); border: 1px solid rgba(255, 255, 255, 0.18); color: var(--dim); font-size: 14px !important; }
+.line { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); width: min(88vw, 520px); text-align: center; font: 500 19px/1.4 Georgia, 'Times New Roman', serif; text-shadow: 0 1px 3px #000, 0 0 16px #000; opacity: 0; transition: opacity 0.5s; text-wrap: balance; }
+.line.on { opacity: 1; }
+.stick { position: absolute; width: 108px; height: 108px; margin: -54px 0 0 -54px; border-radius: 50%; border: 1.5px solid rgba(220, 235, 250, 0.28); background: rgba(200, 225, 245, 0.06); }
+.stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(225, 238, 250, 0.35); }
+
+.veil { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at center, rgba(3, 7, 12, 0.5), rgba(3, 7, 12, 0.88)); pointer-events: auto; overflow: auto; }
+.card { width: min(100%, 440px); text-align: center; display: grid; gap: 14px; justify-items: center; font: 18px/1.5 Georgia, 'Times New Roman', serif; }
+.card h1 { margin: 0; font: 400 46px/1.05 Georgia, serif; letter-spacing: 0.01em; text-wrap: balance; }
+.card h2 { margin: 0; font: 400 29px/1.15 Georgia, serif; text-wrap: balance; }
+.card p { margin: 0; text-wrap: pretty; }
+.card .dim { color: var(--dim); font: 14px/1.5 system-ui, sans-serif; }
+.card .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
+.card button { font: 600 16px system-ui, sans-serif !important; padding: 13px 22px; border-radius: 26px; border: 1px solid var(--line); background: rgba(20, 32, 46, 0.85); }
+.card button.main { background: #d8402f; border-color: #ff8a70; color: #fff; }
+.card button.burn { background: rgba(70, 34, 12, 0.9); border-color: rgba(255, 170, 90, 0.6); color: #ffd9a3; }
+.card button:focus-visible, #ui button:focus-visible { outline: 2px solid #8fe0ff; outline-offset: 2px; }
+.card a { color: #bcd8ee; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .pips.short { animation: none; } }
