@@ -69,9 +69,8 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     const knows = !!store.state.flags.knows_safe_route;
     const ok = (px: number, py: number) => {
       if (!place.isFree(px, py) || life.people.some((p) => Math.hypot(p.x - px, p.y - py) < 0.7)) return false;
-      const tx = Math.floor(px);
-      const ty = Math.floor(py);
-      return !life.world.isDangerousIce(tx, ty, true) || (knows && Math.abs(px - 48.5) < 0.9);
+      // Her feet stray a little from the line: keep that far from ice that breaks.
+      return [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([dx, dy]) => !life.world.isDangerousIce(Math.floor(px + dx!), Math.floor(py + dy!), true)) || (knows && Math.abs(px - 48.5) < 0.9);
     };
     const start = Math.round(life.signe.y / STEP) * cols + Math.round(life.signe.x / STEP);
     const from = new Map<number, number>([[start, start]]);
@@ -152,7 +151,11 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     /** Walks to her bed for the district, and sleeps. */
     rest(): void {
       const bed = place.things.find((o) => o.rest && !o.broken && (o.type === 'inn' || o.type === 'house'))!.footprint;
-      if (!walkTo(bed.x + bed.w / 2, bed.y + bed.h + 0.6, 0.8)) throw new Error('No way to bed');
+      // Someone may be standing in the way: they move on.
+      for (let tries = 0; !walkTo(bed.x + bed.w / 2, bed.y + bed.h + 0.6, 0.8); tries++) {
+        if (tries > 20) throw new Error('No way to bed');
+        wait(1.5);
+      }
       life.rest();
     },
   };
