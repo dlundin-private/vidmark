@@ -24,6 +24,10 @@ export const LINES = {
   foundKnown: '"I knew you\'d come." The ice groans, a long way off.',
   foundStranger: 'A child, blue with cold. She holds out her arms to you. The ice groans, a long way off.',
   left: 'She has stopped. She can\'t follow you over that.',
+  maren: 'Someone is walking beside you. Chapped hands. She doesn\'t say anything. She keeps walking, so you do.',
+  route: 'Spruce sprigs. You put your feet down without looking.',
+  father: 'Fire, out by the wreck. He came.',
+  noFire: 'There is no light behind you. Nobody is minding the fire.',
   takeWolf: 'Hunger, cold, the pack. It pours into you, and leaves less room for the rest.',
   takeLilja: 'It is all yours: every winter she had. She takes your hand, because it is there.',
 };
@@ -38,7 +42,7 @@ export const DEATHS: Record<Cause, string> = {
 };
 
 /** How the night ended, for the person she is by then. */
-export function ending(n: Night): { title: string; lines: string[] } {
+export function ending(n: Night, fatherIsHere = true): { title: string; lines: string[] } {
   const lines: string[] = [];
   let title = 'You brought her home';
   if (n.lilja.hollow) {
@@ -49,9 +53,9 @@ export function ending(n: Night): { title: string; lines: string[] } {
     lines.push('She won\'t let go of your sleeve. You wonder whose she is, and who will come for her.');
   } else lines.push('She is asleep before her boots are off. She says your name once, as if to check.');
   if (!n.kept.has('coat')) lines.push('There is a hook by the door with nothing on it. You keep looking at it.');
-  if (!n.kept.has('story')) lines.push('Father starts the old story. You have never heard it before.');
+  if (!n.kept.has('story') && fatherIsHere) lines.push('Father starts the old story. You have never heard it before.');
   if (!n.kept.has('shame')) lines.push('You feel light. You can\'t think of one thing you have ever done wrong.');
-  if (n.echoes > (n.lilja.hollow ? 1 : 0)) lines.push('When you close your eyes, something in you is still running with the pack.');
+  if (n.echoes - n.prep.echoes > (n.lilja.hollow ? 1 : 0)) lines.push('When you close your eyes, something in you is still running with the pack.');
   if (n.kept.size === 4 && n.echoes === 0) lines.push('You are cold and sore, and all of you is here.');
   return { title, lines };
 }

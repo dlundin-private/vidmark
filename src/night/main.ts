@@ -1,7 +1,9 @@
 import { sound } from '../audio/sound';
 import { Figures, type Aim } from './figures';
-import { Ground, type View } from './ground';
-import { H, HOME_Y, Night, THIN, TUNE, W, type Ev, type Keepsake, type Spell } from './sim';
+import { Ground, type Sky, type View } from './ground';
+import { H, HOME_Y, HOUSES, NO_PREP, Night, THIN, TUNE, W, type Ev, type Keepsake, type Prep, type Spell } from './sim';
+import { Evening, HOURS, LIFE, PEOPLE, type Aftermath, type Who } from './village';
+import { BLANK, ECHOES, EVENING, LEAVING, MORNING, NAMES, NO_LIGHT, TALK, eveningEnding, morningLilja, morningOf, type Said } from './village-words';
 import { BURNED, DEATHS, KEEPSAKES, LINES, ending } from './words';
 
 // The page: input, camera, interface and sound around the simulation.
@@ -85,11 +87,20 @@ line.setAttribute('role', 'status');
 const stick = el('div', 'stick', '<i></i>');
 stick.hidden = true;
 const veil = el('div', 'veil');
-ui.append(status, charms, bar, take, line, stick, veil);
+/** Hours of light left, in the evening. */
+const hours = el('div', 'hours');
+/** What someone says, and what she can say back. The world stays in view. */
+const talk = el('div', 'talk');
+talk.hidden = true;
+const speak = el('button', 'speak');
+speak.addEventListener('click', () => meet());
+const dark = el('div', 'dark');
+ui.append(status, hours, charms, bar, take, speak, line, stick, dark, talk, veil);
 
 let lineT = 0;
 const said = new Set<string>();
 function say(text: string, seconds = 3.6): void {
+  line.classList.remove('echo');
   line.textContent = text;
   line.classList.add('on');
   lineT = seconds;
@@ -102,6 +113,10 @@ function once(key: keyof typeof LINES, seconds?: number): void {
 }
 
 // --- The night ----------------------------------------------------------------------------
+let phase: 'evening' | 'night' | 'morning' = 'night';
+let evening = new Evening();
+/** Set when a night began in the village; a night on its own has no morning. */
+let whole = false;
 let night = new Night(1);
 let playing = false;
 let paused = true;
@@ -145,8 +160,30 @@ function castAt(x: number, y: number): void {
   select(null);
 }
 
+/** Straight onto the ice, as the first version did. */
 function start(seed: number): void {
-  night = new Night(seed);
+  whole = false;
+  evening = new Evening();
+  goOut(new Night(seed));
+}
+
+/** What she carried when she stepped onto the ice, so that dying can bring her back there. */
+let setOut: { seed: number; prep: Prep; kept: Keepsake[]; power: number } | null = null;
+
+function again(): void {
+  if (!setOut) return;
+  const n = new Night(setOut.seed, setOut.prep);
+  for (const k of [...n.kept]) if (!setOut.kept.includes(k)) n.kept.delete(k);
+  n.power = setOut.power;
+  goOut(n);
+}
+
+function goOut(n: Night): void {
+  night = n;
+  phase = 'night';
+  setOut = { seed: n.seed, prep: n.prep, kept: [...n.kept], power: n.power };
+  figures.people = villagers();
+  echoT = 25;
   ground.reset();
   figures.reset();
   said.clear();
@@ -160,6 +197,257 @@ function start(seed: number): void {
   line.classList.remove('on');
   say(LINES.start, 5);
 }
+
+/** Everyone who is about, and which of them are empty. */
+function villagers(): Map<Who, { blank: boolean }> {
+  return new Map(PEOPLE.filter((p) => !(phase === 'night' && p.id === 'torvald' && night.prep.father)).map((p) => [p.id, { blank: evening.taken.has(p.id) }]));
+}
+
+// --- The evening ----------------------------------------------------------------------------
+/** Where Lilja is running to, while she is in the village. */
+let liljaTo: { x: number; y: number; then: () => void } | null = null;
+let nearWho: Who | 'lilja' | 'home' | null = null;
+let echoT = 0;
+
+function startEvening(seed: number): void {
+  whole = true;
+  evening = new Evening();
+  const n = new Night(seed);
+  goOut(n);
+  phase = 'evening';
+  figures.people = villagers();
+  n.calm = true;
+  n.lilja.found = true;
+  const far = { x: n.lilja.x, y: n.lilja.y };
+  Object.assign(n.lilja, { x: 20.6, y: 69 });
+  lineT = 0;
+  liljaTo = {
+    x: 20.6,
+    y: 78.2,
+    then: () => {
+      const go = (what: 'reeds' | 'find') => {
+        evening.farewell = what;
+        discuss('Lilja', [LEAVING[what].said], [
+          ['Let her go', () => {
+            hush();
+            liljaTo = {
+              x: 19,
+              y: 66,
+              then: () => fade(EVENING.late, () => {
+                Object.assign(n.lilja, far);
+                evening.light = HOURS;
+                say(EVENING.hint, 6);
+              }),
+            };
+          }],
+        ]);
+      };
+      discuss('Lilja', LEAVING.hello, [
+        [LEAVING.reeds.label, () => go('reeds')],
+        [LEAVING.find.label, () => go('find')],
+      ]);
+    },
+  };
+}
+
+/** Out onto the ice, with what the village gave and what she took. */
+function setOff(): void {
+  const before = night;
+  const p = evening.prep();
+  const n = new Night(before.seed, p);
+  for (const k of [...n.kept]) if (!before.kept.has(k)) n.kept.delete(k);
+  // Whatever she burned at home is still burning in her.
+  n.power += before.power - before.maxPower;
+  Object.assign(n.signe, { x: before.signe.x, y: before.signe.y - 0.3, face: -Math.PI / 2 });
+  goOut(n);
+  if (!p.homeFire) say(LINES.noFire, 5);
+}
+
+function startMorning(): void {
+  const before = night;
+  const n = new Night(before.seed, { ...NO_PREP, homeFire: before.prep.homeFire });
+  for (const k of [...n.kept]) if (!before.kept.has(k)) n.kept.delete(k);
+  after = { evening, night: before };
+  night = n;
+  phase = 'morning';
+  n.calm = true;
+  n.ice.set(before.ice);
+  Object.assign(n.signe, { x: 20.4, y: 81.6, face: Math.PI / 2 });
+  Object.assign(n.lilja, { x: 18.9, y: 80.7, found: true, hollow: before.lilja.hollow, face: Math.PI / 2 });
+  figures.reset();
+  figures.people = villagers();
+  camX = n.signe.x;
+  camY = n.signe.y;
+  storm = 0;
+  playing = true;
+  paused = false;
+  say(MORNING.start, 6);
+}
+let after: Aftermath = { evening, night };
+
+/** The screen goes dark for a moment, and something has changed when it comes back. */
+function fade(words: string, then: () => void): void {
+  paused = true;
+  dark.textContent = words;
+  dark.classList.add('on');
+  setTimeout(() => {
+    then();
+    paused = !veil.hidden || !talk.hidden;
+    dark.classList.remove('on');
+  }, words ? 2600 : 900);
+}
+
+function hush(): void {
+  talk.hidden = true;
+  paused = false;
+}
+
+type Choice = [label: string, run: () => void, note?: string];
+function discuss(who: string, lines: string[], choices: Choice[]): void {
+  paused = true;
+  held.clear();
+  joy = null;
+  stick.hidden = true;
+  line.classList.remove('on');
+  const box = el('div', 'said');
+  box.append(text('h2', who), ...lines.map((l) => text('p', l.replace(/^» /, ''), l.startsWith('»') ? 'means' : '')));
+  const list = el('div', 'choices');
+  choices.forEach(([label, run, note], i) => {
+    const b = button(label, run);
+    b.dataset.key = String(i + 1);
+    if (note) {
+      const s = el('small');
+      s.textContent = note;
+      b.append(s);
+    }
+    list.append(b);
+  });
+  talk.replaceChildren(box, list);
+  talk.hidden = false;
+}
+
+function meet(): void {
+  if (!playing || paused || !nearWho) return;
+  if (nearWho === 'home') {
+    lastPage();
+    return;
+  }
+  if (nearWho === 'lilja') {
+    reply(night.kept.has('swim') ? 'Lilja' : 'The girl', morningLilja(after));
+    return;
+  }
+  if (phase === 'morning') reply(NAMES[nearWho], morningOf(nearWho, after));
+  else visit(nearWho);
+}
+
+function reply(name: string, s: Said): void {
+  discuss(name, s.lines, s.reply ? [[s.reply.label, () => discuss(name, [s.reply!.said], [['Leave', hush]])], ['Leave', hush]] : [['Leave', hush]]);
+}
+
+function visit(who: Who): void {
+  const e = evening;
+  const p = TALK[who];
+  const name = NAMES[who];
+  if (e.taken.has(who)) {
+    discuss(name, [BLANK[who]], [['Leave', hush]]);
+    return;
+  }
+  const help = e.helped.get(who);
+  const lines = [help ? p.after[help] : e.seen ? p.knows : p.hello];
+  if (!help && !e.seen && e.light === 0) lines.push(NO_LIGHT);
+  const choices: Choice[] = [];
+  if (e.canAsk(who)) {
+    choices.push([p.ask, () => {
+      const pick = (kind: 'gift' | 'small'): Choice => [p[kind].label, () => {
+        e.ask(who, kind);
+        sound.play(kind === 'gift' ? 'chime' : 'echo');
+        if (kind === 'gift' && who !== 'torvald' && who !== 'olle') figures.react({ k: 'light', x: night.signe.x, y: night.signe.y });
+        discuss(name, [...p[kind].said, `» ${p[kind].means}`], [['Go', () => {
+          hush();
+          say(EVENING.hours[e.light] ?? '', 4);
+        }]]);
+      }, 'uses an hour of light'];
+      discuss(name, p.answer, [pick('gift'), pick('small'), ['Not now', hush]]);
+    }]);
+  }
+  const takeAll: Choice = ['Take everything', () => {
+    discuss(name, ['You could reach in and take all of it. Every winter, every face, every word. It would take no time at all.'], [
+      ['Take everything', () => {
+        if (!e.take(who)) return;
+        sound.play('hollow');
+        figures.people = villagers();
+        const at = PEOPLE.find((q) => q.id === who)!;
+        figures.react({ k: 'take', who: 'wolf', x: at.x, y: at.y });
+        const wasSeen = e.seen === who;
+        discuss(name, [EVENING.taken, p.taken, `» ${LIFE} Power, to spend tonight.`], [['Go', () => {
+          hush();
+          if (wasSeen) say(EVENING.seen, 4);
+        }]]);
+      }],
+      ['Let it be', hush],
+    ]);
+  }];
+  // Once she has done it, it is the first thing she thinks of (Daniel's rule for the hunger).
+  if (e.taken.size > 0) choices.unshift(takeAll);
+  else choices.push(takeAll);
+  choices.push(['Leave', hush]);
+  discuss(name, lines, choices);
+}
+
+/** Walking about at home: who is near, and whether she has reached the ice. */
+function aboutTown(dt: number): void {
+  const s = night.signe;
+  const l = night.lilja;
+  if (liljaTo) {
+    const dx = liljaTo.x - l.x;
+    const dy = liljaTo.y - l.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 0.3) {
+      const { then } = liljaTo;
+      liljaTo = null;
+      l.vx = l.vy = 0;
+      then();
+    } else {
+      l.vx = (dx / d) * 5.4;
+      l.vy = (dy / d) * 5.4;
+      l.x += l.vx * dt;
+      l.y += l.vy * dt;
+      l.face = Math.atan2(dy, dx);
+    }
+    nearWho = null;
+    return;
+  }
+  nearWho = evening.near(s.x, s.y);
+  if (phase === 'morning') {
+    const home = HOUSES[0]!;
+    if (Math.hypot(l.x - s.x, l.y - s.y) < 1.8) nearWho = 'lilja';
+    if (Math.hypot(home.x - 1.15 - s.x, home.y + 0.3 - s.y) < 1.3) nearWho = 'home';
+    if (s.y < HOME_Y - 0.2 && lineT <= 0) say(MORNING.ice);
+    return;
+  }
+  if (s.y > HOME_Y - 0.2) return;
+  if (evening.light === 0) {
+    setOff();
+    return;
+  }
+  discuss('The ice', [`${EVENING.hours[evening.light] ?? 'There is light left for three.'} But the cold hasn't settled yet, either.`], [
+    ['Go now', () => {
+      hush();
+      setOff();
+    }],
+    ['Not yet', () => {
+      s.y = HOME_Y + 0.7;
+      s.vy = 0;
+      hush();
+    }],
+  ]);
+}
+
+/** The light in the sky, for each hour. */
+const DUSK: Sky[] = [[0.34, 0.42, 0.68, 0.5], [0.46, 0.46, 0.7, 0.75], [0.66, 0.54, 0.66, 0.88], [0.86, 0.66, 0.64, 0.94]];
+const DAWN: Sky = [0.86, 0.88, 0.96, 0.97];
+const NIGHT_SKY: Sky = [0.46, 0.57, 0.73, 0];
+let sky: [number, number, number, number] = [...NIGHT_SKY];
 
 function card(...nodes: (HTMLElement | string)[]): HTMLElement {
   const c = el('div', 'card');
@@ -199,6 +487,10 @@ function resume(): void {
 function openCharm(id: Keepsake): void {
   if (!playing || paused || !night.kept.has(id)) return;
   const k = KEEPSAKES[id];
+  if (phase === 'morning') {
+    card(text('h2', k.title), text('p', k.memory), row(button('Keep it', resume)));
+    return;
+  }
   // The card names only what she gains (Daniel). What she loses, she finds out.
   card(
     text('h2', k.title),
@@ -233,16 +525,37 @@ function title(): void {
   const best = Number(read('kept') ?? -1);
   card(
     text('h1', 'One Night'),
-    text('p', 'Your sister is out on the ice. Bring her home before the cold does.'),
+    text('p', 'An evening, a night and a morning. Your sister is out on the ice. Bring her home before the cold does.'),
     row(button('Play with sound', () => begin(true), 'main'), button('Play without', () => begin(false))),
-    text('p', matchMedia('(hover: none)').matches ? 'Drag anywhere to run. Tap a spell, then tap where.' : 'WASD or hold the mouse to run. Press 1–4, then click. Aiming slows the night.', 'dim'),
-    text('p', best >= 0 ? `Your best night: home with ${best} of 4 memories.` : 'A prototype for Vidmark. A few minutes a night. Drawn and sounded live, without an engine; built with TypeScript and Vite.', 'dim'),
+    ...(best >= 0 ? [row(button('Straight onto the ice', () => {
+      veil.hidden = true;
+      start(newSeed());
+    }))] : []),
+    text('p', matchMedia('(hover: none)').matches ? 'Drag anywhere to walk. On the ice, tap a spell, then tap where.' : 'WASD or hold the mouse to walk, E to talk. On the ice, press 1–4, then click. Aiming slows the night.', 'dim'),
+    text('p', best >= 0 ? `Your best night: home with ${best} of 4 memories.` : 'A prototype for Vidmark. Ten minutes or so. Drawn and sounded live, without an engine; built with TypeScript and Vite.', 'dim'),
   );
 }
 function begin(withSound: boolean): void {
   sound.setMuted(!withSound, false);
   sound.unlock();
-  start((Date.now() / 1000) | 0);
+  veil.hidden = true;
+  startEvening(newSeed());
+}
+function newSeed(): number {
+  return (Date.now() / 1000) | 0;
+}
+
+/** Home, after the morning: what is left of all of them. */
+function lastPage(): void {
+  playing = false;
+  const n = after.night as Night;
+  const e = ending(n, !evening.taken.has('torvald'));
+  card(text('h2', e.title), ...e.lines.map((l) => text('p', l)), ...eveningEnding(evening).map((l) => text('p', l)), stats(n), row(button('Another evening', () => startEvening(newSeed()), 'main'), button('Straight onto the ice', () => start(newSeed()))));
+  veil.querySelector('button')?.focus();
+}
+function stats(n: Night): HTMLElement {
+  const gone = CHARMS.filter((c) => !n.kept.has(c.id)).length;
+  return text('p', `${Math.floor(n.time / 60)} min ${Math.round(n.time % 60)} s on the ice · ${gone === 0 ? 'nothing burned' : `${gone} burned`} · ${n.wounds} ${n.wounds === 1 ? 'wound' : 'wounds'}`, 'dim');
 }
 
 function finish(): void {
@@ -250,22 +563,20 @@ function finish(): void {
   if (!n.over) return;
   playing = false;
   if (n.over.won) {
-    const e = ending(n);
     if (n.kept.size > Number(read('kept') ?? -1) && !n.lilja.hollow) write('kept', String(n.kept.size));
-    const gone = CHARMS.filter((c) => !n.kept.has(c.id)).length;
-    card(
-      text('h2', e.title),
-      ...e.lines.map((l) => text('p', l)),
-      text('p', `${Math.floor(n.time / 60)} min ${Math.round(n.time % 60)} s · ${gone === 0 ? 'nothing burned' : `${gone} burned`} · ${n.wounds} ${n.wounds === 1 ? 'wound' : 'wounds'}`, 'dim'),
-      row(button('Another night', () => start((Date.now() / 1000) | 0), 'main')),
-    );
+    if (whole) {
+      fade('', startMorning);
+      return;
+    }
+    const e = ending(n);
+    card(text('h2', e.title), ...e.lines.map((l) => text('p', l)), stats(n), row(button('Another night', () => start(newSeed()), 'main'), button('Begin with the evening', () => startEvening(newSeed()))));
   } else {
     deaths++;
     card(
       text('p', DEATHS[n.over.cause!]),
       text('h2', 'No. That isn\'t what happened.'),
       text('p', deaths % 2 ? 'You must be remembering it wrong.' : 'You were there. Think.'),
-      row(button('Remember it again', () => start(n.seed), 'main'), button('Another night', () => start((Date.now() / 1000) | 0))),
+      row(button('Remember it again', again, 'main'), whole ? button('Back to the evening', () => startEvening(n.seed)) : button('Another night', () => start(newSeed()))),
     );
   }
   veil.querySelector('button')?.focus();
@@ -297,7 +608,20 @@ addEventListener('keydown', (e) => {
     held.add(e.code);
     if (!paused) e.preventDefault();
   }
-  if (e.repeat || paused) return;
+  if (e.repeat) return;
+  if (!talk.hidden) {
+    const n = Number(/^Digit([1-9])$/.exec(e.code)?.[1] ?? 0);
+    if (n) talk.querySelector<HTMLButtonElement>(`[data-key="${n}"]`)?.click();
+    return;
+  }
+  if (paused) return;
+  if (phase !== 'night') {
+    if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      meet();
+    }
+    return;
+  }
   const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
   if (i >= 0) {
     const s = SPELLS[i]!.id;
@@ -326,6 +650,13 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   if (joy) return;
+  // Tapping someone she is standing beside is a way of speaking to them.
+  const who = nearWho && nearWho !== 'home' ? (nearWho === 'lilja' ? night.lilja : PEOPLE.find((p) => p.id === nearWho)!) : null;
+  const at = toIce(e.clientX, e.clientY);
+  if (who && phase !== 'night' && Math.abs(at.x - who.x) < 0.7 && at.y < who.y + 0.4 && at.y > who.y - 1.9) {
+    meet();
+    return;
+  }
   joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, mouse: e.pointerType === 'mouse' };
   canvas.setPointerCapture(e.pointerId);
   if (!joy.mouse) {
@@ -455,6 +786,11 @@ function react(e: Ev): void {
       pips.classList.add('short');
       once('nopower', 5);
       break;
+    case 'maren':
+      figures.ghost = 9;
+      sound.play('chime');
+      say(LINES.maren, 7);
+      break;
     case 'firedies':
       once('firedies');
       break;
@@ -465,6 +801,19 @@ function react(e: Ev): void {
     default:
       break;
   }
+}
+
+/** Whoever she took from in the evening is out here with her. */
+function whisper(dt: number): void {
+  const lives = [...evening.taken];
+  if (lives.length === 0) return;
+  echoT -= dt;
+  if (echoT > 0 || lineT > 0) return;
+  echoT = 22 + Math.random() * 16;
+  const says = ECHOES[lives[Math.floor(Math.random() * lives.length)]!];
+  sound.play('echo');
+  say(says[Math.floor(Math.random() * says.length)]!, 3.2);
+  line.classList.add('echo');
 }
 
 /** Says what a thing is for, the first time she is near it. */
@@ -484,6 +833,8 @@ function notice(): void {
   if (open) once('water', 4.5);
   if (night.things.some((t) => t.kind === 'brazier' && t.fire <= 0 && Math.hypot(t.x - s.x, t.y - s.y) < 4)) once('brazier');
   if (night.warmth < 30) once('cold');
+  if (night.father && Math.hypot(night.father.x - s.x, night.father.y - s.y) < 9) once('father');
+  if (night.markers.some((m) => Math.hypot(m.x - s.x, m.y - s.y) < 3)) once('route');
   const l = night.lilja;
   if (l.found && l.stuck > 1.2 && Math.hypot(l.x - s.x, l.y - s.y) > 3.5) {
     l.stuck = -8;
@@ -519,7 +870,19 @@ function hud(): void {
     }
   });
   take.hidden = !playing || paused || !n.takeable();
-  for (const e of [status, charms, bar]) e.hidden = !playing;
+  charms.hidden = !playing;
+  status.hidden = bar.hidden = !playing || phase !== 'night';
+  hours.hidden = !playing || phase !== 'evening' || evening.farewell === null || liljaTo !== null;
+  if (hours.dataset.key !== String(evening.light)) {
+    hours.dataset.key = String(evening.light);
+    hours.setAttribute('aria-label', `Light left: ${evening.light} of ${HOURS} hours`);
+    hours.replaceChildren(...Array.from({ length: HOURS }, (_, i) => el('b', i < evening.light ? 'on' : '')));
+  }
+  speak.hidden = !playing || paused || phase === 'night' || nearWho === null;
+  if (!speak.hidden) {
+    const name = nearWho === 'home' ? 'Go in' : nearWho === 'lilja' ? `Talk to ${n.kept.has('swim') ? 'Lilja' : 'the girl'}` : `Talk to ${NAMES[nearWho as Who].replace('The', 'the')}`;
+    if (speak.textContent !== name) speak.textContent = name;
+  }
 }
 
 /** Lowered while playing if the device can't keep up. */
@@ -554,7 +917,10 @@ function frame(dt: number): void {
         sound.step(night.ground[night.at(night.signe.x, night.signe.y)] === 1 ? 'snow' : 'ice');
       }
     }
-    notice();
+    if (phase === 'night') {
+      notice();
+      whisper(dt);
+    } else aboutTown(dt);
   }
   const s = night.signe;
   const wantX = s.x + s.vx * 0.42;
@@ -564,12 +930,17 @@ function frame(dt: number): void {
   camY += (Math.max(3, Math.min(H - 4, wantY)) - camY) * k;
   shake = Math.max(0, shake - dt * 1.7);
   red = Math.max(0, red - dt * 1.6);
-  storm += ((night.lilja.found ? 0.85 : Math.min(0.4, night.time / 500)) - storm) * (1 - Math.exp(-0.5 * dt));
+  if (phase !== 'night') storm = 0.12;
+  else storm += ((night.lilja.found ? 0.85 : Math.min(0.4, night.time / 500)) - storm) * (1 - Math.exp(-0.5 * dt));
   const v = view();
   const amp = shake * shake * 0.5;
   v.camX += (Math.random() - 0.5) * amp;
   v.camY += (Math.random() - 0.5) * amp;
-  ground.draw(night, v, dt, clock, storm, 9 - storm * 2.4);
+  const wanted = phase === 'evening' ? DUSK[evening.light]! : phase === 'morning' ? DAWN : NIGHT_SKY;
+  const ks = 1 - Math.exp(-1.1 * dt);
+  sky = sky.map((c, i) => c + (wanted[i]! - c) * ks) as typeof sky;
+  figures.sky = sky;
+  ground.draw(night, v, dt, clock, storm, 9 - storm * 2.4, sky);
   figures.colour = ground.colour;
   const dpr = canvas.width / innerWidth;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -602,4 +973,4 @@ function loop(now: number): void {
 resize();
 title();
 requestAnimationFrame(loop);
-if (import.meta.env.DEV) Object.assign(window, { proto: { get night() { return night; }, frame, start, castAt, select, held } });
+if (import.meta.env.DEV) Object.assign(window, { proto: { get night() { return night; }, get evening() { return evening; }, get phase() { return phase; }, frame, start, startEvening, castAt, select, held, meet, get near() { return nearWho; } } });

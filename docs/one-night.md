@@ -17,9 +17,35 @@ Daniel's verdict on chapters 1 and 2: the story is great, playing it is not. Thi
 | Loss is told in dialogue | Loss is played: a burned Keepsake takes an ability and some of the picture's colour |
 | Nothing presses you | The cold does, the wolves do, and the ice you crossed is weaker on the way back |
 
+Daniel played the first version and wanted to go straight out again, so the night passed. The second version asks the next question: *does the story he likes survive being played like this?*
+
+## The evening
+
+Signe's village, small enough that everyone is seconds away. Lilja slides off onto the ice; an hour later she isn't back. There is light for **three** requests for help, and five people.
+
+**Asking takes an hour of light. Taking everything takes no time at all, and gives more.** That is the heart of it. Each person who is asked offers two things, one that costs them something they can't get back and one that doesn't.
+
+| Who | The costly help | The smaller help | Taking everything (+6 Power once, 1 less room for Power) |
+| --- | --- | --- | --- |
+| Torvald | He walks out with a fire and waits by the wreck | 2 extra Power | Thin ice bears her twice as long; nobody minds the fire at home |
+| Ebbe | His wife on the jetty: room for 2 more Power | Fish for the wolves | Mend costs nothing |
+| The hermit | The safe way over the first water, marked with sprigs | Three crates at the water's edge | The way over both |
+| Old Gerda | Her Maren walks beside Signe once, when the cold would have had her | A shawl: slower cold | Maren, too |
+| Reeve Olle | All three braziers, if Signe's name replaces Lilja's in the ledger | He lights the first, as always | Nobody lights any |
+
+- Someone within 6.5 steps sees her take, and from then on nobody helps her.
+- She can leave early: every hour of light left makes the night milder.
+- After the first taking, "Take everything" is the first choice in every conversation (Daniel's rule from the main game). It is never highlighted and always asks twice.
+
+## The morning
+
+The same village, by daylight. Each person answers for what was given, taken and burned, and she can try telling Ebbe, the hermit and Gerda what they gave her. Dying out on the ice goes back to the moment she left the shore, or to the evening.
+
+**Lore that is Claude's draft, for Daniel to judge:** Lilja has seen that her name is next in the ledger, and that is why she goes out; Olle can write Signe's name instead; Torvald and Olle help without giving a memory (in the main game they refuse to give one, and still do). None of this has been carried into the main game. The dialogue is cut down from `content/ink/people` and lives in `village-words.ts`, not Ink, to keep the page light.
+
 ## The night
 
-Go out from home, find Lilja at the far end of the lake, bring her back. When you find her, the ice begins to break up. You lose to the cold, three wounds, deep water (if you can't swim) or if Lilja is bitten twice.
+Go out from home, find Lilja at the far end of the lake, bring her back. When you find her, the ice begins to break up, and even the hermit's way turns thin. She follows in Signe's footsteps. You lose to the cold, three wounds, deep water (if you can't swim) or if Lilja is bitten twice.
 
 **Power:** three, refilled slowly by a fire. A burned Keepsake gives a lot at once. "Take everything" works on a stunned or frozen wolf, and on Lilja.
 
@@ -47,9 +73,9 @@ Daniel: the isometric view was a poor decision. So this page drops it, and pixel
 
 ## Code
 
-`src/night/`: `sim.ts` is the whole game without pictures (numbers in `TUNE`), `bot.ts` plays it for tests and tuning, `ground.ts` is the ice, `figures.ts` everything on it, `words.ts` all text (a first draft), `main.ts` input, interface and sound.
+`src/night/`: `village.ts` is the evening's rules and `village-words.ts` its text (a first draft). `sim.ts` is the whole night without pictures (numbers in `TUNE`), `bot.ts` plays it for tests and tuning, `ground.ts` is the ice, `figures.ts` everything on it, `words.ts` all text (a first draft), `main.ts` input, interface and sound.
 
-A bot that dodges but uses only Strengthen and Mend wins about 4 nights in 10, and none without magic. That says the night is possible and not trivial. It says nothing about fun.
+A bot that dodges but uses only Strengthen and Mend, over 24 nights each: 10 won with nothing from the village, 8 to 11 with any single gift (too few nights to tell them apart, and it doesn't know how to use fish or crates), 14 after three honest gifts, 21 after emptying three people. Taking is meant to be the easy way. None are won without magic. This says the night is possible and not trivial. It says nothing about fun.
 
 ## To judge when playing
 
@@ -57,3 +83,5 @@ A bot that dodges but uses only Strengthen and Mend wins about 4 nights in 10, a
 2. Which memory did you burn first, and did you miss it?
 3. Did you find more than one use for a spell?
 4. Too hard, too easy, or unfair? Where?
+5. Did you take everything from anyone? What made you, or stopped you?
+6. In the morning, did you go and see all of them?

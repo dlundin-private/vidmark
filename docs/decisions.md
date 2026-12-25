@@ -325,3 +325,5 @@ All lines in `content/ink/` are Claude's first drafts. They stay within the desi
 ## One Night: testing the play before building more
 
 Daniel: the story is great, but he does not want to play his own game. Chapter 3 is paused. A separate prototype (`night.html`, [one-night.md](one-night.md)) tries Keepsakes as abilities, time pressure and spells with many uses. He also called the isometric view a poor decision, so the prototype is seen from above and is not pixel art. Whether the main game changes is decided after he has played it.
+
+Daniel played it and wanted to go again. Next step, approved by him: an evening before the night and a morning after it, so that the story and the play meet. Built on the same page; the rules, and the lore that is still a draft, are in [one-night.md](one-night.md). If it works, it becomes the pattern for each chapter: a few evenings, nights and mornings.

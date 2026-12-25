@@ -1,4 +1,4 @@
-import { HOME_Y, H, ICE, Night, OPEN, ROCK, THIN, W, type Input, type Keepsake } from './sim';
+import { HOME_Y, H, ICE, NO_PREP, Night, OPEN, THIN, W, type Input, type Keepsake, type Prep } from './sim';
 
 // Plays the night, for tests and tuning: walks the cheapest way to Lilja and
 // home, bridges water, lights braziers when cold, and (if quick) jumps aside
@@ -9,6 +9,8 @@ export interface BotOptions {
   /** Burned before the night starts, to see what each is worth. */
   burned?: Keepsake[];
   casts?: boolean;
+  /** What the evening gave her. */
+  prep?: Partial<Prep>;
   /** Gives up after this many seconds of night. */
   patience?: number;
 }
@@ -25,7 +27,7 @@ export interface BotResult {
 const DT = 1 / 30;
 
 export function playNight(seed: number, o: BotOptions = {}): BotResult {
-  const n = new Night(seed);
+  const n = new Night(seed, { ...NO_PREP, ...o.prep });
   for (const k of o.burned ?? []) n.kept.delete(k);
   let found: number | null = null;
   let path: number[] = [];
@@ -74,6 +76,13 @@ export function playNight(seed: number, o: BotOptions = {}): BotResult {
   return { won: n.over?.won ?? false, cause: n.over?.cause ?? (n.over ? null : 'stuck'), time: Math.round(n.time), found: found && Math.round(found), wounds: n.wounds, burned: 4 - n.kept.size };
 }
 
+/** Rock or a wall, with room for her shoulders. */
+function blocked(n: Night, i: number): boolean {
+  const x = (i % W) + 0.5;
+  const y = Math.floor(i / W) + 0.5;
+  return n.isRock(x, y) || (y > HOME_Y - 1 && (n.isRock(x - 0.8, y) || n.isRock(x + 0.8, y) || n.isRock(x, y - 0.8) || n.isRock(x, y + 0.8)));
+}
+
 /** Cheapest way over the grid: thin ice costs more, open water much more (it must be bridged). */
 function route(n: Night, tx: number, ty: number): number[] {
   const goal = n.at(tx, ty);
@@ -89,7 +98,7 @@ function route(n: Night, tx: number, ty: number): number[] {
       if (i === goal) c = buckets.length;
       for (const [d, dx] of [[1, 1], [-1, -1], [W, 0], [-W, 0]] as const) {
         const j = i + d;
-        if (j < 0 || j >= W * H || (dx !== 0 && Math.floor(j / W) !== Math.floor(i / W)) || n.ground[j] === ROCK || (things.has(j) && j !== goal)) continue;
+        if (j < 0 || j >= W * H || (dx !== 0 && Math.floor(j / W) !== Math.floor(i / W)) || blocked(n, j) || (things.has(j) && j !== goal)) continue;
         const step = n.ground[j] === ICE ? (n.ice[j] === OPEN ? 14 : n.ice[j] === THIN ? 2 + Math.round(n.stress[j]! * 8) : 1) : 1;
         const total = cost[i]! + step;
         if (total < cost[j]!) {

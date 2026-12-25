@@ -1,5 +1,6 @@
-import { HOME_Y, W, type Body, type Ev, type Night, type Spell, TUNE, type Wolf } from './sim';
-import type { View } from './ground';
+import { HOME_Y, HOUSES, type Body, type Ev, type Night, type Spell, TUNE, type Wolf } from './sim';
+import type { Sky, View } from './ground';
+import { PEOPLE, type Who } from './village';
 
 // Everything that stands on the ice, drawn as simple shapes with a strong
 // outline of their own: a red coat, an orange one, low dark wolves with bright
@@ -45,6 +46,11 @@ export class Figures {
   private h = 0;
   private t = 0;
   colour = 1;
+  sky: Sky = [1, 1, 1, 0];
+  /** Who is in the village, and who has nobody left inside. */
+  people = new Map<Who, { blank: boolean }>();
+  /** Seconds left of someone walking beside her. */
+  ghost = 0;
 
   /** Ground to screen. */
   private sx(x: number): number {
@@ -98,18 +104,19 @@ export class Figures {
 
   /** A colour as the light at a place shows it. */
   private lit(c: RGB, x: number, y: number, a = 1): string {
-    let r = 0.62;
-    let g = 0.74;
-    let b = 0.92;
+    const day = this.sky[3];
+    let r = 0.62 + (this.sky[0] - 0.62) * day;
+    let g = 0.74 + (this.sky[1] - 0.74) * day;
+    let b = 0.92 + (this.sky[2] - 0.92) * day;
     for (const f of this.n.fires()) {
       const d = hyp(x - f.x, y - f.y);
-      const k = (f.r * 0.42) / (0.7 + d * d * 0.42);
+      const k = ((f.r * 0.42) / (0.7 + d * d * 0.42)) * (1 - 0.65 * day);
       r += k * 1.2;
       g += k * 0.62;
       b += k * 0.25;
     }
     const far = hyp(x - this.n.signe.x, y - this.n.signe.y);
-    const seen = Math.max(0.3, 1 - Math.max(0, far - 5) * 0.09);
+    const seen = day + (1 - day) * Math.max(0.3, 1 - Math.max(0, far - 5) * 0.09);
     let R = c[0] * r * seen;
     let G2 = c[1] * g * seen;
     let B = c[2] * b * seen;
@@ -137,6 +144,7 @@ export class Figures {
     this.liljaStride += hyp(n.lilja.vx, n.lilja.vy) * dt * 3.6;
     this.call = Math.max(0, this.call - dt);
 
+    this.drawPaths();
     if (aim) this.drawAim(aim);
     // The shame: she has run from things all her life, and knows what they are about to do.
     if (n.kept.has('shame')) for (const wolf of n.wolves) if (wolf.state === 'tell') this.drawTell(wolf);
@@ -154,9 +162,18 @@ export class Figures {
     const list: { y: number; f: () => void }[] = [
       { y: s.y, f: () => this.drawSigne() },
       { y: n.lilja.y, f: () => this.drawLilja() },
-      { y: HOME_Y + 1.2, f: () => this.drawHouse() },
-      { y: HOME_Y + 2.6, f: () => this.drawFire(W / 2 - 3, HOME_Y + 2.6, 1.15) },
     ];
+    for (const f of n.fires()) if (f.home) list.push({ y: f.y, f: () => this.drawFire(f.x, f.y, 1.1) });
+    this.addVillage(list);
+    if (this.ghost > 0) {
+      this.ghost -= dt;
+      list.push({ y: s.y - 0.1, f: () => this.drawGhost() });
+    }
+    for (const m of n.markers) list.push({ y: m.y, f: () => this.drawSprig(m.x, m.y) });
+    if (n.father) {
+      const f = n.father;
+      list.push({ y: f.y, f: () => this.drawVillager('torvald', f.x, f.y, false) });
+    }
     for (const th of n.things) list.push({ y: th.y, f: () => (th.kind === 'crate' ? this.drawCrate(th.x, th.y, th.broken, th.fish) : this.drawBrazier(th.x, th.y, th.fire, th.id)) });
     for (const wolf of n.wolves) list.push({ y: wolf.y, f: () => this.drawWolf(wolf) });
     list.sort((a, b) => a.y - b.y).forEach((d) => d.f());
@@ -276,6 +293,181 @@ export class Figures {
       g.fillStyle = grad;
       g.fillRect(x - r, y - r, r * 2, r * 2);
     }
+  }
+
+  // --- The village ---------------------------------------------------------------------
+
+  private addVillage(list: { y: number; f: () => void }[]): void {
+    const near = (y: number) => this.sy(y) > -this.v.s * 3 && this.sy(y - 4) < this.h;
+    const owner: (Who | null)[] = ['torvald', 'ebbe', 'gerda', 'olle', null];
+    const hues: RGB[] = [[112, 58, 48], [84, 74, 62], [96, 66, 52], [70, 80, 92], [104, 70, 50]];
+    HOUSES.forEach((h, i) => {
+      const who = owner[i] ?? null;
+      const lamp = who === null || !this.people.get(who)?.blank;
+      if (near(h.y)) list.push({ y: h.y, f: () => this.drawHouse(h.x, h.y, h.w, lamp, hues[i]!) });
+    });
+    if (!near(HOME_Y + 1) && !near(98)) return;
+    for (const p of PEOPLE) {
+      const state = this.people.get(p.id);
+      if (state && near(p.y)) list.push({ y: p.y, f: () => this.drawVillager(p.id, p.x, p.y, state.blank) });
+    }
+    list.push({ y: 85.8, f: () => this.drawRack(6.9, 85.8) }, { y: 87.6, f: () => this.drawRack(7.6, 87.6) }, { y: 87.2, f: () => this.drawSled(31.2, 88.9) });
+    // The forest stands close behind the houses.
+    for (let i = 0; i < 46; i++) {
+      const a = (i * 0.618) % 1;
+      const x = i < 14 ? 5.4 - a * 4 : i < 28 ? 34.6 + a * 4 : 3 + ((i - 28) / 18) * 35;
+      const y = i < 28 ? 78.5 + (i % 14) * 1.45 : 97.6 + a * 2;
+      if (near(y)) list.push({ y, f: () => this.drawSpruce(x, y, 1.5 + ((i * 0.37) % 1) * 0.9) });
+    }
+  }
+
+  /** Where people walk, between the doors, the fires and the lake. */
+  private drawPaths(): void {
+    if (this.sy(HOME_Y) > this.h) return;
+    const u = this.v.s;
+    const ways = [[20, 77.5, 20.2, 81, 20.6, 85.4], [23.4, 79.4, 20.2, 81, 15, 80.6], [20.2, 83, 13, 85.6, 9.8, 87], [20.6, 85.4, 17.4, 89.4, 16, 91.6], [21, 85.6, 26, 87.2, 29, 88.4], [21, 88, 22.4, 92, 22.8, 94.6]] as const;
+    ways.forEach(([x0, y0, x1, y1, x2, y2], w) => {
+      const steps = Math.round(hyp(x2 - x0, y2 - y0) * 4.2);
+      for (let i = 0; i < steps; i++) {
+        const t = i / steps;
+        const k = 1 - t;
+        // Several people's steps, none of them quite in a line.
+        const jx = Math.sin(i * 12.9 + w * 7) * 0.3 + (i % 2 ? 0.12 : -0.12);
+        const jy = Math.sin(i * 7.3 + w * 3) * 0.24;
+        const x = this.sx(k * k * x0 + 2 * k * t * x1 + t * t * x2 + jx);
+        const y = this.sy(k * k * y0 + 2 * k * t * y1 + t * t * y2 + jy);
+        if (y > -9 && y < this.h + 9) this.blob(x, y, u * 0.075, u * 0.05, 'rgba(34,46,76,0.3)');
+      }
+    });
+  }
+
+  private drawVillager(who: Who, x: number, y: number, blank: boolean): void {
+    const s = this.n.signe;
+    const d = hyp(s.x - x, s.y - y);
+    // They look up when she comes. A Hollow doesn't.
+    const face = !blank && d < 5 ? Math.atan2(s.y - y, s.x - x) : Math.PI / 2;
+    const looks: Record<Who, { size: number; coat: RGB; hood: RGB; wide: number }> = {
+      torvald: { size: 1.14, coat: [176, 128, 58], hood: [92, 70, 48], wide: 0.06 },
+      ebbe: { size: 1.02, coat: [74, 104, 134], hood: [150, 150, 150], wide: 0 },
+      hermit: { size: 1.05, coat: [96, 76, 58], hood: [120, 100, 80], wide: 0.14 },
+      gerda: { size: 0.86, coat: [104, 62, 100], hood: [198, 190, 184], wide: 0.12 },
+      olle: { size: 1.1, coat: [40, 42, 52], hood: [24, 25, 32], wide: 0.03 },
+    };
+    const k = looks[who];
+    const grey = (c: RGB): RGB => (blank ? [c[0] * 0.3 + 78, c[1] * 0.3 + 80, c[2] * 0.3 + 86] : c);
+    this.person({ x, y, vx: 0, vy: 0, face }, 0, { size: k.size, coat: grey(k.coat), hood: grey(k.hood), skin: blank ? [186, 180, 178] : [232, 196, 170], wide: k.wide, water: false, shiver: 0, blank });
+    if (blank) return;
+    const { g } = this;
+    const u = this.v.s * k.size;
+    const px = this.sx(x);
+    const py = this.sy(y);
+    if (who === 'olle') {
+      // The book.
+      g.fillStyle = this.lit([150, 40, 34], x, y);
+      g.fillRect(px - u * 0.17, py - u * 0.72, u * 0.34, u * 0.22);
+      g.fillStyle = this.lit([232, 222, 200], x, y);
+      g.fillRect(px - u * 0.14, py - u * 0.75, u * 0.28, u * 0.07);
+    }
+    if (who === 'torvald' || who === 'hermit') {
+      g.strokeStyle = this.lit([110, 80, 50], x, y);
+      g.lineWidth = u * 0.055;
+      g.beginPath();
+      g.moveTo(px + u * 0.42, py);
+      g.lineTo(px + u * 0.36, py - u * 1.35);
+      g.stroke();
+    }
+  }
+
+  /** Maren, or an old woman's memory of an older one. */
+  private drawGhost(): void {
+    const s = this.n.signe;
+    const { g } = this;
+    g.save();
+    g.globalAlpha = 0.5 * Math.min(1, this.ghost, (9 - this.ghost) * 2);
+    this.person({ ...s, x: s.x - 0.95, y: s.y - 0.1 }, this.stride + 1, { size: 0.95, coat: [205, 225, 245], hood: [160, 130, 100], skin: [240, 225, 215], wide: -0.06, water: false, shiver: 0 });
+    g.restore();
+  }
+
+  private drawSprig(wx: number, wy: number): void {
+    const u = this.v.s;
+    this.drawSpruce(wx, wy, 0.42);
+    // A rag tied round it, to be seen by.
+    this.blob(this.sx(wx), this.sy(wy) - u * 0.34, u * 0.07, u * 0.05, this.lit([230, 90, 60], wx, wy));
+  }
+
+  private drawSpruce(wx: number, wy: number, size: number): void {
+    const { g } = this;
+    const u = this.v.s * size;
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    if (x < -u * 2 || x > this.w + u * 2) return;
+    this.blob(x, y, u * 0.5, u * 0.18, 'rgba(2,8,16,0.35)');
+    const dark = this.lit([34, 58, 56], wx, wy);
+    const snow = this.lit([190, 206, 222], wx, wy);
+    for (let i = 0; i < 3; i++) {
+      const by = y - u * (0.12 + i * 0.42);
+      const r = u * (0.62 - i * 0.16);
+      const top = by - u * 0.82;
+      for (const [fill, k] of [[dark, 1], [snow, 0.42]] as const) {
+        g.fillStyle = fill;
+        g.beginPath();
+        g.moveTo(x, top);
+        g.lineTo(x - r * (k === 1 ? 1 : 0.62), top + (by - top) * (k === 1 ? 1 : 0.62));
+        g.lineTo(x + r * k * (k === 1 ? 1 : 0.2), top + (by - top) * (k === 1 ? 1 : 0.5));
+        g.fill();
+      }
+    }
+  }
+
+  private drawRack(wx: number, wy: number): void {
+    const { g } = this;
+    const u = this.v.s;
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    g.strokeStyle = this.lit([116, 84, 56], wx, wy);
+    g.lineWidth = u * 0.09;
+    g.beginPath();
+    for (const k of [-1, 1]) {
+      g.moveTo(x + k * u * 0.95, y);
+      g.lineTo(x + k * u * 0.95, y - u * 1.25);
+    }
+    g.moveTo(x - u * 1.05, y - u * 1.18);
+    g.lineTo(x + u * 1.05, y - u * 1.18);
+    g.stroke();
+    // A net, with a hole in it nobody knows how to close.
+    g.strokeStyle = this.lit([170, 172, 160], wx, wy, 0.75);
+    g.lineWidth = Math.max(0.8, u * 0.025);
+    g.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = x - u * 0.85 + i * u * 0.24;
+      const cut = i === 3 || i === 4 ? 0.4 : 0.92;
+      g.moveTo(a, y - u * 1.16);
+      g.lineTo(a + u * 0.12, y - u * (1.16 - cut));
+      g.moveTo(a + u * 0.12, y - u * 1.16);
+      g.lineTo(a, y - u * (1.16 - cut));
+    }
+    g.stroke();
+  }
+
+  /** The Tithe's sled, with its lamps. */
+  private drawSled(wx: number, wy: number): void {
+    const { g } = this;
+    const u = this.v.s;
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    this.blob(x, y, u * 1.2, u * 0.25, 'rgba(2,8,16,0.4)');
+    g.fillStyle = this.lit([66, 50, 44], wx, wy);
+    g.fillRect(x - u, y - u * 0.55, u * 2, u * 0.4);
+    g.fillStyle = this.lit([120, 34, 34], wx, wy);
+    g.fillRect(x - u * 0.8, y - u * 0.95, u * 1.3, u * 0.42);
+    g.strokeStyle = this.lit([52, 38, 32], wx, wy);
+    g.lineWidth = u * 0.09;
+    g.beginPath();
+    g.moveTo(x - u * 1.1, y);
+    g.lineTo(x + u * 1.05, y);
+    g.quadraticCurveTo(x + u * 1.35, y - u * 0.05, x + u * 1.3, y - u * 0.4);
+    g.stroke();
+    this.blob(x + u * 0.8, y - u * 0.75, u * 0.1, u * 0.14, 'rgba(255,205,110,0.95)');
   }
 
   // --- Wolves ------------------------------------------------------------------------
@@ -560,20 +752,18 @@ export class Figures {
     }
   }
 
-  private drawHouse(): void {
+  private drawHouse(wx: number, wy: number, width: number, lamp: boolean, hue: RGB): void {
     const { g } = this;
     const u = this.v.s;
-    const wx = W / 2 + 4.6;
-    const wy = HOME_Y + 1.6;
     const x = this.sx(wx);
     const y = this.sy(wy);
     const c = (k: RGB) => this.lit(k, wx - 2, wy);
-    const w = u * 2.5;
+    const w = u * width;
     const wall = u * 1.7;
     this.blob(x, y + u * 0.05, w * 1.1, u * 0.4, 'rgba(2,8,16,0.4)');
-    g.fillStyle = c([112, 58, 48]);
+    g.fillStyle = c(hue);
     g.fillRect(x - w, y - wall, w * 2, wall);
-    g.strokeStyle = c([84, 42, 36]);
+    g.strokeStyle = c([hue[0] * 0.75, hue[1] * 0.75, hue[2] * 0.75]);
     g.lineWidth = Math.max(1, u * 0.04);
     for (let i = 1; i < 8; i++) {
       g.beginPath();
@@ -591,9 +781,9 @@ export class Figures {
     g.fill();
     g.fillStyle = c([46, 30, 26]);
     g.fillRect(x - u * 1.5, y - u * 1.15, u * 0.7, u * 1.15);
-    g.fillStyle = `rgba(255,196,96,${0.86 + 0.08 * Math.sin(this.t * 3)})`;
+    g.fillStyle = lamp ? `rgba(255,196,96,${0.86 + 0.08 * Math.sin(this.t * 3)})` : c([40, 44, 58]);
     g.shadowColor = '#ff9a30';
-    g.shadowBlur = u * 0.7;
+    g.shadowBlur = lamp ? u * 0.7 : 0;
     g.fillRect(x + u * 0.1, y - u * 1.18, u * 0.62, u * 0.58);
     g.fillRect(x + u * 1.2, y - u * 1.18, u * 0.62, u * 0.58);
     g.shadowBlur = 0;

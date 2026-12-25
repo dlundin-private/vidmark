@@ -58,3 +58,20 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .card a { color: #bcd8ee; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .pips.short { animation: none; } }
+
+/* The evening and the morning. */
+.line.echo { font-style: italic; color: #bcd0e6; }
+.hours { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); display: flex; gap: 9px; }
+.hours b { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255, 214, 150, 0.7); background: rgba(10, 14, 24, 0.45); }
+.hours b.on { background: #ffc873; box-shadow: 0 0 14px #ff9d3a; }
+.speak { position: absolute; left: 50%; bottom: max(30px, calc(env(safe-area-inset-bottom) + 18px)); transform: translateX(-50%); padding: 14px 26px; border-radius: 28px; background: rgba(8, 14, 24, 0.85); border: 1.5px solid rgba(255, 214, 150, 0.6); font-weight: 600 !important; white-space: nowrap; }
+.dark { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; background: #05090f; opacity: 0; transition: opacity 0.7s; font: 22px/1.4 Georgia, 'Times New Roman', serif; }
+.dark.on { opacity: 1; pointer-events: auto; }
+.talk { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: min(100%, 620px); max-height: 80%; overflow: auto; touch-action: pan-y; padding: 20px 20px max(18px, calc(env(safe-area-inset-bottom) + 12px)); pointer-events: auto; background: rgba(7, 12, 20, 0.93); border-radius: 22px 22px 0 0; border-top: 1px solid rgba(255, 214, 150, 0.35); }
+.talk h2 { margin: 0 0 8px; font: 600 14px system-ui, sans-serif; color: var(--warm); }
+.talk p { margin: 0 0 9px; font: 18px/1.45 Georgia, 'Times New Roman', serif; text-wrap: pretty; }
+.talk p.means { font: 600 15px/1.45 system-ui, sans-serif; color: #a9dcf2; }
+.choices { display: grid; gap: 8px; margin-top: 14px; }
+.choices button { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; text-align: left; padding: 13px 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(28, 42, 60, 0.75); font-weight: 600; }
+.choices button:hover { background: rgba(48, 68, 92, 0.85); }
+.choices small { font-weight: 400; font-size: 13px; color: var(--warm); white-space: nowrap; }

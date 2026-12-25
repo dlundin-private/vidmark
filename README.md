@@ -4,7 +4,7 @@
 
 **Play:** https://dlundin-private.github.io/vidmark/ (works on phones; turn the phone sideways)
 
-**Prototype:** [One Night](https://dlundin-private.github.io/vidmark/night.html), a few minutes on the ice that test a new way to play and a new look. See [docs/one-night.md](docs/one-night.md).
+**Prototype:** [One Night](https://dlundin-private.github.io/vidmark/night.html), an evening in the village, a night on the ice and a morning after, testing a new way to play and a new look. See [docs/one-night.md](docs/one-night.md).
 
 This repo builds the **vertical slice**: one village by the frozen lake in Kallsjö, from Signe's awakening to the ice road. The full design is in [docs/design.md](docs/design.md).
 

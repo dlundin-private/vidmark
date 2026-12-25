@@ -9,7 +9,9 @@
 //   - What you do to the ice stays done, and you have to come back over it.
 
 export const W = 40;
-export const H = 84;
+/** The lake with its shore; the village lies south of it. */
+const LAKE = 84;
+export const H = 100;
 /** Below this row is home: snow, the house and a fire that never goes out. */
 export const HOME_Y = 77;
 
@@ -46,7 +48,56 @@ export const TUNE = {
   wolfTell: 0.75,
   wolfLunge: 10.5,
   liljaHurtMax: 2,
+  /** How much milder the cold is for each hour of light she didn't use up in the village. */
+  earlyMild: 0.1,
+  shawlMild: 0.18,
+  marenWarmth: 45,
 };
+
+/** What the evening in the village sends out on the ice with her (village.ts). */
+export interface Prep {
+  /** Room for more Power of her own, from memories people gave her. */
+  hearth: number;
+  /** Power to spend once. */
+  reserve: number;
+  /** Lives taken in the village: each leaves less room. */
+  echoes: number;
+  /** The hermit's way over the open water: none, the near one, or both. */
+  route: 0 | 1 | 2;
+  /** The hermit's old crates, stood ready at the near water. */
+  crates: boolean;
+  /** Ebbe's fish, left out for the wolves. */
+  bait: boolean;
+  /** Gerda's Maren walks beside her once, when the cold would have had her. */
+  maren: boolean;
+  shawl: boolean;
+  /** Who lights the braziers is Reeve Olle's business. */
+  braziers: 'none' | 'first' | 'all';
+  /** Whether anyone is left to keep the fire at home. */
+  homeFire: boolean;
+  /** Father comes out with a fire to meet them. */
+  father: boolean;
+  /** Ebbe's hands: Mend costs nothing. */
+  freeMend: boolean;
+  /** Father's thirty years on this ice: it bears her longer. */
+  iceSense: boolean;
+  /** Light left when she went. */
+  early: number;
+  /** What she last said to Lilja: she calls more often, or follows closer. */
+  farewell: 'reeds' | 'find' | null;
+}
+
+export const NO_PREP: Prep = { hearth: 0, reserve: 0, echoes: 0, route: 0, crates: false, bait: false, maren: false, shawl: false, braziers: 'none', homeFire: true, father: false, freeMend: false, iceSense: false, early: 0, farewell: null };
+
+/** Houses stand in the way; (x, y) is the middle of the front wall. The first is home. */
+export const HOUSES: readonly { x: number; y: number; w: number }[] = [
+  { x: 24.6, y: 78.6, w: 2.5 },
+  { x: 10, y: 84.2, w: 2.2 },
+  { x: 15.4, y: 90.6, w: 2.3 },
+  { x: 29.6, y: 86.4, w: 2.3 },
+  { x: 24, y: 94, w: 2.1 },
+];
+const VILLAGE_FIRE = { x: 21.4, y: 86.6 };
 
 export interface Body {
   x: number;
@@ -91,7 +142,7 @@ export type Ev =
   | { k: 'bite'; who: 'signe' | 'lilja'; x: number; y: number }
   | { k: 'burn'; what: Keepsake }
   | { k: 'take'; who: 'wolf' | 'lilja'; x: number; y: number }
-  | { k: 'howl' | 'found' | 'turn' | 'nopower' | 'call' | 'firedies' | 'power' }
+  | { k: 'howl' | 'found' | 'turn' | 'nopower' | 'call' | 'firedies' | 'power' | 'maren' }
   | { k: 'end'; won: boolean };
 
 export interface Input {
@@ -144,9 +195,61 @@ export class Night {
   private goingT = 0;
   private woke = new Set<string>();
 
-  constructor(readonly seed: number) {
+  /** Evening or morning: she only walks about, and nothing out there moves. */
+  calm = false;
+  /** Spruce sprigs along the hermit's way. */
+  readonly markers: { x: number; y: number }[] = [];
+  /** Where Father waits with his fire, once he has come out. */
+  father: { x: number; y: number } | null = null;
+  private marenCame = false;
+  private routeIce: number[] = [];
+  /** Signe's footsteps since Lilja last had a clear way to her. */
+  private trail: { x: number; y: number }[] = [];
+
+  constructor(readonly seed: number, readonly prep: Prep = NO_PREP) {
     this.rand = rng(seed);
     this.build();
+    this.prepare();
+  }
+
+  private prepare(): void {
+    const p = this.prep;
+    this.echoes = p.echoes;
+    this.power = this.maxPower + p.reserve;
+    if (p.farewell === 'reeds') this.callT = 2;
+    const across = (y0: number, y1: number, x: number) => {
+      for (let y = y0; y <= y1; y++) {
+        for (let k = -1; k <= 1; k++) {
+          const i = this.at(x + k + 0.5, y + 0.5);
+          this.ground[i] = ICE;
+          this.ice[i] = SOLID;
+          this.routeIce.push(i);
+        }
+        if (y % 2 === 0) this.markers.push({ x: x - 1.1, y: y + 0.5 }, { x: x + 2.1, y: y + 0.5 });
+      }
+    };
+    if (p.route >= 1) across(42, 54, 27);
+    if (p.route === 2) across(20, 31, 25);
+    if (p.braziers !== 'none') {
+      const all = this.things.filter((t) => t.kind === 'brazier');
+      for (const t of p.braziers === 'all' ? all : all.slice(0, 1)) {
+        t.broken = false;
+        t.fire = p.braziers === 'all' ? 260 : 110;
+      }
+    }
+    if (p.crates) {
+      for (const x of [18, 20.6, 23.2]) {
+        const [px, py] = this.spotFor(x, 52.6);
+        this.things.push({ id: this.nextId++, kind: 'crate', x: px, y: py, vx: 0, vy: 0, broken: false, fire: 0, fish: 0 });
+      }
+    }
+    if (p.bait) {
+      const x = 19;
+      this.cells(x, 56, 1, (i) => {
+        if (this.ground[i] === ICE) this.ice[i] = SOLID;
+      });
+      this.things.push({ id: this.nextId++, kind: 'crate', x, y: 56, vx: 0, vy: 0, broken: true, fire: 0, fish: 40 });
+    }
   }
 
   // --- Reading the night ----------------------------------------------------------
@@ -161,12 +264,13 @@ export class Night {
   }
 
   isRock(x: number, y: number): boolean {
+    if (y > HOME_Y - 1 && HOUSES.some((h) => Math.abs(x - h.x) < h.w && y < h.y + 0.1 && y > h.y - 1.1)) return true;
     if (x < 0.4 || y < 0.4 || x > W - 0.4 || y > H - 0.4) return true;
     return this.ground[this.at(x, y)] === ROCK;
   }
 
   get maxPower(): number {
-    return Math.max(0, TUNE.maxPower - this.echoes);
+    return Math.max(0, TUNE.maxPower + this.prep.hearth - this.echoes);
   }
 
   get inWater(): boolean {
@@ -175,7 +279,8 @@ export class Night {
 
   /** Fires burning now: home, and every lit brazier. */
   fires(): { x: number; y: number; r: number; home: boolean; left: number }[] {
-    const out = [{ x: W / 2 - 3, y: HOME_Y + 2.6, r: TUNE.fireRadius + 0.8, home: true, left: 999 }];
+    const out = this.prep.homeFire ? [{ x: W / 2 - 3, y: HOME_Y + 2.6, r: TUNE.fireRadius + 0.8, home: true, left: 999 }] : [];
+    out.push({ ...VILLAGE_FIRE, r: TUNE.fireRadius, home: true, left: 999 });
     for (const t of this.things) if (t.kind === 'brazier' && t.fire > 0) out.push({ x: t.x, y: t.y, r: TUNE.fireRadius * clamp(0.45 + t.fire / 20, 0.45, 1), home: false, left: t.fire });
     return out;
   }
@@ -207,11 +312,12 @@ export class Night {
 
   cast(spell: Spell, tx: number, ty: number): boolean {
     if (this.over) return false;
-    if (this.power < 1) {
+    const free = spell === 'mend' && this.prep.freeMend;
+    if (this.power < 1 && !free) {
       this.events.push({ k: 'nopower' });
       return false;
     }
-    this.power--;
+    if (!free) this.power--;
     const p = this.aim(tx, ty);
     this.signe.face = Math.atan2(ty - this.signe.y, tx - this.signe.x);
     this.events.push({ k: 'cast', spell, x: p.x, y: p.y });
@@ -322,6 +428,12 @@ export class Night {
 
   step(dt: number, input: Input): void {
     if (this.over) return;
+    if (this.calm) {
+      this.moveSigne(dt, input);
+      // The lake is not for now: she stops at the edge of the ice.
+      this.signe.y = Math.max(HOME_Y - 0.4, this.signe.y);
+      return;
+    }
     this.time += dt;
     this.moveSigne(dt, input);
     this.moveThings(dt);
@@ -376,10 +488,15 @@ export class Night {
     if (this.inWater) this.warmth -= TUNE.coldWater * dt;
     else if (fire) this.warmth += TUNE.fireHeat * dt;
     else {
-      const base = this.kept.has('coat') ? TUNE.cold : TUNE.coldNoCoat;
+      const base = (this.kept.has('coat') ? TUNE.cold : TUNE.coldNoCoat) * (1 - TUNE.earlyMild * this.prep.early) * (this.prep.shawl ? 1 - TUNE.shawlMild : 1);
       this.warmth -= base * (1 + this.time / 420) * (this.lilja.found ? 1.25 : 1) * (s.wet > 0 ? 1.6 : 1) * dt;
     }
     this.warmth = clamp(this.warmth, 0, 100);
+    if (this.warmth <= 0 && this.prep.maren && !this.marenCame) {
+      this.marenCame = true;
+      this.warmth = TUNE.marenWarmth;
+      this.events.push({ k: 'maren' });
+    }
     if (this.warmth <= 0) return this.end(false, 'cold');
     if (fire && this.power < this.maxPower) {
       this.powerT += dt;
@@ -471,7 +588,7 @@ export class Night {
     if (!l.found) {
       this.callT -= dt;
       if (this.callT <= 0) {
-        this.callT = 7;
+        this.callT = this.prep.farewell === 'reeds' ? 4 : 7;
         if (this.kept.has('swim')) this.events.push({ k: 'call' });
       }
       if (d < 2.4) {
@@ -479,6 +596,9 @@ export class Night {
         this.spawnT = 6;
         this.events.push({ k: 'found' }, { k: 'turn' });
         this.iceGoes(1);
+        // Even the hermit's way: from now on it bears someone who keeps moving, and not for ever.
+        for (const i of this.routeIce) if (this.ice[i] === SOLID) this.ice[i] = THIN;
+        if (this.prep.father) this.fatherComes();
       }
       return;
     }
@@ -486,12 +606,26 @@ export class Night {
     // With the swim burned she is following a stranger: further back, and slower to trust.
     const knows = this.kept.has('swim');
     const gap = l.hollow ? 1.1 : knows ? 1.25 : 2.6;
-    const speed = l.hollow ? 3.7 : knows ? 4.35 : 3.8;
+    const speed = (l.hollow ? 3.7 : knows ? 4.35 : 3.8) + (knows && this.prep.farewell === 'find' ? 0.35 : 0);
     let tx = 0;
     let ty = 0;
-    if (d > gap && d < 14) {
-      tx = (s.x - l.x) / d;
-      ty = (s.y - l.y) / d;
+    // Straight to her sister if the way is clear; otherwise in her footsteps, round the water.
+    if (this.clearWay(l.x, l.y, s.x, s.y)) this.trail.length = 0;
+    const lastStep = this.trail.at(-1);
+    if (!lastStep || len(lastStep.x - s.x, lastStep.y - s.y) > 0.6) this.trail.push({ x: s.x, y: s.y });
+    // The furthest step she can walk straight to.
+    for (let i = this.trail.length - 1; i > 0; i--) {
+      const p = this.trail[i]!;
+      if (len(p.x - l.x, p.y - l.y) < 9 && this.clearWay(l.x, l.y, p.x, p.y)) {
+        this.trail.splice(0, i);
+        break;
+      }
+    }
+    if (d > gap && d < 26) {
+      const to = this.trail[0] ?? s;
+      const td = len(to.x - l.x, to.y - l.y) || 1;
+      tx = (to.x - l.x) / td;
+      ty = (to.y - l.y) / td;
       const dir = this.steer(l, tx, ty, 0.55, false);
       l.stuck = dir ? 0 : l.stuck + dt;
       tx = dir ? dir.x : 0;
@@ -513,6 +647,29 @@ export class Night {
       }
     }
     if (s.y > HOME_Y + 0.6 && l.y > HOME_Y - 0.2 && d < 5) this.end(true, null);
+  }
+
+  private clearWay(x0: number, y0: number, x1: number, y1: number): boolean {
+    const steps = Math.ceil(len(x1 - x0, y1 - y0) / 0.35);
+    for (let i = 1; i <= steps; i++) {
+      const x = x0 + ((x1 - x0) * i) / steps;
+      const y = y0 + ((y1 - y0) * i) / steps;
+      if (this.isOpen(x, y) || this.isRock(x, y)) return false;
+    }
+    return true;
+  }
+
+  /** He has walked out as far as his legs let him, with fire from the hearth. */
+  private fatherComes(): void {
+    const x = 22;
+    const y = 64;
+    this.cells(x, y, 1.8, (i) => {
+      this.ground[i] = ICE;
+      this.ice[i] = SOLID;
+      this.stress[i] = 0;
+    });
+    this.things.push({ id: this.nextId++, kind: 'brazier', x, y, vx: 0, vy: 0, broken: false, fire: 400, fish: 0 });
+    this.father = { x: x + 0.9, y: y + 0.3 };
   }
 
   // --- Wolves ----------------------------------------------------------------------------
@@ -742,7 +899,7 @@ export class Night {
     const i = this.at(x, y);
     if (this.ground[i] !== ICE || this.ice[i] !== THIN) return;
     const before = this.stress[i]!;
-    const now = before + (weight * dt) / TUNE.thinBears;
+    const now = before + (weight * dt) / (TUNE.thinBears * (this.prep.iceSense && weight === 1 ? 2 : 1));
     this.stress[i] = now;
     if (Math.floor(before * 3) !== Math.floor(now * 3) || before === 0) this.events.push({ k: 'crack', x, y });
     if (now >= 1) this.breakAt(i, (i % W) + 0.5, Math.floor(i / W) + 0.5);
@@ -838,7 +995,7 @@ export class Night {
     const grid = Array.from({ length: gx * gy }, () => r());
     const noise = (x: number, y: number) => {
       const fx = (x / W) * (gx - 1.001);
-      const fy = (y / H) * (gy - 1.001);
+      const fy = (Math.min(y, LAKE - 1) / LAKE) * (gy - 1.001);
       const ix = Math.floor(fx);
       const iy = Math.floor(fy);
       const s = (t: number) => t * t * (3 - 2 * t);

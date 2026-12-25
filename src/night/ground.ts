@@ -12,7 +12,7 @@ precision highp float;
 out vec4 o;
 uniform vec2 uRes, uCam, uGrid, uSigne;
 uniform float uS, uYS, uT, uStory, uColour, uStorm, uSight;
-uniform vec4 uFires[6];
+uniform vec4 uFires[6], uSky;
 uniform sampler2D uState, uNoise;
 
 // Randomness comes from a small texture: far cheaper on a phone than working it out per pixel.
@@ -74,7 +74,7 @@ void main(){
 
   // --- Snow on land, and rock.
   float h = fbm(p * 0.9) - fbm(p * 0.9 + vec2(0.18, 0.22));
-  vec3 snow = vec3(0.56, 0.66, 0.77) + h * 1.6 + (n2 - 0.5) * 0.06;
+  vec3 snow = vec3(0.58, 0.66, 0.76) + h * mix(1.3, 0.42, uSky.a) + (n2 - 0.5) * 0.05;
   col = mix(col, snow, land);
   vec3 rock = mix(vec3(0.075, 0.09, 0.115), vec3(0.15, 0.17, 0.20), fbm(p * vec2(2.6, 1.4)));
   col = mix(col, rock * 0.75, foot);
@@ -85,6 +85,8 @@ void main(){
   float ds = length((p - uSigne) * vec2(1.0, 1.0));
   float seen = 1.0 - smoothstep(uSight * 0.45, uSight * 1.25, ds);
   vec3 light = vec3(0.46, 0.57, 0.73) * mix(0.32, 1.25, seen);
+  // Evening and morning: the sky lights everything, near and far.
+  light = mix(light, uSky.rgb, uSky.a);
   float flat_ = 1.0 - body;
   for (int i = 0; i < 6; i++) {
     vec4 f = uFires[i];
@@ -92,7 +94,7 @@ void main(){
     vec2 d = p - f.xy;
     float r = length(d);
     float fall = f.w * f.z / (0.55 + r * r * 0.42);
-    light += vec3(1.55, 0.72, 0.24) * fall * 0.42;
+    light += vec3(1.55, 0.72, 0.24) * fall * 0.42 * (1.0 - 0.55 * uSky.a);
     // Its reflection, drawn out toward us over the ice.
     float streak = exp(-abs(d.x) * 1.9) * smoothstep(5.5, 0.0, d.y) * step(0.0, d.y);
     col += vec3(1.0, 0.45, 0.13) * streak * f.w * f.z * 0.05 * (0.4 + n2) * flat_ * (1.0 - land) * (1.0 + open * 1.3);
@@ -114,6 +116,9 @@ void main(){
   col = pow(max(col, 0.0), vec3(0.80));
   o = vec4(col + (hash(gl_FragCoord.xy + floor(fract(uT) * 97.0)) - 0.5) / 160.0, 1.0);
 }`;
+
+/** Light from the sky, and how much of it there is (0: a moonlit night). */
+export type Sky = readonly [r: number, g: number, b: number, amount: number];
 
 export interface View {
   camX: number;
@@ -155,7 +160,7 @@ export class Ground {
     const a = gl.getAttribLocation(prog, 'a');
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['uRes', 'uCam', 'uGrid', 'uSigne', 'uS', 'uYS', 'uT', 'uStory', 'uColour', 'uStorm', 'uSight', 'uFires', 'uState', 'uNoise']) this.u.set(n, gl.getUniformLocation(prog, n));
+    for (const n of ['uRes', 'uCam', 'uGrid', 'uSigne', 'uS', 'uYS', 'uT', 'uStory', 'uColour', 'uStorm', 'uSight', 'uFires', 'uState', 'uNoise', 'uSky']) this.u.set(n, gl.getUniformLocation(prog, n));
     const noise = new Uint8Array(256 * 256 * 4);
     let r = 12345;
     for (let i = 0; i < noise.length; i++) {
@@ -180,7 +185,7 @@ export class Ground {
     this.story = 1;
   }
 
-  draw(n: Night, v: View, dt: number, t: number, storm: number, sight: number): void {
+  draw(n: Night, v: View, dt: number, t: number, storm: number, sight: number, sky: Sky): void {
     const { gl, u } = this;
     const k = 1 - Math.exp(-9 * dt);
     this.colour += ((0.24 + 0.76 * (n.kept.size / 4)) - this.colour) * (1 - Math.exp(-1.6 * dt));
@@ -212,6 +217,7 @@ export class Ground {
     gl.uniform1f(u.get('uColour')!, this.colour);
     gl.uniform1f(u.get('uStorm')!, storm);
     gl.uniform1f(u.get('uSight')!, sight);
+    gl.uniform4f(u.get('uSky')!, sky[0], sky[1], sky[2], sky[3]);
     const f = new Float32Array(24);
     n.fires().slice(0, 6).forEach((fire, i) => f.set([fire.x, fire.y - 0.2, fire.r, 0.86 + 0.09 * Math.sin(t * 11 + i * 3) + 0.07 * Math.sin(t * 23.7 + i)], i * 4));
     gl.uniform4fv(u.get('uFires')!, f);
