@@ -16,7 +16,7 @@
 
 ## Status
 
-The new game has all of chapter 1 but its ending: Kallsjö, everyone who lives there, magic, Weaves, the wolves on the ice road and the quests. What is missing is still in the first version.
+The new game has all of chapter 1, from its first film to its last: Kallsjö, everyone who lives there, magic, Weaves, the wolves on the ice road and the quests. What is missing is still in the first version.
 
 | Step | What | Status |
 | --- | --- | --- |
@@ -24,8 +24,8 @@ The new game has all of chapter 1 but its ending: Kallsjö, everyone who lives t
 | 2 | Kallsjö to walk in, smaller than before | Done |
 | 3 | People, dialogue, quests, journal and old saves | Done |
 | 4 | Magic and the wolves | Done |
-| 5 | Films | Next |
-| 6 | Järnfors (chapter 2) | |
+| 5 | Films | Done |
+| 6 | Järnfors (chapter 2) | Next |
 | 7 | Journal, dialogue and Weave screens | |
 | 8 | Remove the old art and engine | |
 

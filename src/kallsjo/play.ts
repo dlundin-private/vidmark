@@ -1,4 +1,5 @@
 import storyJson from '../../content/ink/main.ink';
+import type { Beat } from '../../content/data/cinematics';
 import type { NpcId } from '../../content/data/npcs';
 import { DEFAULT_TUNING } from '../../content/data/tuning';
 import type { SaveStorage } from '../state/save';
@@ -21,6 +22,7 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
   prepare(store);
   const told: string[] = [];
   const spoken: string[] = [];
+  const films: Beat[] = [];
   const tell: Telling = {
     say: (text) => void told.push(text),
     announce: (title) => void told.push(title),
@@ -29,6 +31,11 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     splash: () => undefined,
     spell: () => undefined,
     blow: () => undefined,
+    film: (beats, done) => {
+      films.push(...beats);
+      done();
+    },
+    chapterOver: () => void told.push('Chapter over'),
     died: () => void told.push('died'),
   };
   let seed = 11;
@@ -106,7 +113,7 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
   }
   const outcome = (id: string) => questStatuses(store.state).find((q) => q.def.id === id)!.outcome?.id ?? null;
   return {
-    place, store, told, spoken, walkTo, wait, talk, converse, outcome,
+    place, store, told, spoken, films, walkTo, wait, talk, converse, outcome,
     get life() { return life; },
     reload() {
       life.end();

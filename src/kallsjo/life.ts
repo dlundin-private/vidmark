@@ -8,7 +8,8 @@ import type { Effect } from '../audio/sound';
 import * as A from '../state/actions';
 import { SketchMemory } from '../state/explored';
 import type { GameStore } from '../state/store';
-import { chapterOneCanEnd } from '../systems/chapters';
+import { chapterOneEnding, INTRO, type Beat } from '../../content/data/cinematics';
+import { chapterOneCanEnd, endChapterOne } from '../systems/chapters';
 import { cast, personStepsOnto, stepOnto, wouldBreakUnderPerson, wouldBreakUnderSigne, type Spell } from '../systems/craft';
 import type { DialogueRunner } from '../systems/dialogue';
 import { PeopleSim } from '../systems/people';
@@ -37,6 +38,10 @@ export interface Telling {
   spell(action: Spell['action'], at: Aimed): void;
   /** She was bitten, or something was struck. */
   blow(x: number, y: number, hers: boolean): void;
+  /** Plays a film, and says when it is over. */
+  film(beats: readonly Beat[], done: () => void): void;
+  /** Chapter 1 has ended, film and all. */
+  chapterOver(): void;
   died(lines: string[]): void;
 }
 
@@ -298,14 +303,35 @@ export class Life {
   /** A night by the fire. */
   rest(): void {
     const { store, tell } = this;
+    const ending = chapterOneCanEnd(store.state);
     store.update(A.restAtHome);
     this.save();
     store.saveRestPoint();
+    if (ending) return this.endChapter();
     const power = store.state.power;
     const rested = A.echoCount(store.state) > 0
       ? `You rest by the fire, but other lives crowd in around it. Power refills to ${power}. You will remember this.`
       : 'You rest by the fire. Power restored. You will remember this.';
     tell.say(rested, 5000);
+  }
+
+  /** A game's first film, once. Remembered when it has been seen, so that a reload in the middle shows it again. */
+  open(): void {
+    if (this.store.state.flags.intro_seen) return;
+    this.tell.film(INTRO, () => {
+      this.store.update((s) => A.setFlag(s, 'intro_seen', true));
+      this.save();
+    });
+  }
+
+  /** The morning after the road opened: the Tithe has taken Lilja. */
+  private endChapter(): void {
+    const { store, tell } = this;
+    const torvaldHollowed = store.state.npcs.torvald.hollowed;
+    const record = store.update((s) => endChapterOne(s));
+    store.save();
+    store.saveRestPoint();
+    tell.film(chapterOneEnding(record, { torvaldHollowed }), () => tell.chapterOver());
   }
 
   // --- Magic ------------------------------------------------------------------------------------------

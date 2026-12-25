@@ -101,6 +101,8 @@ Craft and Weaves aimed the way One Night does it, and the wolves on the ice road
 The intro and chapter endings.
 **Done when** no pixel art is left in chapter 1.
 
+**Done 25 December 2026.** The words are the same (`content/data/cinematics.ts`); the pictures are painted live and fill the screen, with the game's own people, houses and trees seen from the ground, under a sky. `film.ts` plays them, `pictures.ts` paints them. The pictures of Järnfors, its dam holding and its dam gone are painted too, for step 6. The first rest after the ice road is open ends chapter 1.
+
 ### 6. Järnfors ([#6](https://github.com/dlundin-private/vidmark/issues/6))
 The district, the seven people, Kin, the side quests and the dam.
 **Done when** chapter 2 can be played to its end, with each way to save the city, or lose it.

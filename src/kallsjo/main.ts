@@ -11,12 +11,14 @@ import { Journal } from '../scenes/Journal';
 import { DeathScreen, SpeechBubbles } from '../scenes/Overlays';
 import * as A from '../state/actions';
 import { browserStorage } from '../state/save';
+import { chapterOneCanEnd } from '../systems/chapters';
 import { DialogueRunner } from '../systems/dialogue';
 import type { Spell } from '../systems/craft';
 import { trackTiles } from '../systems/combat';
 import { LiveTuning } from '../systems/tuning';
 import { WeaveScreen } from '../scenes/WeaveScreen';
 import { KallsjoFigures, type Stir } from './figures';
+import { Film } from './film';
 import { Hud } from './hud';
 import { FLAG_WOLF_TRACKS, Life } from './life';
 import { reachOf } from './magic';
@@ -60,9 +62,10 @@ const ambient = new DialogueRunner(storyJson, store);
 const journal = new Journal(store, 'Made with ink and Howler. Sounds from Freesound and Kenney (CC0).');
 const bubbles = new SpeechBubbles(BUBBLE_MS_PER_LINE);
 const death = new DeathScreen();
+const film = new Film();
 const hud = new Hud({ act, journal: () => openJournal(), menu });
 /** Something has the screen, and the walking waits. */
-const busy = () => dialogue.isOpen || journal.isOpen || death.isOpen || weaves.isOpen || hud.asking;
+const busy = () => dialogue.isOpen || journal.isOpen || death.isOpen || weaves.isOpen || film.isOpen || hud.asking;
 const weaves = new WeaveScreen(store, () => life.subject()?.kind === 'rest');
 
 /** Where the spell she is about to cast is pointed, on the screen. */
@@ -129,6 +132,12 @@ function live(): void {
       cam.shake = Math.max(cam.shake, hers ? 0.8 : 0.4);
       if (hers) red = 1;
     },
+    film: (beats, done) => {
+      letGo();
+      bar.clear();
+      film.play(beats, done);
+    },
+    chapterOver: () => theEnd(),
     died: (lines) => {
       letGo();
       bar.clear();
@@ -182,10 +191,10 @@ function act(): void {
   else if (it.kind === 'look') dialogue.open(it.thing.inspect!, () => life.save());
   else if (life.hunted) hud.say('Not with the wolves so close.');
   else {
-    hud.ask('', 'Rest by the fire? Power refills, a wound heals, and what Craft has done fades.', [
+    hud.ask('', chapterOneCanEnd(store.state) ? 'Rest at home? The road across the ice is open now. Anything could come over it by morning.' : 'Rest by the fire? Power refills, a wound heals, and what Craft has done fades.', [
       { label: 'Rest', main: true, run: () => {
         life.rest();
-        if (life.atTheEnd) theEnd();
+        if (pastKallsjo(store.state) && !film.isOpen) theEnd();
       } },
       ...(store.state.flags.weaves_taught ? [{ label: 'Shape and choose Weaves', run: () => weaves.open() }] : []),
       { label: 'Not now', run: () => undefined },
@@ -202,10 +211,8 @@ function openJournal(): void {
 
 function begin(): void {
   store.newGame();
-  // The intro film comes in step 5; a game begun here is past it.
-  store.update((s) => A.setFlag(s, 'intro_seen', true));
-  life.save();
   hint.classList.add('on');
+  life.open();
 }
 
 function carryOn(): void {
@@ -218,14 +225,7 @@ const firstVersion = { label: 'Play the first version', run: () => location.assi
 
 /** The story goes on from here, but not in the new look yet: never leave anyone looking for the way. */
 function theEnd(): void {
-  if (pastKallsjo(store.state)) {
-    hud.ask('Järnfors', 'This game has gone on past Kallsjö. Järnfors is only in the first version so far, and your game there is as you left it.', [
-      { ...firstVersion, label: 'Carry on in the first version', main: true },
-      { label: 'Stay in Kallsjö', run: () => undefined },
-    ]);
-    return;
-  }
-  hud.ask('The end, for now', 'Chapter 1 ends here. Its ending and Järnfors are not in the new look yet. Your game is kept, and goes on from here when they are.', [
+  hud.ask('The end, for now', 'Chapter 1 is over. Järnfors is not in the new look yet. Your game is kept, and goes on from here when it is.', [
     { label: 'Stay in Kallsjö', main: true, run: () => undefined },
     firstVersion,
   ]);
@@ -391,6 +391,10 @@ let walked = 0;
 let red = 0;
 const hurt = document.getElementById('hurt')!;
 function frame(dt: number, whole = 0): void {
+  if (film.isOpen) {
+    film.frame(dt);
+    return;
+  }
   clock += dt;
   const [mx, my] = busy() ? [0, 0] : wish();
   const { signe } = life;
@@ -435,7 +439,7 @@ addEventListener('pagehide', () => {
   if (!busy() && store.hasSave()) life.save();
 });
 if (!store.hasSave() || loadError) {
-  const about = 'Chapter 1 can be played here, up to its last night. Its ending and chapter 2 are only in the first version so far.';
+  const about = 'Chapter 1 can be played here. Chapter 2 is only in the first version so far.';
   const past = oldSaveIsPastKallsjo(storage);
   const old = hasOldSave(storage) && !past;
   hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Kallsjö, in its new look.'}\n${past ? 'Your game has gone on to Järnfors, which is only in the first version so far. Carry on there, or begin again here: neither changes the other.' : about}`, [
@@ -445,6 +449,7 @@ if (!store.hasSave() || loadError) {
     ...(past ? [] : [firstVersion]),
   ]);
 } else if (pastKallsjo(store.state)) theEnd();
+else life.open();
 
 let last = performance.now();
 let slow = 0;
@@ -462,4 +467,4 @@ function loop(now: number): void {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (import.meta.env.DEV) Object.assign(window, { proto: { place, store, cam, frame, held, hud, bar, dialogue, journal, castAt, onScreen, get life() { return life; }, get signe() { return life.signe; }, get quality() { return quality; } } });
+if (import.meta.env.DEV) Object.assign(window, { proto: { place, store, cam, frame, held, hud, film, bar, dialogue, journal, castAt, onScreen, get life() { return life; }, get signe() { return life.signe; }, get quality() { return quality; } } });

@@ -87,7 +87,7 @@ export function chapterOneEnding(r: ChapterOneRecord, ctx: EndingContext): Beat[
   beats.push({
     picture: 'northPass',
     title: 'Chapter 2: Järnfors',
-    lines: ['The road north goes to Järnfors, and the great dam.', 'Not yet written. Everything you did is kept.'],
+    lines: ['The road north goes to Järnfors, and the great dam.'],
   });
   return beats;
 }

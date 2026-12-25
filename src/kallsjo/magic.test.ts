@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { INTRO } from '../../content/data/cinematics';
 import * as A from '../state/actions';
 import { plainSpell, type Spell } from '../systems/craft';
 import type { Foe } from './foes';
@@ -223,5 +224,34 @@ describe('the wolves on the ice road', () => {
   it('can be driven off by someone careful, even with very little Power', () => {
     const runs = [0, 3, 7, 12, 18, 25].map((seed) => fight(seed, 2));
     expect(runs.filter((r) => r.won).length, JSON.stringify(runs)).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('the films', () => {
+  it('open a new game once, and not a carried one', () => {
+    const g = at(37.5, 45);
+    g.life.open();
+    expect(g.films.length).toBe(INTRO.length);
+    g.reload();
+    g.life.open();
+    expect(g.films.length).toBe(INTRO.length);
+  });
+
+  it('end chapter 1 on the first rest after the road is open: Lilja and the Reeve are gone, and it is remembered', () => {
+    const g = game((store) => store.update((s) => {
+      A.setFlag(s, 'intro_seen', true);
+      A.setFlag(s, 'ice_road_open', true);
+    }));
+    expect(g.life.people.length).toBeGreaterThan(5);
+    g.life.rest();
+    expect(g.films.at(-1)?.title).toBe('Chapter 2: Järnfors');
+    expect(g.told).toContain('Chapter over');
+    g.reload();
+    expect(g.store.state.chapter).toBe(2);
+    expect(A.hasKeepsake(g.store.state, 'whyYouLeft')).toBe(true);
+    const here = (g.place.people as { id?: string }[]).map((p) => p.id);
+    expect(here).toContain('torvald');
+    expect(here).not.toContain('lilja');
+    expect(here).not.toContain('olle');
   });
 });
