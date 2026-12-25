@@ -8,7 +8,7 @@ The order and split below are Claude's draft. Daniel approved working this way: 
 
 - **The old game is kept** as the tag [`isometric-v1`](https://github.com/dlundin-private/vidmark/tree/isometric-v1).
 - **Everything is built on `main`, on a page of its own**, as One Night is. Only `main` is published, so this is the way to try it on a phone. The front page stays the old game until the swap.
-- **One issue per step**, in the milestone "New look". A commit that finishes a step says `Closes #n`.
+- **One issue per step**, in the milestone [New look](https://github.com/dlundin-private/vidmark/milestone/1). A commit that finishes a step says `Closes #n`.
 - **The swap is one pull request**, so that it can be read, and undone, as one thing.
 
 ## What carries over
@@ -17,36 +17,36 @@ Only `main.ts`, `BootScene`, `WorldScene` and `FightView` use Phaser. State, sav
 
 ## The steps
 
-### 1. Share the drawing code
+### 1. Share the drawing code ([#1](https://github.com/dlundin-private/vidmark/issues/1))
 Move the ground shader, the figures and the camera out of `src/night/` into a module that both One Night and the main game can use.
 **Done when** One Night looks and plays the same, with its tests passing, and a second page can draw an empty scene with it.
 
-### 2. Kallsjö: see it and walk in it
+### 2. Kallsjö: see it and walk in it ([#2](https://github.com/dlundin-private/vidmark/issues/2))
 A new page that draws the Kallsjö map from its Tiled file in the new look, with Signe walking freely, collisions, and touch controls.
 **Done when** the whole village and lake can be walked on a phone, and nothing is hidden behind trees or houses.
 
-### 3. Kallsjö: people, dialogue and saves
+### 3. Kallsjö: people, dialogue and saves ([#3](https://github.com/dlundin-private/vidmark/issues/3))
 The people, their walks and meetings, dialogue, quests and the journal, on the same `GameState` and save format.
 **Done when** both quests can be finished, and a save from the old game loads.
 
-### 4. Magic and the wolves
+### 4. Magic and the wolves ([#4](https://github.com/dlundin-private/vidmark/issues/4))
 Craft and Weaves aimed the way One Night does it, and the wolves on the ice road.
 **Needs a decision from Daniel first:** turn-based as today, or live as in One Night?
 **Done when** chapter 1 can be played from awakening to the ice road.
 
-### 5. Films in the new look
+### 5. Films in the new look ([#5](https://github.com/dlundin-private/vidmark/issues/5))
 The intro and chapter endings.
 **Done when** no pixel art is left in chapter 1.
 
-### 6. Järnfors
+### 6. Järnfors ([#6](https://github.com/dlundin-private/vidmark/issues/6))
 The district, the seven people, Kin, the side quests and the dam.
 **Done when** chapter 2 can be played to its end, with each way to save the city, or lose it.
 
-### 7. Journal, dialogue and Weave screens
+### 7. Journal, dialogue and Weave screens ([#7](https://github.com/dlundin-private/vidmark/issues/7))
 Same typefaces, colours and icons as One Night, readable on a phone.
 **Done when** no screen looks as if it belongs to the old game.
 
-### 8. The swap
+### 8. The swap ([#8](https://github.com/dlundin-private/vidmark/issues/8))
 One pull request: the new game becomes the front page. CLAUDE.md, the README and `docs/design.md` stop saying isometric, pixel art and Phaser. Old sprites and Phaser are removed.
 **Needs a decision from Daniel first:** does the old game stay at `/classic`, or only as the tag?
 **Done when** the front page is the new game, and old saves still load.
