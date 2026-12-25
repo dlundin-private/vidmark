@@ -119,7 +119,7 @@ A new game opens with a short film that introduces Signe. Chapter 1 ends once th
 
 ## Sound
 
-Every sound is synthesised in the browser. Sound starts muted; turn it on with the speaker button at the top right.
+The world is recorded: ice, snow, wind, fire, water and wolves are CC0 clips from [Freesound](https://freesound.org/) and [Kenney](https://kenney.nl/), played with [Howler](https://howlerjs.com/). Magic is synthesised in the browser. Every clip's author and source is in [assets/sounds/CREDITS.md](assets/sounds/CREDITS.md). Sound starts muted; turn it on with the speaker button at the top right. The clips (1.2 MB) are fetched only then.
 
 ## The map
 
@@ -166,6 +166,7 @@ npm run gen:map   # the 256x256 Kallsjö map, plus docs/map-overview.svg
 - Isometric [Tiled](https://www.mapeditor.org/) maps, 32×16 px tiles
 - Fills any screen in either orientation at a whole number of device pixels per game pixel (the short side shows about 270 game pixels), so pixels stay sharp
 - [Ink](https://www.inklestudios.com/ink/) dialogue via inkjs, bound to the game state
+- [Howler](https://howlerjs.com/) for recorded sound, Web Audio for the synthesised half
 - Depth sorting by tile footprint, so characters walk correctly in front of and behind multi-tile buildings
 - Only what's on screen is drawn and sorted, so the 256×256 map with 8,000 objects runs at full speed
 

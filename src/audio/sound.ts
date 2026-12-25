@@ -1,12 +1,19 @@
-// All the game's sound, synthesised in the browser with Web Audio: no files.
-// Wind and a low drone run all the time; everything else is a short one-shot.
-// Placeholder sound in the same spirit as the placeholder art: real recordings
-// can replace any effect here later without the game changing.
+import { Howler } from 'howler';
+import { Recordings } from './recordings';
+
+// All the game's sound. The world is recorded (recordings.ts, played with
+// Howler); magic is synthesised here with Web Audio, so that it never sounds
+// like anything in the world. Until a recording has arrived, or if it can't be
+// fetched, its synthesised stand-in plays instead.
 
 export type Surface = 'snow' | 'ice' | 'wood';
 
 export type Effect =
+  /** Thin ice complaining under someone's weight. */
+  | 'creak'
   | 'crack'
+  /** The whole lake, a long way off. */
+  | 'groan'
   | 'splash'
   | 'strengthen'
   | 'weaken'
@@ -21,6 +28,27 @@ export type Effect =
   | 'echo'
   | 'fall';
 
+/** Recordings that say it all by themselves: name and loudness. */
+const RECORDED: Partial<Record<Effect, readonly [clip: string, volume: number][]>> = {
+  creak: [['creak', 0.5]],
+  crack: [['crack', 0.8], ['break', 0.6]],
+  groan: [['groan', 1]],
+  splash: [['splash', 0.8]],
+  hit: [['hit', 0.7]],
+  bite: [['bite', 0.7]],
+  howl: [['howl', 0.5]],
+};
+
+/** Something of the world in a spell: played under the synthesised sound, not instead of it. */
+const UNDER: Partial<Record<Effect, readonly [clip: string, volume: number]>> = {
+  strengthen: ['creak', 0.7],
+  weaken: ['crack', 0.45],
+  push: ['push', 0.6],
+  mend: ['mend', 0.6],
+  burn: ['burn', 0.8],
+};
+
+const VOLUME = 0.8;
 const MUTE_KEY = 'vidmark.sound.muted';
 
 class Sound {
@@ -29,7 +57,11 @@ class Sound {
   private noise: AudioBuffer | null = null;
   private wind: { gain: GainNode; filter: BiquadFilterNode } | null = null;
   private fire: GainNode | null = null;
+  private drone: GainNode | null = null;
   private muted = readMuted();
+  private open = 0.25;
+  private near = 0;
+  private readonly recordings = new Recordings();
   private button: HTMLButtonElement | null = null;
 
   /** Browsers start audio only after a tap or key press: call from any input. */
@@ -38,17 +70,23 @@ class Sound {
       if (this.ctx.state === 'suspended') void this.ctx.resume();
       return;
     }
+    // An audio context of its own: Howler throws its first one away when it sees
+    // fit (_unlockAudio), and everything connected to it falls silent.
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
     const ctx = new Ctor();
     this.ctx = ctx;
     this.master = ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.8;
+    this.master.gain.value = this.muted ? 0 : VOLUME;
     this.master.connect(ctx.destination);
+    Howler.volume(VOLUME);
+    Howler.mute(this.muted);
+    if (!this.muted) this.recordings.load();
     this.noise = makeNoise(ctx);
     this.startWind();
     this.startDrone();
     this.startFire();
+    window.setInterval(() => this.mix(), 100);
   }
 
   /** The mute button, top right beside the gear. */
@@ -78,26 +116,42 @@ class Sound {
     } catch {
       // Storage blocked: the setting lasts this visit only.
     }
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : 0.8, this.ctx.currentTime, 0.05);
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(muted ? 0 : VOLUME, this.ctx.currentTime, 0.05);
+      Howler.mute(muted);
+      if (!muted) this.recordings.load();
+    }
     this.renderButton();
   }
 
   /** How windy it sounds: out on the open ice it blows harder. */
   setExposure(open: number): void {
-    if (!this.wind || !this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.wind.gain.gain.setTargetAtTime(0.05 + 0.07 * open, t, 1.5);
+    this.open = open;
   }
 
   /** 0..1: how close the village fire is. */
   setFireNearness(near: number): void {
-    if (!this.fire || !this.ctx) return;
-    this.fire.gain.setTargetAtTime(0.12 * near, this.ctx.currentTime, 0.4);
+    this.near = near;
+  }
+
+  /** Ten times a second: wind, fire and music glide to where they should be. */
+  private mix(): void {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const r = this.recordings;
+    this.wind?.gain.gain.setTargetAtTime(r.ready('wind') ? 0 : 0.05 + 0.07 * this.open, t, 1);
+    this.fire?.gain.setTargetAtTime(r.ready('fire') ? 0 : 0.12 * this.near, t, 0.4);
+    this.drone?.gain.setTargetAtTime(r.ready('drone') ? 0 : 0.025, t, 2);
+    r.ease('wind', 0.25 + 0.55 * this.open, 0.08);
+    r.ease('fire', 0.9 * this.near * this.near, 0.22);
+    // The music is under everything, and hardly there.
+    r.ease('drone', 0.22, 0.03);
   }
 
   step(surface: Surface): void {
     const ctx = this.ctx;
     if (!ctx || this.muted) return;
+    if (this.recordings.play(`step-${surface}`, surface === 'ice' ? 0.4 : 0.45, 0.1)) return;
     const t = ctx.currentTime;
     if (surface === 'wood') {
       this.tone(140 + Math.random() * 30, 0.06, 'triangle', 0.12, t);
@@ -114,9 +168,20 @@ class Sound {
   play(effect: Effect): void {
     const ctx = this.ctx;
     if (!ctx || this.muted) return;
+    const takes = RECORDED[effect];
+    if (takes) {
+      const [clip, volume] = takes[Math.floor(Math.random() * takes.length)]!;
+      if (this.recordings.play(clip, volume)) return;
+    }
+    const under = UNDER[effect];
+    if (under) this.recordings.play(...under);
     const t = ctx.currentTime;
     switch (effect) {
+      case 'creak':
+        this.step('ice');
+        break;
       case 'crack':
+      case 'groan':
         for (let i = 0; i < 4; i++) this.burst(t + i * 0.035 + Math.random() * 0.02, 0.05, 2500 - i * 300, 8, 0.25);
         this.tone(90, 0.5, 'sine', 0.2, t, 45);
         break;
@@ -283,6 +348,7 @@ class Sound {
     const ctx = this.ctx!;
     const g = ctx.createGain();
     g.gain.value = 0.025;
+    this.drone = g;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = 600;

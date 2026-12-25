@@ -13,11 +13,13 @@
     "gen:map": "node scripts/generate-kallsjo-map.mjs"
   },
   "dependencies": {
+    "howler": "^2.2.4",
     "inkjs": "^2.4.0",
     "phaser": "^3.90.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/howler": "^2.2.13",
     "@types/node": "^24.19.2",
     "eslint": "^10.14.0",
     "typescript": "^5.9.3",

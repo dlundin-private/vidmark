@@ -528,14 +528,19 @@ function title(): void {
     text('p', 'An evening, a night and a morning. Your sister is out on the ice. Bring her home before the cold does.'),
     row(button('Play with sound', () => begin(true), 'main'), button('Play without', () => begin(false))),
     ...(best >= 0 ? [row(button('Straight onto the ice', () => {
+      // With sound or without, as last time.
+      sound.setMuted(read('sound') !== 'on', false);
+      sound.unlock();
       veil.hidden = true;
       start(newSeed());
     }))] : []),
     text('p', matchMedia('(hover: none)').matches ? 'Drag anywhere to walk. On the ice, tap a spell, then tap where.' : 'WASD or hold the mouse to walk, E to talk. On the ice, press 1–4, then click. Aiming slows the night.', 'dim'),
-    text('p', best >= 0 ? `Your best night: home with ${best} of 4 memories.` : 'A prototype for Vidmark. Ten minutes or so. Drawn and sounded live, without an engine; built with TypeScript and Vite.', 'dim'),
+    text('p', best >= 0 ? `Your best night: home with ${best} of 4 memories.` : 'A prototype for Vidmark. Ten minutes or so.', 'dim'),
+    text('p', 'Drawn live, without an engine; built with TypeScript and Vite. Sounds from Freesound and Kenney (CC0), played with Howler.', 'dim'),
   );
 }
 function begin(withSound: boolean): void {
+  write('sound', withSound ? 'on' : 'off');
   sound.setMuted(!withSound, false);
   sound.unlock();
   veil.hidden = true;
@@ -720,7 +725,7 @@ function react(e: Ev): void {
   switch (e.k) {
     case 'crack':
       if (near > 0.6) {
-        sound.step('ice');
+        sound.play('creak');
         shake = Math.max(shake, 0.06);
       }
       break;
@@ -777,7 +782,7 @@ function react(e: Ev): void {
       say(night.kept.has('swim') ? LINES.foundKnown : LINES.foundStranger, 5.5);
       break;
     case 'turn':
-      sound.play('crack');
+      sound.play('groan');
       shake = 0.8;
       break;
     case 'nopower':

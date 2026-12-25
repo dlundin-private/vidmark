@@ -96,6 +96,7 @@ export class Journal {
     panel.append(el('div', 'journal-head', [tabs, close]));
     const pages = { quests: () => this.quests(), map: () => this.map(), people: () => this.people(), hearth: () => this.hearth(), keepsakes: () => this.keepsakes() };
     panel.append(pages[this.page]());
+    panel.append(el('div', 'journal-credits', 'Made with Phaser, ink and Howler. Sounds from Freesound and Kenney (CC0).'));
     this.root.replaceChildren(panel);
   }
 
@@ -486,6 +487,7 @@ const CSS = `
   background: rgba(22, 20, 17, 0.98); }
 .journal-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .journal-tab { background: none; color: #b9ad97; border: 1px solid #4a4337; border-radius: 6px; padding: 8px 14px; font: 16px system-ui, sans-serif; cursor: pointer; }
+.journal-credits { margin-top: 22px; color: #8d8370; font: 13px system-ui, sans-serif; }
 .journal-tab.active { color: #f0d9a8; border-color: #b8975a; }
 .journal-close { background: none; border: none; color: #b9ad97; font-size: 26px; cursor: pointer; padding: 4px 10px; }
 .journal-page h3 { font: 600 13px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #9a8f7c; margin: 16px 0 6px; }
