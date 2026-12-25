@@ -329,3 +329,5 @@ Daniel: the story is great, but he does not want to play his own game. Chapter 3
 Daniel played it and wanted to go again. Next step, approved by him: an evening before the night and a morning after it, so that the story and the play meet. Built on the same page; the rules, and the lore that is still a draft, are in [one-night.md](one-night.md). If it works, it becomes the pattern for each chapter: a few evenings, nights and mornings.
 
 **Taking stays free (Daniel, 25 December 2026).** The playtest ([playtest.md](playtest.md)) showed that taking everything costs no light, and that the light left over also makes the night milder, so the taker is paid twice. Claude suggested that taking should cost an hour. Daniel said no: taking is meant to be the quick, easy way. Its price is what it does to people, not the clock.
+
+**The new look (Daniel, 25 December 2026).** The graphics uplift is run through GitHub: the old game is tagged `isometric-v1`, each step is an issue, and the new version is built beside the old one until it is swapped in. The plan is in [new-look.md](new-look.md).
