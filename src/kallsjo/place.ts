@@ -98,6 +98,13 @@ export class Place {
   things: readonly MapObject[] = [];
   /** Where people stand, for Signe to walk round. */
   people: readonly Point[] = [];
+  /** How far a thing that is still sliding has left to go, by its id. */
+  readonly drift = new Map<number, Point>();
+  /** Squares where something she did to the ice or the planks can be seen: laid to break, or made to hold. */
+  marks: readonly { x: number; y: number; kind: 'armed' | 'held' }[] = [];
+  /** Light left in the ground by magic just now, on top of what stays. */
+  private readonly flash: Float32Array;
+  private readonly lit: Float32Array;
   private round: { x: number; y: number; r: number }[] = [];
   private blocks: { x: number; y: number; w: number; h: number }[] = [];
 
@@ -110,6 +117,8 @@ export class Place {
     this.ice = new Uint8Array(size).fill(SOLID);
     this.stress = new Float32Array(size);
     this.glow = new Float32Array(size);
+    this.flash = new Float32Array(size);
+    this.lit = new Float32Array(size);
     this.map.ground.forEach((frame, i) => {
       const lake = frame === WATER || frame === THIN_FRAME || ICE_FRAMES.has(frame);
       this.ground[i] = lake ? ICE : frame === ROCK_FRAME ? ROCK : LAND;
@@ -147,6 +156,7 @@ export class Place {
   /** Makes the place what the game's state says it is: things moved, mended or come with a quest's ending, and the ice. */
   sync(world: WorldModel, knowsRoute: boolean): void {
     this.put(this.map.objects.filter((o) => world.isShown(o)).map((o) => ({ ...o, footprint: world.footprintOf(o), broken: world.isBroken(o) })));
+    const marks: { x: number; y: number; kind: 'armed' | 'held' }[] = [];
     this.map.ground.forEach((frame, i) => {
       if (this.ground[i] !== ICE) return;
       const x = i % this.w;
@@ -155,8 +165,57 @@ export class Place {
       this.ice[i] = frame === WATER || world.isBrokenIce(x, y) ? OPEN : thin && world.isDangerousIce(x, y, false) ? THIN : SOLID;
       this.stress[i] = this.ice[i] === THIN ? THIN_STRESS : 0;
       // The way the hermit remembered: she can see it.
-      this.glow[i] = thin && knowsRoute && onRoute(this.map, x + 0.5) ? 0.3 : 0;
+      const effect = world.tileEffect(x, y);
+      this.lit[i] = thin && knowsRoute && onRoute(this.map, x + 0.5) ? 0.3 : effect?.kind === 'strengthened' ? 0.22 : 0;
+      this.glow[i] = Math.max(this.lit[i]!, this.flash[i]!);
+      if (effect) marks.push({ x, y, kind: effect.kind === 'strengthened' ? 'held' : 'armed' });
     });
+    this.marks = marks;
+  }
+
+  /** The ground lights up where magic touches it. */
+  flare(squares: readonly Point[]): void {
+    for (const { x, y } of squares) this.flash[this.at(x, y)] = 1;
+  }
+
+  /** That light dies down again. */
+  settle(dt: number): void {
+    for (let i = 0; i < this.flash.length; i++) {
+      if (this.flash[i] === 0) continue;
+      this.flash[i] = Math.max(0, this.flash[i]! - dt * 0.8);
+      this.glow[i] = Math.max(this.lit[i]!, this.flash[i]!);
+    }
+  }
+
+  /** The squares of a kind of ground whose middles are within r of a point. */
+  squares(x: number, y: number, r: number): Point[] {
+    const out: Point[] = [];
+    for (let cy = Math.max(0, Math.floor(y - r)); cy <= Math.min(this.h - 1, Math.floor(y + r)); cy++) {
+      for (let cx = Math.max(0, Math.floor(x - r)); cx <= Math.min(this.w - 1, Math.floor(x + r)); cx++) {
+        if (Math.hypot(cx + 0.5 - x, cy + 0.5 - y) <= r) out.push({ x: cx, y: cy });
+      }
+    }
+    // However small the patch, the square aimed at is in it.
+    const at = { x: Math.floor(x), y: Math.floor(y) };
+    return out.some((s) => s.x === at.x && s.y === at.y) || at.x < 0 || at.y < 0 || at.x >= this.w || at.y >= this.h ? out : [...out, at];
+  }
+
+  /** Something nobody gets through: rock, a wall, the edge of the map. */
+  solid(x: number, y: number, r: number): boolean {
+    if (x < r || y < r || x > this.w - r || y > this.h - r) return true;
+    for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]] as const) if (this.ground[this.at(x + dx, y + dy)] === ROCK) return true;
+    return this.blocks.some((b) => Math.hypot(x - Math.max(b.x, Math.min(b.x + b.w, x)), y - Math.max(b.y, Math.min(b.y + b.h, y))) < r);
+  }
+
+  /** A tree, stone or crate within r of a point. */
+  bump(x: number, y: number, r: number): boolean {
+    return this.round.some((c) => Math.hypot(x - c.x, y - c.y) < r + c.r);
+  }
+
+  /** Ice that cracks under weight. */
+  isThin(x: number, y: number): boolean {
+    const i = this.at(x, y);
+    return this.ground[i] === ICE && this.ice[i] === THIN;
   }
 
   /** Whether a thing would have room at a spot: on the ground, off the water, and clear of everything else. */

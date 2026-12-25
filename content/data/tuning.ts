@@ -97,6 +97,26 @@ export const DEFAULT_TUNING = {
   wolfBiteWounds: 1,
   /** One-time reserve from hollowing a wolf: a smaller life than a person's (decided by Daniel). */
   wolfHollowingReserve: 2,
+
+  // --- The new look: magic aimed by hand, and fights as they happen (docs/new-look.md, step 4) ---
+  /** How far she reaches with Craft, in squares, and with the Range modifier. */
+  reach: 5.5,
+  reachExtended: 9,
+  /** Half the width of the ice a surface takes, and an area; the Size modifier adds to it. */
+  patch: 1.15,
+  patchArea: 2,
+  patchSize: 0.85,
+  /** How far one Push sends a thing, in squares: it slides on the ice. */
+  slideOnIce: 5,
+  slideOnLand: 2,
+  /** Seconds a wolf crouches before it leaps, and how fast it leaps (squares a second). */
+  foeTell: 0.8,
+  foeLeap: 10.5,
+  /** Seconds a struck wolf lies stunned, and one that missed gets its breath back. */
+  foeStun: 3.4,
+  foeRest: 1.4,
+  /** Seconds after a bite before anything can bite her again. */
+  biteGrace: 2.2,
 };
 
 export type Tuning = typeof DEFAULT_TUNING;
@@ -151,4 +171,16 @@ export const TUNING_LABELS: Record<TuningKey, string> = {
   wolfHitsToFlee: 'Fight: hits before a wolf flees',
   wolfBiteWounds: 'Fight: wounds per bite',
   wolfHollowingReserve: 'Reserve from hollowing a wolf',
+  reach: 'New look: Craft reach (squares)',
+  reachExtended: 'New look: reach with Range',
+  patch: 'New look: surface, half width',
+  patchArea: 'New look: area, half width',
+  patchSize: 'New look: Size adds',
+  slideOnIce: 'New look: a Push slides on ice',
+  slideOnLand: 'New look: a Push slides on land',
+  foeTell: 'New look: seconds before a leap',
+  foeLeap: 'New look: speed of a leap',
+  foeStun: 'New look: seconds stunned',
+  foeRest: 'New look: seconds to recover',
+  biteGrace: 'New look: seconds between bites',
 };

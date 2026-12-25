@@ -1,3 +1,4 @@
+import { KEEPSAKES } from '../../content/data/keepsakes';
 import storyJson from '../../content/ink/main.ink';
 import { BUBBLE_MS_PER_LINE } from '../config';
 import { sound } from '../audio/sound';
@@ -11,15 +12,20 @@ import { DeathScreen, SpeechBubbles } from '../scenes/Overlays';
 import * as A from '../state/actions';
 import { browserStorage } from '../state/save';
 import { DialogueRunner } from '../systems/dialogue';
+import type { Spell } from '../systems/craft';
+import { trackTiles } from '../systems/combat';
 import { LiveTuning } from '../systems/tuning';
-import { KallsjoFigures } from './figures';
+import { WeaveScreen } from '../scenes/WeaveScreen';
+import { KallsjoFigures, type Stir } from './figures';
 import { Hud } from './hud';
-import { Life } from './life';
+import { FLAG_WOLF_TRACKS, Life } from './life';
+import { reachOf } from './magic';
+import { SpellBar } from './spellbar';
 import { footOf, Place, PLANKS } from './place';
 import { continueOldSave, hasOldSave, nearStore, oldSaveIsPastKallsjo, pastKallsjo } from './saves';
 
 // Kallsjö in the new look: walk in it, talk to those who live there, and
-// remember it (docs/new-look.md, steps 2 and 3). No magic yet: that is step 4.
+// remember it, with her magic at her fingertips (docs/new-look.md).
 
 const place = new Place();
 const storage = browserStorage();
@@ -56,7 +62,50 @@ const bubbles = new SpeechBubbles(BUBBLE_MS_PER_LINE);
 const death = new DeathScreen();
 const hud = new Hud({ act, journal: () => openJournal(), menu });
 /** Something has the screen, and the walking waits. */
-const busy = () => dialogue.isOpen || journal.isOpen || death.isOpen || hud.asking;
+const busy = () => dialogue.isOpen || journal.isOpen || death.isOpen || weaves.isOpen || hud.asking;
+const weaves = new WeaveScreen(store, () => life.subject()?.kind === 'rest');
+
+/** Where the spell she is about to cast is pointed, on the screen. */
+let pointer = { x: 0, y: 0 };
+let mouse: { x: number; y: number } | null = null;
+const bar = new SpellBar({
+  aiming: (spell) => {
+    if (!spell) return;
+    letGo();
+    pointer = mouse ? { ...mouse } : onScreen(life.signe.x + Math.cos(life.signe.face) * 2, life.signe.y + Math.sin(life.signe.face) * 2);
+  },
+  point: (x, y) => (pointer = { x, y }),
+  cast: (x, y) => castAt(x, y),
+});
+
+function castAt(x: number, y: number): void {
+  const { spell } = bar;
+  if (!spell || busy()) return;
+  pointer = { x, y };
+  const at = cam.toGround(x, y, innerWidth, innerHeight);
+  const result = life.cast(spell, at.x, at.y);
+  if (result === 'done') bar.clear();
+  else if (result === 'short') outOfPower();
+}
+
+/** Not enough Power: her own memories are what she can always spend. */
+function outOfPower(): void {
+  bar.clear();
+  const foe = life.foes?.helpless(life.signe);
+  const kept = KEEPSAKES.some((k) => !k.hiddenUntilLate && A.hasKeepsake(store.state, k.id));
+  if (!foe && !kept) return;
+  hud.ask('', `You have ${A.availablePower(store.state)} Power, and that takes more.`, [
+    ...(foe ? [{ label: 'Take everything from the wolf', run: () => life.takeFrom(foe) }] : []),
+    ...(kept ? [{ label: 'Burn a Keepsake…', run: () => journal.open('keepsakes') }] : []),
+    { label: 'Not now', main: true, run: () => undefined },
+  ]);
+}
+
+/** Ground to screen, in CSS pixels. */
+function onScreen(x: number, y: number): { x: number; y: number } {
+  const v = cam.view(innerWidth, innerHeight);
+  return { x: innerWidth / 2 + (x - v.camX) * v.s, y: innerHeight / 2 + (y - v.camY) * v.s * v.ys };
+}
 
 let life!: Life;
 let scene!: Scene;
@@ -64,6 +113,7 @@ function live(): void {
   life?.end();
   bubbles.clear();
   hud.clear();
+  bar.clear();
   life = new Life(place, store, ambient, {
     say: (text, ms) => hud.say(text, ms),
     announce: (title, text) => hud.announce(title, text),
@@ -73,8 +123,15 @@ function live(): void {
       figures.splash(x, y);
       cam.shake = 0.7;
     },
+    spell: (action, at) => figures.cast(action, at),
+    blow: (x, y, hers) => {
+      figures.blow(x, y, hers);
+      cam.shake = Math.max(cam.shake, hers ? 0.8 : 0.4);
+      if (hers) red = 1;
+    },
     died: (lines) => {
       letGo();
+      bar.clear();
       death.show(lines, () => store.returnToLastRest());
     },
   });
@@ -91,15 +148,22 @@ function live(): void {
   });
   cam.jump(life.signe.x, life.signe.y - 3);
   here = '';
-  hud.render(store.state, tuning.values);
+  show();
 }
+function show(): void {
+  hud.render(store.state, tuning.values);
+  bar.render(store.state, tuning.values);
+  const from = String(store.state.flags[FLAG_WOLF_TRACKS] ?? '');
+  if (from !== tracks.from) tracks = { from, squares: from ? trackTiles(from) : new Set() };
+}
+let tracks: { from: string; squares: Set<string> } = { from: '', squares: new Set() };
 let generation = store.generation;
 store.subscribe(() => {
   if (store.generation !== generation) {
     generation = store.generation;
     live();
   }
-  hud.render(store.state, tuning.values);
+  show();
 });
 
 /** Does what the button offers: talk, look or rest. */
@@ -107,15 +171,23 @@ function act(): void {
   const it = busy() ? null : life.subject();
   if (!it) return;
   letGo();
+  bar.clear();
   life.stop();
-  if (it.kind === 'talk') dialogue.open(it.who, life.talkTo(it.who));
+  if (it.kind === 'take') {
+    hud.ask('', "The wolf can't get away from you, all ribs and teeth. You could take everything it is.", [
+      { label: 'Take everything', run: () => life.takeFrom(it.foe) },
+      { label: 'Let it be', run: () => undefined },
+    ]);
+  } else if (it.kind === 'talk') dialogue.open(it.who, life.talkTo(it.who));
   else if (it.kind === 'look') dialogue.open(it.thing.inspect!, () => life.save());
+  else if (life.hunted) hud.say('Not with the wolves so close.');
   else {
     hud.ask('', 'Rest by the fire? Power refills, a wound heals, and what Craft has done fades.', [
       { label: 'Rest', main: true, run: () => {
         life.rest();
         if (life.atTheEnd) theEnd();
       } },
+      ...(store.state.flags.weaves_taught ? [{ label: 'Shape and choose Weaves', run: () => weaves.open() }] : []),
       { label: 'Not now', run: () => undefined },
     ]);
   }
@@ -124,6 +196,7 @@ function act(): void {
 function openJournal(): void {
   if (busy()) return;
   letGo();
+  bar.clear();
   journal.open();
 }
 
@@ -140,7 +213,7 @@ function carryOn(): void {
   if (error) hud.ask('', `The save from the first version could not be read. ${error}`, [{ label: 'Begin from the start', main: true, run: begin }]);
 }
 
-/** The first version has what is not here yet: magic, the wolves and chapter 2. */
+/** The first version has what is not here yet: chapter 2. */
 const firstVersion = { label: 'Play the first version', run: () => location.assign('classic.html') };
 
 /** The story goes on from here, but not in the new look yet: never leave anyone looking for the way. */
@@ -161,6 +234,7 @@ function theEnd(): void {
 function menu(): void {
   if (busy()) return;
   letGo();
+  bar.clear();
   const sure = (text: string, label: string, run: () => void) => () =>
     hud.ask('', text, [{ label, main: true, run }, { label: 'Keep playing', run: () => undefined }]);
   hud.ask('', 'Your game here is saved whenever you stop.', [
@@ -195,12 +269,28 @@ addEventListener('keydown', (e) => {
   const button = e.target instanceof HTMLButtonElement;
   if (e.code === 'KeyE' || (!button && (e.code === 'Space' || e.code === 'Enter'))) act();
   if (e.code === 'KeyJ') openJournal();
+  if (e.code === 'Escape') bar.clear();
+  const n = /^Digit([1-9])$/.exec(e.code)?.[1];
+  if (n && bar.key(n)) keyDownAt = performance.now();
 });
-addEventListener('keyup', (e) => held.delete(e.code));
+let keyDownAt = 0;
+addEventListener('keyup', (e) => {
+  held.delete(e.code);
+  // Hold the key, aim, let go; or tap it and click.
+  if (e.code.startsWith('Digit') && bar.spell && mouse && performance.now() - keyDownAt > 260) castAt(mouse.x, mouse.y);
+});
 addEventListener('blur', () => held.clear());
-canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  bar.clear();
+});
 canvas.addEventListener('pointerdown', (e) => {
-  if (joy || e.button === 2 || busy()) return;
+  if (e.button === 2 || busy()) return;
+  if (bar.spell) {
+    castAt(e.clientX, e.clientY);
+    return;
+  }
+  if (joy) return;
   joy = { id: e.pointerId, mouse: e.pointerType === 'mouse', x: e.clientX, y: e.clientY, dx: 0, dy: 0, at: performance.now(), far: 0 };
   canvas.setPointerCapture(e.pointerId);
   if (joy.mouse) return;
@@ -210,6 +300,8 @@ canvas.addEventListener('pointerdown', (e) => {
   knob.style.transform = '';
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY };
+  if (bar.spell && !bar.dragging) pointer = { x: e.clientX, y: e.clientY };
   if (joy?.id !== e.pointerId) return;
   joy.far += Math.hypot(e.movementX, e.movementY);
   if (joy.mouse) {
@@ -239,10 +331,9 @@ for (const type of ['pointerup', 'pointercancel'] as const) {
 function onSubject(px: number, py: number): boolean {
   const it = life.subject();
   if (!it) return false;
-  const p = it.kind === 'talk' ? life.people.find((q) => q.id === it.who)! : footOf(it.thing);
+  const p = it.kind === 'take' ? it.foe : it.kind === 'talk' ? life.people.find((q) => q.id === it.who)! : footOf(it.thing);
   const v = cam.view(innerWidth, innerHeight);
-  const x = innerWidth / 2 + (p.x - v.camX) * v.s;
-  const y = innerHeight / 2 + (p.y - v.camY) * v.s * v.ys;
+  const { x, y } = onScreen(p.x, p.y);
   return Math.abs(px - x) < v.s * (it.kind === 'talk' ? 0.8 : 1.5) && py < y + v.s * 0.6 && py > y - v.s * 2.2;
 }
 
@@ -296,11 +387,17 @@ function above(who: string): { x: number; y: number } | null {
 
 let clock = 0;
 let walked = 0;
+/** How red the edges are: she was just hurt. */
+let red = 0;
+const hurt = document.getElementById('hurt')!;
 function frame(dt: number, whole = 0): void {
   clock += dt;
   const [mx, my] = busy() ? [0, 0] : wish();
   const { signe } = life;
-  life.update(dt, mx, my, busy());
+  // With something after her, taking aim slows the world down.
+  if (!busy() || !life.foes) life.update(bar.spell && life.foes?.hunting ? dt * 0.13 : dt, mx, my, busy());
+  red = Math.max(0, red - dt * 1.4);
+  hurt.style.opacity = String(red);
   walked += Math.hypot(signe.vx, signe.vy) * dt;
   if (walked > 3) hint.classList.remove('on');
   whereabouts();
@@ -315,7 +412,20 @@ function frame(dt: number, whole = 0): void {
   const dpr = canvas.width / innerWidth;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const kept = { coat: A.hasKeepsake(store.state, 'coat'), swim: A.hasKeepsake(store.state, 'swim') };
-  figures.draw(g, scene, signe, place.people as Life['people'], kept, v, innerWidth, innerHeight, dt, clock, WIND);
+  figures.draw(g, scene, signe, place.people as Life['people'], kept, v, innerWidth, innerHeight, dt, clock, WIND, {
+    foes: life.foes?.all ?? [],
+    tell: tuning.values.foeTell,
+    aim: aiming(),
+    tracks: tracks.squares,
+    effect: (id) => store.state.world.objects[id]?.effect?.kind ?? null,
+  });
+}
+
+function aiming(): Stir['aim'] {
+  const spell: Spell | null = busy() ? null : bar.spell;
+  if (!spell) return null;
+  const at = cam.toGround(pointer.x, pointer.y, innerWidth, innerHeight);
+  return { spell, at: life.aim(spell, at.x, at.y), reach: reachOf(spell, tuning.values) };
 }
 
 live();
@@ -325,7 +435,7 @@ addEventListener('pagehide', () => {
   if (!busy() && store.hasSave()) life.save();
 });
 if (!store.hasSave() || loadError) {
-  const about = 'You can walk, talk, find things out and finish both quests. Magic, the wolves and chapter 2 are only in the first version so far.';
+  const about = 'Chapter 1 can be played here, up to its last night. Its ending and chapter 2 are only in the first version so far.';
   const past = oldSaveIsPastKallsjo(storage);
   const old = hasOldSave(storage) && !past;
   hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Kallsjö, in its new look.'}\n${past ? 'Your game has gone on to Järnfors, which is only in the first version so far. Carry on there, or begin again here: neither changes the other.' : about}`, [
@@ -352,4 +462,4 @@ function loop(now: number): void {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (import.meta.env.DEV) Object.assign(window, { proto: { place, store, cam, frame, held, hud, dialogue, journal, get life() { return life; }, get signe() { return life.signe; }, get quality() { return quality; } } });
+if (import.meta.env.DEV) Object.assign(window, { proto: { place, store, cam, frame, held, hud, bar, dialogue, journal, castAt, onScreen, get life() { return life; }, get signe() { return life.signe; }, get quality() { return quality; } } });

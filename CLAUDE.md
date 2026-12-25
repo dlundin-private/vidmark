@@ -54,7 +54,7 @@ Protagonist: **Signe**. Sister: **Lilja**. Father: **Torvald**. Slice NPCs: **Eb
 - **Ink reads state.** Ink variables and external functions are bound to `GameState` so dialogue can check Keepsakes, hollowed NPCs and promises. Dialogue never stores its own copy of state.
 - **World positions are map squares** (fractions allowed; people walk freely). Screen positions are derived, through `src/look/camera.ts`.
 - **`src/look/` knows no game.** It draws what it is given and never imports from a game; a test checks it.
-- **Rules without a screen.** What happens in the new game is in modules without DOM or canvas (`src/kallsjo/life.ts`), so tests can play it.
+- **Rules without a screen.** What happens in the new game is in modules without DOM or canvas (`src/kallsjo/life.ts`, `foes.ts`, `magic.ts`), so tests can play it.
 - **Saves are kept.** Map ids are never renamed, and an old save always loads. The first version's save is read, never written, by the new game.
 - **First version only:** one iso conversion module (`src/iso/`), pixel-perfect rendering at integer zoom, depth sorting by tile position.
 

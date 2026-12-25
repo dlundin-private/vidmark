@@ -9,16 +9,19 @@ import * as A from '../state/actions';
 import { SketchMemory } from '../state/explored';
 import type { GameStore } from '../state/store';
 import { chapterOneCanEnd } from '../systems/chapters';
-import { personStepsOnto, stepOnto, wouldBreakUnderPerson, wouldBreakUnderSigne } from '../systems/craft';
+import { cast, personStepsOnto, stepOnto, wouldBreakUnderPerson, wouldBreakUnderSigne, type Spell } from '../systems/craft';
 import type { DialogueRunner } from '../systems/dialogue';
 import { PeopleSim } from '../systems/people';
 import { questsWouldChange, updateQuests, view as questView } from '../systems/quests';
 import type { MapObject } from '../systems/tiledMap';
 import { FLAG_ICE_ROAD_OPEN, FLAG_KNOWS_SAFE_ROUTE, WorldModel } from '../systems/world';
+import { encodeTrackStarts } from '../systems/combat';
+import { Foes, type Foe } from './foes';
+import { aim, type Aimed, type Caster } from './magic';
 import { onRoute, type Place } from './place';
 
-// What goes on in Kallsjö: Signe walking, people about their day, the ice, the
-// quests, and what is remembered. No DOM and no pictures in here, so the whole
+// What goes on in Kallsjö: Signe walking, people about their day, the ice, her
+// magic, the wolves, the quests, and what is remembered. No DOM and no pictures in here, so the whole
 // story can be played in a test. The page says what it looks like (main.ts).
 
 /** What the page is told, to show or to sound. */
@@ -30,6 +33,10 @@ export interface Telling {
   speak(lines: { who: NpcId; text: string }[]): number;
   /** Someone went through the ice here. */
   splash(x: number, y: number): void;
+  /** A spell took hold here. */
+  spell(action: Spell['action'], at: Aimed): void;
+  /** She was bitten, or something was struck. */
+  blow(x: number, y: number, hers: boolean): void;
   died(lines: string[]): void;
 }
 
@@ -41,7 +48,7 @@ export interface Person extends Body {
 }
 
 /** What Signe could do where she stands. */
-export type Subject = { kind: 'talk'; who: NpcId; name: string } | { kind: 'look' | 'rest'; thing: MapObject; name: string };
+export type Subject = { kind: 'take'; foe: Foe; name: string } | { kind: 'talk'; who: NpcId; name: string } | { kind: 'look' | 'rest'; thing: MapObject; name: string };
 
 const TALK = 1.75;
 const TOUCH = 1.15;
@@ -54,6 +61,18 @@ const HUNGER_REACH = 8;
 /** She steps back this far from ice that gave way, in squares. */
 const CLEAR = 0.75;
 const FLAG_WOLVES_GONE = 'wolves_gone';
+/** The pack is out on the road (saved, so a reload brings it back), and how many of it are out of the fight. */
+const FLAG_WOLVES_HUNTING = 'wolves_hunting';
+const FLAG_WOLVES_DOWN = 'wolves_down';
+/** Where the fled wolves turned; their tracks run north from there. */
+export const FLAG_WOLF_TRACKS = 'wolf_tracks';
+/** How fast a pushed thing sets off, in squares a second. */
+const PUSH_SPEED = 13;
+/** Nobody sleeps with them this close. */
+const TOO_CLOSE = 14;
+
+/** What became of a spell. `short`: not enough Power; nothing was spent, and nothing happened. */
+export type CastResult = 'done' | 'nothing' | 'short';
 
 const LOOKS: Record<string, string> = {
   place_statue: 'Look at the statue', place_maren_home: 'Look at the doorpost', place_tithe_sled: 'Look at the sled',
@@ -83,6 +102,11 @@ export class Life {
   private saved = true;
   private echoIn: number;
   private warned = 0;
+  /** Who is after her, while they are. */
+  foes: Foes | null = null;
+  /** Seconds before anything can bite her again. */
+  private grace = 0;
+  private readonly sliding: { id: number; dx: number; dy: number; left: number; whole: number; hit: boolean }[] = [];
 
   constructor(
     readonly place: Place,
@@ -144,6 +168,8 @@ export class Life {
     this.applyMoves();
     this.followPeople(0);
     if (A.hasFallen(store.state, store.tuningValues)) this.die();
+    // Kept in the middle of it: those that were left are still out there.
+    this.wolvesWait();
   }
 
   /** Stops listening: another Life takes over. */
@@ -158,7 +184,7 @@ export class Life {
   /** One moment. `mx`, `my`: where she wants to go. `busy`: a conversation, the journal or a question is up. */
   update(dt: number, mx: number, my: number, busy = false): void {
     if (this.fallen) return;
-    const s = this.signe;
+    const { store, signe: s } = this;
     if (busy) mx = my = 0;
     if (Math.hypot(mx, my) > 0.1) s.face = Math.atan2(my, mx);
     this.place.move(s, mx, my, dt);
@@ -176,6 +202,14 @@ export class Life {
       if (!this.saved) this.save();
     }
     this.warned -= dt;
+    this.grace -= dt;
+    this.place.settle(dt);
+    this.slideThings(dt);
+    this.foes?.update(dt, s, this.byFire());
+    if (this.foes && this.foes.all.length === 0) this.foes = null;
+    if (this.fallen) return;
+    if (this.foes?.hunting && this.foes.kind === 'wolf' && store.state.flags[FLAG_ICE_ROAD_OPEN]) this.roadWithoutThem();
+    this.wolvesWait();
     this.edge(my);
     this.updatePeople(dt, busy);
   }
@@ -183,6 +217,8 @@ export class Life {
   /** What she could do here: the nearest person, or a thing to look at or rest by. */
   subject(): Subject | null {
     const s = this.signe;
+    const foe = this.foes?.helpless(s);
+    if (foe) return { kind: 'take', foe, name: 'Take everything' };
     let who: Person | null = null;
     let near = TALK;
     for (const p of this.people) {
@@ -253,6 +289,12 @@ export class Life {
     return state.chapter > 1 || chapterOneCanEnd(state);
   }
 
+  /** Whether they are near enough to keep her awake. */
+  get hunted(): boolean {
+    const { foes, signe: s } = this;
+    return !!foes?.hunting && foes.all.some((f) => !f.down && Math.hypot(f.x - s.x, f.y - s.y) < TOO_CLOSE);
+  }
+
   /** A night by the fire. */
   rest(): void {
     const { store, tell } = this;
@@ -264,6 +306,227 @@ export class Life {
       ? `You rest by the fire, but other lives crowd in around it. Power refills to ${power}. You will remember this.`
       : 'You rest by the fire. Power restored. You will remember this.';
     tell.say(rested, 5000);
+  }
+
+  // --- Magic ------------------------------------------------------------------------------------------
+
+  private get caster(): Caster {
+    const { place, world, signe, store } = this;
+    return { place, world, signe, state: store.state, t: store.tuningValues, people: this.people.filter((p) => !store.state.npcs[p.id].gone) };
+  }
+
+  /** Where a spell would land if she aimed it there, and what it would do. */
+  aim(spell: Spell, x: number, y: number): Aimed {
+    const aimed = aim(this.caster, spell, x, y);
+    // Water with something struggling in it can be made to close.
+    if (!aimed.plan.ok && spell.action === 'strengthen' && this.drowning(aimed)) {
+      return { ...aimed, plan: { ok: true, plan: { ok: true, spell, cost: this.store.tuningValues.strengthenCost, tiles: [] } } };
+    }
+    return aimed;
+  }
+
+  private drowning(at: Aimed): Foe | undefined {
+    return this.foes?.kind === 'wolf' ? this.foes.all.find((f) => f.state === 'drown' && Math.hypot(f.x - at.x, f.y - at.y) < at.r + 0.5) : undefined;
+  }
+
+  /** Casts a spell at a place. If nothing would come of it, it costs nothing. */
+  cast(spell: Spell, x: number, y: number): CastResult {
+    const { store, tell, place } = this;
+    if (this.fallen) return 'nothing';
+    const at = this.aim(spell, x, y);
+    if (!at.plan.ok) {
+      tell.say(at.plan.reason, 3000);
+      return 'nothing';
+    }
+    const { plan, closes } = at.plan;
+    const have = A.availablePower(store.state);
+    if (have < plan.cost) {
+      tell.say(`That needs ${plan.cost} Power. You have ${have}.`, 4000);
+      return 'short';
+    }
+    this.signe.face = Math.atan2(at.y - this.signe.y, at.x - this.signe.x);
+    const was = plan.object ? { ...this.world.footprintOf(plan.object) } : null;
+    const freezes = spell.action === 'strengthen' ? this.drowning(at) : undefined;
+    let message: string;
+    if (closes) {
+      message = store.update((s) => {
+        A.spendPower(s, plan.cost);
+        for (const c of closes) A.closeIce(s, c.x, c.y);
+        return 'The water closes over, and it is ice again.';
+      });
+    } else if (plan.tiles?.length === 0) message = store.update((s) => (A.spendPower(s, plan.cost), ''));
+    else message = store.update((s, t) => cast(this.world, s, t, plan));
+    place.flare(closes ?? plan.tiles ?? place.squares(at.x, at.y, at.r));
+    if (freezes) {
+      this.foes!.freeze(freezes);
+      store.update((s) => A.closeIce(s, Math.floor(freezes.x), Math.floor(freezes.y)));
+      message = 'The water closes round the wolf. It is held there, alive, looking at you.';
+    }
+    tell.spell(spell.action, at);
+    tell.sound(spell.action);
+    if (spell.action === 'weaken' && plan.tiles && spell.modifier !== 'trigger') tell.sound('crack');
+    if (plan.pushTo && was) {
+      const dx = plan.pushTo.x - was.x;
+      const dy = plan.pushTo.y - was.y;
+      const whole = Math.hypot(dx, dy);
+      this.sliding.push({ id: plan.object!.id, dx: dx / whole, dy: dy / whole, left: whole, whole, hit: false });
+      place.drift.set(plan.object!.id, { x: -dx, y: -dy });
+    }
+    tell.say(message, 3500);
+    store.save();
+    return 'done';
+  }
+
+  /** What she pushed is on its way, and may hit someone. The game already knows where it will stop. */
+  private slideThings(dt: number): void {
+    for (let i = this.sliding.length - 1; i >= 0; i--) {
+      const m = this.sliding[i]!;
+      const o = this.place.things.find((q) => q.id === m.id);
+      m.left -= Math.max(1.2, PUSH_SPEED * Math.sqrt(m.left / Math.max(m.whole, 2.5))) * dt;
+      if (!o || m.left <= 0.02) {
+        this.place.drift.delete(m.id);
+        this.sliding.splice(i, 1);
+        continue;
+      }
+      this.place.drift.set(m.id, { x: -m.dx * m.left, y: -m.dy * m.left });
+      if (m.hit || !this.foes) continue;
+      const x = o.footprint.x + o.footprint.w / 2 - m.dx * m.left;
+      const y = o.footprint.y + o.footprint.h / 2 - m.dy * m.left;
+      const struck = this.foes.all.find((f) => !f.down && f.state !== 'drown' && Math.hypot(f.x - x, f.y - y) < 0.6 + o.footprint.w / 2);
+      if (!struck) continue;
+      m.hit = true;
+      this.foes.strike(struck, m.dx * 9, m.dy * 9);
+      this.tell.say(this.foes?.kind === 'thief' ? 'It takes the legs from under him.' : 'It slams into the wolf.', 2200);
+      // It stops there: on the last square it has room on.
+      const to = { x: Math.round(o.footprint.x - m.dx * m.left), y: Math.round(o.footprint.y - m.dy * m.left) };
+      const free = !this.world.isBlocked(to.x, to.y) || this.world.objectAt(to.x, to.y)?.id === o.id;
+      if (free && m.left > 0.6) {
+        this.place.drift.delete(m.id);
+        this.sliding.splice(i, 1);
+        this.store.update((s) => A.moveObject(s, o.id, to));
+      }
+    }
+  }
+
+  // --- The wolves ----------------------------------------------------------------------------------------
+
+  /** They come out of the snow, north along the road. `again`: she has met them before. */
+  private wolvesCome(again = false): void {
+    const { store, tell, place, random, signe: s } = this;
+    const t = store.tuningValues;
+    const flags = store.state.flags;
+    const left = Math.max(1, t.wolfCount - Number(flags[FLAG_WOLVES_DOWN] ?? 0));
+    const y = Math.max(8, Math.min(s.y, place.map.numbers.bandY0!) - 10);
+    const starts = Array.from({ length: left }, (_, i) => this.iceNear(s.x + (i - (left - 1) / 2) * 6, y - (i % 2) * 2));
+    this.foes = new Foes('wolf', starts, place, {
+      bite: (f) => this.bitten(f),
+      thud: (f) => {
+        tell.sound('hit');
+        tell.blow(f.x, f.y, false);
+      },
+      through: (f) => {
+        tell.splash(f.x, f.y);
+        tell.sound('crack');
+        tell.sound('splash');
+        this.fallenFoe();
+        if (!this.foes || this.foes.hunting) tell.say('The ice opens under the wolf.', 2500);
+      },
+      fled: () => this.fallenFoe(),
+      breaks: (f) => this.breaksUnder(f),
+      over: (from) => this.wolvesGone(from),
+    }, () => store.tuningValues, random, t.wolfCount, null, (x, py) => place.onLand(x, py));
+    store.update((st) => A.setFlag(st, FLAG_WOLVES_HUNTING, true));
+    this.save();
+    tell.sound('howl');
+    tell.announce(again ? 'The wolves are still out there' : 'Starving wolves', again
+      ? 'They have not gone far from the road.'
+      : 'They come out of the snow along the road, ribs like fence rails. They crouch before they leap: be somewhere else, or have something there instead of you.');
+  }
+
+  /** Those she once met keep to the road north of the cracks, and come when she does. */
+  private wolvesWait(): void {
+    const { flags } = this.store.state;
+    if (this.foes || !flags[FLAG_WOLVES_HUNTING] || flags[FLAG_WOLVES_GONE]) return;
+    if (this.signe.y < this.place.map.numbers.bandY0! && !this.place.onLand(this.signe.x, this.signe.y)) this.wolvesCome(true);
+  }
+
+  /** Solid ice near a spot. */
+  private iceNear(x: number, y: number): { x: number; y: number } {
+    const { place } = this;
+    for (let r = 0; r < 14; r++) {
+      for (let a = 0; a < 8; a++) {
+        const px = x + Math.cos(a * 0.785) * r;
+        const py = y + Math.sin(a * 0.785) * r;
+        if (!place.solid(px, py, 0.4) && !place.onLand(px, py) && !place.isWater(px, py) && !place.isThin(px, py) && !place.bump(px, py, 0.5)) return { x: px, y: py };
+      }
+    }
+    return { x, y };
+  }
+
+  /** Thin ice, or ice she laid to break, under something heavier than it looks. */
+  private breaksUnder(f: Foe): boolean {
+    const tile = { x: Math.floor(f.x), y: Math.floor(f.y) };
+    if (!wouldBreakUnderPerson(this.world, tile) && !this.world.isDangerousIce(tile.x, tile.y, false)) return false;
+    // It stays open: a dark patch on the road where a wolf went through.
+    this.store.update((s) => A.breakIce(s, tile.x, tile.y, Number.MAX_SAFE_INTEGER));
+    return true;
+  }
+
+  private bitten(f: Foe): void {
+    const { signe: s, store, tell } = this;
+    if (this.grace > 0) return;
+    this.grace = store.tuningValues.biteGrace;
+    s.vx += f.vx * 0.7;
+    s.vy += f.vy * 0.7;
+    tell.sound('bite');
+    tell.blow(s.x, s.y, true);
+    store.update((st, t) => {
+      for (let i = 0; i < t.wolfBiteWounds; i++) A.addWound(st, t);
+    });
+    if (!this.fallen) tell.say('Teeth in your arm. You tear free.', 2500);
+  }
+
+  /** One of them is out of it: a reload brings back only the others. */
+  private fallenFoe(): void {
+    const down = this.foes?.downCount ?? 0;
+    if (this.foes?.kind === 'wolf') this.store.update((s) => A.setFlag(s, FLAG_WOLVES_DOWN, down));
+  }
+
+  private wolvesGone(from: Tile[]): void {
+    this.store.update((s) => {
+      A.setFlag(s, FLAG_WOLVES_HUNTING, false);
+      A.setFlag(s, FLAG_WOLVES_GONE, true);
+      A.setFlag(s, FLAG_WOLF_TRACKS, encodeTrackStarts(from.map((p) => ({ x: Math.floor(p.x), y: Math.floor(p.y) }))));
+    });
+    this.save();
+    this.tell.announce('The wolves are gone', 'The rest of the pack slinks off toward the far shore. The road is quiet.');
+  }
+
+  /** She found the hermit's way over after all, and the road is people's again: they go. */
+  private roadWithoutThem(): void {
+    this.foes!.scatter();
+    this.store.update((s) => A.setFlag(s, FLAG_WOLVES_HUNTING, false));
+    this.tell.say('Up on the far shore the wolves turn, and go.', 4000);
+  }
+
+  /** Signe takes everything from one that can't get away. */
+  takeFrom(f: Foe): void {
+    const { store, tell } = this;
+    if (this.foes?.helpless(this.signe, 2.2) !== f) {
+      tell.say('It is on its feet again.', 2500);
+      return;
+    }
+    store.update((s, t) => A.hollowWolf(s, t));
+    tell.sound('hollow');
+    tell.say(`Hunger, cold, the pack: it pours into you. +${store.tuningValues.wolfHollowingReserve} Power, once.`, 5000);
+    this.foes.empty(f);
+    this.fallenFoe();
+    this.save();
+  }
+
+  /** Beside a fire nothing comes at her. */
+  private byFire(): boolean {
+    return this.place.things.some((o) => o.type === 'firepit' && Math.hypot(o.footprint.x + 0.5 - this.signe.x, o.footprint.y + 0.5 - this.signe.y) < 3.5);
   }
 
   // --- The ice ---------------------------------------------------------------------------------------
@@ -288,6 +551,7 @@ export class Life {
 
   private fall(tile: Tile): void {
     const { store, tell } = this;
+    this.grace = store.tuningValues.biteGrace;
     tell.splash(this.signe.x, this.signe.y);
     tell.sound('crack');
     tell.sound('splash');
@@ -301,23 +565,32 @@ export class Life {
     this.save();
   }
 
-  /** Stepping off the cracked ice on the other side means she crossed it (the ice road quest). */
+  /**
+   * Stepping off the cracked ice on the other side means she crossed it (the
+   * ice road quest). Northward, anywhere but by the hermit's way, she is on the
+   * wolves' road.
+   */
   private crossing(): void {
     const { bandY0, bandY1 } = this.place.map.numbers;
     const { x, y } = this.tile;
+    if (this.place.ground[y * this.place.w + x] !== ICE) {
+      this.side = null; // round by the shore is not across the ice
+      return;
+    }
     const side = y < bandY0! ? 'north' : y > bandY1! ? 'south' : null;
     if (!side) return;
     const from = this.side;
     this.side = side;
-    const flags = this.store.state.flags;
-    if (!from || from === side || flags.crossed_cracked_ice || this.place.ground[y * this.place.w + x] !== ICE) return;
+    if (!from || from === side) return;
+    const { flags } = this.store.state;
     const byRoute = onRoute(this.place.map, this.signe.x);
-    // Anywhere else is the wolves' road: until they are here (step 4), crossing there settles nothing.
-    if (!byRoute && !flags[FLAG_WOLVES_GONE]) return;
-    this.store.update((s) => {
-      A.setFlag(s, 'crossed_cracked_ice', true);
-      if (byRoute) A.setFlag(s, 'crossed_by_route', true);
-    });
+    if (!flags.crossed_cracked_ice || (byRoute && !flags.crossed_by_route && !flags[FLAG_ICE_ROAD_OPEN])) {
+      this.store.update((s) => {
+        A.setFlag(s, 'crossed_cracked_ice', true);
+        if (byRoute) A.setFlag(s, 'crossed_by_route', true);
+      });
+    }
+    if (side === 'north' && !byRoute && !this.foes && !flags[FLAG_WOLVES_GONE] && !flags[FLAG_ICE_ROAD_OPEN]) this.wolvesCome();
   }
 
   /** At the ends of the valley, why she goes no further. */

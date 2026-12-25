@@ -339,3 +339,5 @@ Daniel played it and wanted to go again. Next step, approved by him: an evening 
 **The new Kallsjö's saves (draft, 25 December 2026).** The new game has a save slot of its own. It can copy a save from the first version and never writes to it, so trying the new game costs nothing. The short texts about the ends of the valley, the ice giving way and what isn't built yet are Claude's drafts too.
 
 **The wolf fight is live in the new look (Daniel, 25 December 2026).** As in One Night, not turn-based. Built in step 4 of [new-look.md](new-look.md).
+
+**Magic and wolves in the new look (drafts, 25 December 2026).** Daniel decided that the fight is live and that everything can still be taken from a wolf. The rest is Claude's: reach and patch sizes, that a Push costs 1 Power and slides, that Mend closes broken ice, that one wolf leaps at a time, that a wolf which runs head first into something is hurt by it, and that nobody can rest with wolves close by. Craft still never touches the living: only the ice under them and the things pushed into them do.

@@ -323,6 +323,15 @@ export function breakIce(state: GameState, x: number, y: number, rests: number):
   tile.brokenRestsLeft = Math.max(1, rests);
 }
 
+/** Ice that was broken open closes over again. */
+export function closeIce(state: GameState, x: number, y: number): void {
+  const key = `${x},${y}`;
+  const tile = state.world.tiles[key];
+  if (!tile) return;
+  delete tile.brokenRestsLeft;
+  if (!tile.effect) delete state.world.tiles[key];
+}
+
 /**
  * Rest (at home): Power refills to the Hearth ceiling (the reserve does not),
  * one wound heals, temporary Craft effects fade and broken ice refreezes.

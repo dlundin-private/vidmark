@@ -1,0 +1,161 @@
+import { CRAFTABLES } from '../../content/data/craft';
+import type { NpcId } from '../../content/data/npcs';
+import type { Tuning } from '../../content/data/tuning';
+import { ICE, OPEN, type Point } from '../look/scene';
+import type { GameState } from '../state/GameState';
+import { planCast, spellCost, type CastPlan, type Spell } from '../systems/craft';
+import type { MapObject } from '../systems/tiledMap';
+import type { WorldModel } from '../systems/world';
+import type { Place } from './place';
+
+// Aiming Craft by hand, as in One Night: tap a spell, tap where. What a spell
+// is allowed to do, costs and changes is the same as ever (src/systems/craft.ts);
+// here a tap anywhere on the ground becomes a thing, or a round patch of ice,
+// within her reach. Changes nothing, so the page can show it before it is done.
+
+export interface Caster {
+  place: Place;
+  world: WorldModel;
+  state: Readonly<GameState>;
+  t: Tuning;
+  signe: Point;
+  people: readonly (Point & { id: NpcId })[];
+}
+
+type Done = Extract<CastPlan, { ok: true }>;
+
+/** Where a spell would land, and what it would do there. */
+export interface Aimed extends Point {
+  /** How wide it is there, in squares. */
+  r: number;
+  /** The way a Push goes, in radians. */
+  way?: number;
+  plan: { ok: true; plan: Done; closes?: Point[] } | { ok: false; reason: string };
+}
+
+export const reachOf = (spell: Spell, t: Tuning): number => (spell.modifier === 'range' ? t.reachExtended : t.reach);
+
+/** From a point to the nearest part of a thing. */
+export function toThing(o: MapObject, x: number, y: number): number {
+  const f = o.footprint;
+  return Math.hypot(x - Math.max(f.x, Math.min(f.x + f.w, x)), y - Math.max(f.y, Math.min(f.y + f.h, y)));
+}
+
+const middle = (o: MapObject): Point => ({ x: o.footprint.x + o.footprint.w / 2, y: o.footprint.y + o.footprint.h / 2 });
+
+/** The made thing nearest a point, of those that will do. */
+function thingAt(c: Caster, x: number, y: number, within: number, will: (o: MapObject) => boolean): MapObject | null {
+  let best: MapObject | null = null;
+  let near = within;
+  for (const o of c.place.things) {
+    if (!(o.type in CRAFTABLES) || !will(o)) continue;
+    const d = toThing(o, x, y);
+    if (d < near) [best, near] = [o, d];
+  }
+  return best;
+}
+
+export function aim(c: Caster, spell: Spell, tx: number, ty: number): Aimed {
+  const { signe, t } = c;
+  const reach = reachOf(spell, t);
+  const d = Math.hypot(tx - signe.x, ty - signe.y);
+  const k = d > reach ? reach / d : 1;
+  // As far that way as she reaches.
+  const at = { x: signe.x + (tx - signe.x) * k, y: signe.y + (ty - signe.y) * k };
+  if (spell.action === 'push') return aimPush(c, spell, tx, ty, at);
+  if (spell.action === 'mend') return aimMend(c, spell, at, reach);
+  // A plain Strengthen or Weaken goes into what was tapped: a thing, or else the ice.
+  const plain = spell.target === 'object' && spell.modifier === null;
+  const thing = spell.target === 'object' ? thingAt(c, at.x, at.y, plain ? 0.3 : 1.2, (o) => !o.broken) : null;
+  if (thing) return { ...middle(thing), r: thing.footprint.w / 2 + 0.25, plan: ruled(c, spell, thing) };
+  if (!plain && spell.target === 'object') return { ...at, r: 0.6, plan: no('There is nothing made there to work on.') };
+  return aimGround(c, plain ? { ...spell, target: 'surface' } : spell, at);
+}
+
+const no = (reason: string) => ({ ok: false, reason }) as const;
+
+/** What the rules say about working on a thing. How far away it is has been seen to already. */
+function ruled(c: Caster, spell: Spell, thing: MapObject): Aimed['plan'] {
+  const far = { ...c.t, craftRange: 999, craftRangeExtended: 999 };
+  const plan = planCast(c.world, c.state as GameState, far, spell, { kind: 'object', id: thing.id }, { x: Math.floor(c.signe.x), y: Math.floor(c.signe.y) });
+  return plan.ok ? { ok: true, plan } : no(plan.reason);
+}
+
+function aimMend(c: Caster, spell: Spell, at: Point, reach: number): Aimed {
+  const thing = thingAt(c, at.x, at.y, 1.2, (o) => o.broken) ?? thingAt(c, at.x, at.y, 0.3, () => true);
+  if (thing) return { ...middle(thing), r: thing.footprint.w / 2 + 0.25, plan: toThing(thing, c.signe.x, c.signe.y) > reach ? no('Too far away.') : ruled(c, spell, thing) };
+  // Ice that was broken is a broken thing too: it closes over (as in One Night).
+  const r = c.t.patch + (spell.modifier === 'size' ? c.t.patchSize : 0);
+  const closes = c.place.squares(at.x, at.y, r).filter((s) => c.world.isBrokenIce(s.x, s.y));
+  if (closes.length === 0) return { ...at, r, plan: no(c.place.isWater(at.x, at.y) ? 'This water was never ice you could mend.' : 'Nothing there is broken.') };
+  return { ...at, r, plan: { ok: true, closes, plan: { ok: true, spell, cost: spellCost(c.state as GameState, c.t, spell) } } };
+}
+
+function aimGround(c: Caster, spell: Spell, at: Point): Aimed {
+  const { t, world, place } = c;
+  const r = (spell.target === 'area' ? t.patchArea : t.patch) + (spell.modifier === 'size' ? t.patchSize : 0);
+  const fail = (reason: string): Aimed => ({ ...at, r, plan: no(reason) });
+  const all = place.squares(at.x, at.y, r).filter((s) => world.isWorkable(s.x, s.y));
+  if (all.length === 0) return fail(place.isWater(at.x, at.y) ? 'There is no ice there to work on. Broken ice can be mended.' : 'Only things, ice and planks can be worked on.');
+  let tiles = all;
+  if (spell.action === 'weaken') {
+    const under = spell.modifier === 'trigger' ? undefined : c.people.find((p) => Math.hypot(p.x - at.x, p.y - at.y) < r + 0.5);
+    if (under) return fail('Someone is standing on that ice.');
+    tiles = all.filter((s) => {
+      if (world.tileEffect(s.x, s.y)?.kind === 'strengthened') return false; // strengthened ice holds
+      if (world.objectAt(s.x, s.y)) return false; // and so does ice under markers and reeds
+      return Math.hypot(s.x + 0.5 - c.signe.x, s.y + 0.5 - c.signe.y) > 1.25; // never under her own feet
+    });
+    if (tiles.length === 0) return fail(all.length === 1 || Math.hypot(at.x - c.signe.x, at.y - c.signe.y) < 1.2 ? 'Not the ice under your own feet.' : 'That ice will not take it.');
+  } else if (all.every((s) => world.tileEffect(s.x, s.y)?.kind === 'strengthened')) return fail('That ice holds already.');
+  return { ...at, r, plan: { ok: true, plan: { ok: true, spell, cost: spellCost(c.state as GameState, t, spell), tiles } } };
+}
+
+/** Straight away from her: the thing tapped, or the first one that way. */
+function aimPush(c: Caster, spell: Spell, tx: number, ty: number, at: Point): Aimed {
+  const { signe, t, place } = c;
+  const reach = reachOf(spell, t);
+  const moves = (o: MapObject) => !!CRAFTABLES[o.type]?.pushable && !(o.broken && o.type === 'crate') && toThing(o, signe.x, signe.y) <= reach;
+  const way = Math.atan2(ty - signe.y, tx - signe.x);
+  let thing = thingAt(c, tx, ty, 0.9, moves);
+  if (!thing) {
+    let near = Infinity;
+    for (const o of place.things) {
+      if (!moves(o)) continue;
+      const m = middle(o);
+      const along = (m.x - signe.x) * Math.cos(way) + (m.y - signe.y) * Math.sin(way);
+      const off = Math.abs((m.x - signe.x) * Math.sin(way) - (m.y - signe.y) * Math.cos(way));
+      if (along > 0.2 && off < 0.7 + along * 0.1 && along < near) [thing, near] = [o, along];
+    }
+  }
+  if (!thing) {
+    const fixed = thingAt(c, tx, ty, 0.3, () => true);
+    return { ...at, r: 0.6, way, plan: no(fixed ? 'It will not move.' : 'Nothing that way can be pushed. Crates, sleds and markers can.') };
+  }
+  const m = middle(thing);
+  const aimed = { ...m, r: thing.footprint.w / 2 + 0.2, way: Math.atan2(m.y - signe.y, m.x - signe.x) };
+  const to = slide(c, thing, aimed.way);
+  if (!to) return { ...aimed, plan: no('Something is in the way.') };
+  return { ...aimed, plan: { ok: true, plan: { ok: true, spell, cost: spellCost(c.state as GameState, t, spell), object: c.world.object(thing.id)!, pushTo: to } } };
+}
+
+/** Where a thing comes to rest: it goes on until something stops it, further on ice than on land. */
+function slide(c: Caster, o: MapObject, way: number): Point | null {
+  const { place, world, t } = c;
+  const f = o.footprint;
+  let left = 1;
+  let last: Point | null = null;
+  for (let s = 0.25; left > 0 && s < 40; s += 0.25) {
+    const x = Math.round(f.x + Math.cos(way) * s);
+    const y = Math.round(f.y + Math.sin(way) * s);
+    for (let ty = y; ty < y + f.h; ty++) for (let tx = x; tx < x + f.w; tx++) {
+      const other = world.objectAt(tx, ty);
+      if (!world.inMap(tx, ty) || (world.isBlocked(tx, ty) && other?.id !== o.id)) return last;
+    }
+    if (x !== f.x || y !== f.y) last = { x, y };
+    const onIce = place.ground[y * place.w + x] === ICE && place.ice[y * place.w + x] !== OPEN;
+    left -= 0.25 / (onIce ? t.slideOnIce : t.slideOnLand);
+  }
+  return last;
+}
+

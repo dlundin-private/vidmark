@@ -37,6 +37,24 @@ body > canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: b
 @media (hover: hover) { #hint .keys { display: inline; } #hint .touch { display: none; } }
 #act { position: absolute; left: 50%; bottom: max(30px, calc(env(safe-area-inset-bottom) + 18px)); transform: translateX(-50%); min-height: 52px; padding: 13px 26px; border-radius: 28px; background: rgba(8, 14, 24, 0.88); border: 1.5px solid rgba(255, 214, 150, 0.65); white-space: nowrap; }
 
+#spells { position: absolute; bottom: max(18px, calc(env(safe-area-inset-bottom) + 8px)); right: max(14px, env(safe-area-inset-right)); display: grid; gap: 10px; justify-items: end; }
+#spells .plain { display: grid; grid-template-columns: repeat(2, 78px); gap: 8px; }
+#spells .weaves { display: grid; gap: 6px; justify-items: end; }
+#spells button { position: relative; background: rgba(6, 12, 20, 0.76); border: 1.5px solid rgba(190, 215, 240, 0.28); transition: transform 0.12s, opacity 0.2s; }
+#spells .plain button { height: 72px; padding: 6px 2px 5px; border-radius: 20px; display: grid; justify-items: center; align-content: center; gap: 1px; font: 500 12.5px system-ui, sans-serif; }
+#spells svg { width: 31px; height: 31px; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#spells .weaves button { min-height: 44px; max-width: 164px; padding: 6px 12px 6px 9px; border-radius: 22px; display: flex; align-items: center; gap: 7px; font: 500 13px/1.15 system-ui, sans-serif; text-align: left; border-color: rgba(255, 214, 150, 0.45); }
+#spells .weaves svg { width: 22px; height: 22px; flex: none; }
+#spells small { font: 600 12px system-ui, sans-serif; color: #8fe0ff; }
+#spells button.on { border-color: var(--c); box-shadow: 0 0 20px -4px var(--c); transform: scale(1.06); }
+#spells kbd { position: absolute; top: 5px; left: 9px; font: 600 11px system-ui, sans-serif; color: #9fb0c2; }
+#spells .weaves kbd { position: static; }
+#spells.spent button { opacity: 0.62; }
+@media (hover: none) { #spells kbd { display: none; } }
+@media (min-width: 900px) { #spells { right: 50%; transform: translateX(50%); justify-items: center; } #spells .plain { grid-template-columns: repeat(4, 84px); } #spells .weaves { grid-auto-flow: column; } #act { bottom: calc(max(18px, env(safe-area-inset-bottom) + 8px) + 92px + min(1, var(--weaves, 0)) * 54px) !important; } #line { bottom: calc(max(18px, env(safe-area-inset-bottom) + 8px) + 164px + min(1, var(--weaves, 0)) * 54px) !important; } }
+@media (max-width: 899px) { #act { left: max(14px, env(safe-area-inset-left)) !important; transform: none !important; max-width: calc(100vw - 206px); padding: 12px 18px !important; white-space: normal !important; } #line { bottom: calc(max(18px, env(safe-area-inset-bottom) + 8px) + 180px + var(--weaves, 0) * 50px) !important; } }
+#hurt { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(150, 12, 8, 0.75) 100%); }
+
 #stick { position: fixed; z-index: 4; width: 108px; height: 108px; margin: -54px 0 0 -54px; border-radius: 50%; border: 1.5px solid rgba(220, 235, 250, 0.45); background: rgba(200, 225, 245, 0.1); pointer-events: none; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(225, 238, 250, 0.5); }
 

@@ -2,7 +2,11 @@ import { TAU, type G, type RGB, type Standing } from '../look/brush';
 import { Cast, type Villager } from '../look/cast';
 import type { Body, Scene, View } from '../look/scene';
 import type { MapObject } from '../systems/tiledMap';
+import { CRAFT } from '../look/icons';
+import type { Spell } from '../systems/craft';
+import type { Foe } from './foes';
 import type { Person } from './life';
+import type { Aimed } from './magic';
 import { BEYOND, footOf, hides, type Place, PLANKS, wildHides } from './place';
 
 // Kallsjö's things, from the map, and Signe and the others walking among them.
@@ -13,6 +17,22 @@ export interface Kept {
   /** She knows her sister. */
   swim: boolean;
 }
+
+/** What magic and its troubles add to the picture. */
+export interface Stir {
+  foes: readonly Foe[];
+  /** Seconds a foe crouches before it leaps. */
+  tell: number;
+  /** Where she is aiming, with what, and how far she reaches. */
+  aim: { spell: Spell; at: Aimed; reach: number } | null;
+  /** Squares with the tracks of those that ran. */
+  tracks: ReadonlySet<string>;
+  /** Things with Craft in them, by id. */
+  effect(id: number): 'strengthened' | 'weakened' | null;
+}
+
+/** '#82e1ff' as '130,225,255'. */
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
 
 const HOUSES: Record<string, { lamp: boolean; hue: RGB }> = {
   house: { lamp: true, hue: [128, 50, 40] },
@@ -36,13 +56,16 @@ export class KallsjoFigures extends Cast {
     this.jetty = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs) + 1, y1: Math.max(...ys) + 1.4 };
   }
 
-  draw(g: G, scene: Scene, signe: Body & { face: number }, people: readonly Person[], kept: Kept, v: View, w: number, h: number, dt: number, t: number, wind: number): void {
+  draw(g: G, scene: Scene, signe: Body & { face: number }, people: readonly Person[], kept: Kept, v: View, w: number, h: number, dt: number, t: number, wind: number, stir: Stir): void {
     this.begin(g, scene, v, w, h, t);
     this.stride += Math.hypot(signe.vx, signe.vy) * dt * 2.7;
     this.drawPeaks();
     this.drawWays();
     const j = this.jetty;
     this.drawJetty(j.x0, j.y0, j.x1, j.y1);
+    this.drawMarks();
+    this.drawTracks(stir.tracks);
+    for (const f of stir.foes) if (f.state === 'tell') this.drawTell(f, stir.tell);
     const list: Standing[] = [{ y: signe.y, f: () => this.signe(signe, this.stride, { coat: kept.coat, water: false, cold: false }) }];
     const left = v.camX - w / 2 / v.s - 4;
     const right = v.camX + w / 2 / v.s + 4;
@@ -52,13 +75,18 @@ export class KallsjoFigures extends Cast {
       if (p.x < left || p.x > right || p.y < top || p.y > bottom) continue;
       list.push({ y: p.y, f: () => (p.id === 'lilja' ? this.lilja(p, p.stride, { known: kept.swim, hollow: p.hollow, water: false, cold: false }) : this.villager(p.id as Villager, p, p.stride, p.hollow)) });
     }
+    for (const f of stir.foes) list.push({ y: f.y, f: () => this.drawFoe(f) });
     for (const o of this.place.things) {
-      const foot = footOf(o);
+      const rest = footOf(o);
+      const drift = this.place.drift.get(o.id);
+      const foot = drift ? { x: rest.x + drift.x, y: rest.y + drift.y } : rest;
       if (foot.x < left || foot.x > right || foot.y < top || foot.y > bottom) continue;
       const a = this.glass(o.id, hides(o, signe.x, signe.y), dt);
       list.push({
         y: foot.y,
         f: () => {
+          const effect = stir.effect(o.id);
+          if (effect) this.drawWorked(o, foot.x, foot.y, effect);
           g.globalAlpha = a;
           this.drawThing(o, foot.x, foot.y);
           g.globalAlpha = 1;
@@ -78,8 +106,101 @@ export class KallsjoFigures extends Cast {
       });
     });
     this.stand(list);
+    this.drawRings(dt);
     this.drawBits(dt);
+    if (stir.aim) this.drawAim(signe, stir.aim.spell, stir.aim.at, stir.aim.reach);
     this.drawSnow(dt, wind);
+  }
+
+  /** A spell takes hold. */
+  cast(action: Spell['action'], at: Aimed): void {
+    const c = channels(CRAFT[action].colour).split(',').map(Number) as unknown as RGB;
+    this.rings.push({ x: at.x, y: at.y, t: 0, c, r: at.r + 0.5 });
+    this.spray(at.x, at.y, 18, c, { up: 2.4, out: 1.8, size: 0.05, glow: true, life: 0.9 });
+  }
+
+  /** Teeth, or something hard. */
+  blow(x: number, y: number, hers: boolean): void {
+    if (hers) this.spray(x, y, 12, [170, 26, 22], { up: 3, out: 2, size: 0.06 });
+    else this.spray(x, y, 14, [214, 226, 238], { up: 3.4, out: 2.6, size: 0.07 });
+  }
+
+  protected drawFoe(f: Foe): void {
+    this.drawWolf(f.state === 'yield' || f.state === 'calm' ? { ...f, state: 'rest' } : f);
+  }
+
+  /** Where one that crouches is about to go. */
+  private drawTell(f: Foe, tell: number): void {
+    const { g } = this;
+    const k = Math.max(0, Math.min(1, 1 - f.t / tell));
+    const x = this.sx(f.x);
+    const y = this.sy(f.y);
+    const reach = 5.4 * this.v.s * Math.min(1, 0.35 + k * 1.3);
+    const ex = x + Math.cos(f.face) * reach;
+    const ey = y + Math.sin(f.face) * reach * this.v.ys;
+    const grad = g.createLinearGradient(x, y, ex, ey);
+    grad.addColorStop(0, `rgba(225,45,30,${0.3 + k * 0.5})`);
+    grad.addColorStop(1, 'rgba(225,45,30,0)');
+    g.strokeStyle = grad;
+    g.lineWidth = this.v.s * (0.75 - k * 0.3);
+    g.lineCap = 'butt';
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(ex, ey);
+    g.stroke();
+  }
+
+  /** Ice she has laid to break looks whole to everyone but her. */
+  private drawMarks(): void {
+    const { g, v } = this;
+    g.setLineDash([v.s * 0.12, v.s * 0.12]);
+    for (const m of this.place.marks) if (m.kind === 'armed') this.ringAt(m.x + 0.5, m.y + 0.5, 0.32, 'rgba(255,120,95,0.75)');
+    g.setLineDash([]);
+  }
+
+  /** Paw prints north, from where they turned. */
+  private drawTracks(tracks: ReadonlySet<string>): void {
+    const u = this.v.s;
+    for (const key of tracks) {
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      if (Math.abs(x - this.v.camX) > 20 || Math.abs(y - this.v.camY) > 24) continue;
+      for (let i = 0; i < 4; i++) this.blob(this.sx(x + 0.36 + (i % 2) * 0.26), this.sy(y + 0.12 + i * 0.25), u * 0.055, u * 0.045, 'rgba(24,36,62,0.5)');
+    }
+  }
+
+  /** Something with Craft in it, before it wears off. */
+  private drawWorked(o: MapObject, x: number, y: number, effect: 'strengthened' | 'weakened'): void {
+    this.ringAt(x, y - (o.footprint.h > 1 ? o.footprint.h / 2 : 0), o.footprint.w / 2 + 0.2, effect === 'strengthened' ? 'rgba(130,225,255,0.55)' : 'rgba(255,120,95,0.55)');
+  }
+
+  private drawAim(from: { x: number; y: number }, spell: Spell, at: Aimed, reach: number): void {
+    const { g, v } = this;
+    const u = v.s;
+    const c = at.plan.ok ? channels(CRAFT[spell.action].colour) : '176,180,190';
+    g.lineWidth = 1.5;
+    g.strokeStyle = `rgba(${c},0.4)`;
+    g.setLineDash([5, 7]);
+    g.beginPath();
+    g.ellipse(this.sx(from.x), this.sy(from.y), reach * u, reach * u * v.ys, 0, 0, TAU);
+    g.stroke();
+    g.setLineDash([]);
+    if (at.way !== undefined) {
+      const way = at.way;
+      g.fillStyle = `rgba(${c},0.28)`;
+      g.beginPath();
+      for (const [f, o] of [[0.4, 0.4], [3.4, 0.5], [3.4, 0.95], [4.5, 0], [3.4, -0.95], [3.4, -0.5], [0.4, -0.4]] as const) {
+        g.lineTo(this.sx(from.x + Math.cos(way) * f - Math.sin(way) * o), this.sy(from.y + Math.sin(way) * f + Math.cos(way) * o));
+      }
+      g.closePath();
+      g.fill();
+      if (at.plan.ok) this.ringAt(at.x, at.y, at.r, `rgba(${c},0.95)`);
+      return;
+    }
+    g.fillStyle = `rgba(${c},0.2)`;
+    g.beginPath();
+    g.ellipse(this.sx(at.x), this.sy(at.y), at.r * u, at.r * u * v.ys, 0, 0, TAU);
+    g.fill();
+    this.ringAt(at.x, at.y, at.r, `rgba(${c},0.95)`);
   }
 
   /** Someone goes through the ice. */
@@ -123,7 +244,7 @@ export class KallsjoFigures extends Cast {
       case 'net-rack': return this.drawRack(x, y, !o.broken);
       case 'boat': return this.drawBoat(x, y, o.broken);
       case 'sled': case 'tithe-sled': return this.drawSled(x, y);
-      case 'crate': return this.drawCrate(x, y, false, 0);
+      case 'crate': return this.drawCrate(x, y, o.broken, 0);
       case 'reeds': return this.drawReeds(x, y, o.id);
       case 'ice-marker': return this.drawMarker(x, y);
       case 'firepit': return this.drawFire(x, y, 1.1);

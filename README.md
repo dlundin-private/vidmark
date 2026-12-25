@@ -16,15 +16,15 @@
 
 ## Status
 
-The new game has Kallsjö, everyone who lives there, their conversations, the journal and both quests of chapter 1. What is missing is still in the first version.
+The new game has all of chapter 1 but its ending: Kallsjö, everyone who lives there, magic, Weaves, the wolves on the ice road and the quests. What is missing is still in the first version.
 
 | Step | What | Status |
 | --- | --- | --- |
 | 1 | Share One Night's drawing code | Done |
 | 2 | Kallsjö to walk in, smaller than before | Done |
 | 3 | People, dialogue, quests, journal and old saves | Done |
-| 4 | Magic and the wolves | Next |
-| 5 | Films | |
+| 4 | Magic and the wolves | Done |
+| 5 | Films | Next |
 | 6 | Järnfors (chapter 2) | |
 | 7 | Journal, dialogue and Weave screens | |
 | 8 | Remove the old art and engine | |
@@ -37,6 +37,7 @@ The plan is in [docs/new-look.md](docs/new-look.md), with [one issue per step](h
 | --- | --- | --- |
 | Walk | Drag anywhere | Arrow keys or WASD, or hold the mouse where she should go |
 | Talk, look or rest | The button at the bottom, or tap who or what it is about | E, Space or Enter |
+| Use magic | Tap a spell, then tap where. Or drag from the spell to where | 1–4 (Weaves from 5), then click. Or hold the key, aim and let go |
 | Continue / choose | Tap the box / tap a choice | Space or Enter / number keys |
 | Journal | Journal, at the top | J |
 | Start over, carry on from the first version | ⋯, at the top | |
@@ -45,6 +46,8 @@ The plan is in [docs/new-look.md](docs/new-look.md), with [one issue per step](h
 - The game saves when Signe stops, and after every conversation.
 - Resting at home refills her Power and heals a wound.
 - The dark, cracked ice doesn't bear her everywhere. Falling through costs a wound; the third sends her back to her last rest.
+- A spell costs nothing if nothing would come of it: the mark on the ground turns grey. With something after her, taking aim slows time down.
+- The wolves crouch before they leap. Step aside, open the ice under them, or push something into them. When half the pack is out of it, the rest run.
 - A save from the first version can be carried on in the new game. The original is never changed.
 
 The quests:

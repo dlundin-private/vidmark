@@ -57,14 +57,14 @@ export const ACTIONS: readonly ActionDef[] = [
 
 export const TARGETS: readonly { id: WeaveTarget; name: string; description: string }[] = [
   { id: 'object', name: 'An object', description: 'One made thing: a crate, a net rack, a boat.' },
-  { id: 'surface', name: 'A surface', description: 'One tile of ice.' },
-  { id: 'area', name: 'An area', description: 'The ice in a 3 x 3 patch around a tile. Costs 1 more.' },
+  { id: 'surface', name: 'A surface', description: 'A patch of ice or planks, about a step across.' },
+  { id: 'area', name: 'An area', description: 'A wide patch of ice or planks. Costs 1 more.' },
 ];
 
 export const MODIFIERS: readonly { id: WeaveModifier; name: string; description: string }[] = [
   { id: 'duration', name: 'Duration', description: 'The effect lasts one rest longer.' },
-  { id: 'range', name: 'Range', description: 'Reach 8 tiles instead of 3.' },
-  { id: 'size', name: 'Size', description: 'A surface becomes 3 x 3, an area 5 x 5; Mend can repair one size bigger.' },
+  { id: 'range', name: 'Range', description: 'Reaches much further than her arm does.' },
+  { id: 'size', name: 'Size', description: 'Covers more ice; Mend can repair one size bigger.' },
   { id: 'trigger', name: 'Trigger', description: 'Lies in wait: takes effect when someone next steps on it.' },
 ];
 

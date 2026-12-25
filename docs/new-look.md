@@ -81,6 +81,22 @@ Craft and Weaves aimed the way One Night does it, and the wolves on the ice road
 **Decided by Daniel, 25 December 2026:** the wolf fight is live, as in One Night.
 **Done when** chapter 1 can be played from awakening to the ice road.
 
+**Done 25 December 2026.**
+
+- **Casting:** tap a spell, tap where; or drag from it; or hold its number and let go. What a spell may do, costs and changes is still `src/systems/craft.ts`. Out of Power, she is offered to burn a Keepsake.
+- **What reach and size mean on a map walked freely** (drafts by Claude, numbers in `content/data/tuning.ts`): she reaches 5.5 squares; a surface is a round patch about two squares wide; a Push costs 1 Power, straight away from her, and slides up to 5 squares on ice and 2 on land.
+- **Mend closes broken ice**, as in One Night. In the first version it only worked on things.
+- **The wolves** come when she steps off the cracked ice northward anywhere but by the hermit's way, as before. One leaps at a time. They don't leap when they can see something in the way; what is behind her is what they fall for. Thin ice, a hole, a crate or a rock each work without spending Power.
+- **Everything can still be taken** from a wolf that can't get away (stunned, getting its breath back, or frozen in the ice): +2 Power once, and an Echo.
+- **A reload** in the middle brings back only the wolves that were left.
+
+| File in `src/kallsjo/` | What it does |
+|---|---|
+| `magic.ts` | Turns a tap into a thing or a patch of ice, and says what would happen |
+| `foes.ts` | A live fight: circling, crouching, leaping, falling through |
+| `spellbar.ts` | The spells and Weaves on the screen |
+| `play.ts` | Plays the game in tests |
+
 ### 5. Films in the new look ([#5](https://github.com/dlundin-private/vidmark/issues/5))
 The intro and chapter endings.
 **Done when** no pixel art is left in chapter 1.
