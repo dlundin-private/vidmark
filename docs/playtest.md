@@ -38,4 +38,4 @@ Changed: thin ice bears a person 0.8 s instead of 0.62, the lake is strained to 
 | The keeper | 3 | 13 |
 | The beginner | 0 | 0, but all 40 reach Lilja (26 before) |
 
-Scripts steer better than people, so expect lower numbers from a person. Not touched: what taking pays, the wolves, and how hard the cold is on a beginner.
+Scripts steer better than people, so expect lower numbers from a person. What taking pays is kept on purpose ([decisions.md](decisions.md)). Not touched: the wolves, and how hard the cold is on a beginner.
