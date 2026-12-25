@@ -8,6 +8,8 @@
 //   - Every spell works on the ice, on things, and through them on the wolves.
 //   - What you do to the ice stays done, and you have to come back over it.
 
+import { ICE, LAND, OPEN, ROCK, SOLID, THIN, type Body, type Point } from '../look/scene';
+
 export const W = 40;
 /** The lake with its shore; the village lies south of it. */
 const LAKE = 84;
@@ -18,13 +20,7 @@ export const HOME_Y = 77;
 export type Keepsake = 'swim' | 'coat' | 'story' | 'shame';
 export type Spell = 'strengthen' | 'weaken' | 'push' | 'mend';
 
-export const OPEN = 0;
-export const THIN = 1;
-export const SOLID = 2;
-
-export const ICE = 0;
-export const LAND = 1;
-export const ROCK = 2;
+export { ICE, LAND, OPEN, ROCK, SOLID, THIN, type Body };
 
 export const TUNE = {
   walk: 4.3,
@@ -106,13 +102,6 @@ export const HOUSES: readonly { x: number; y: number; w: number }[] = [
 ];
 const VILLAGE_FIRE = { x: 21.4, y: 86.6 };
 
-export interface Body {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-}
-
 export type WolfState = 'prowl' | 'tell' | 'lunge' | 'rest' | 'eat' | 'stunned' | 'drown' | 'frozen' | 'flee' | 'blank';
 
 export interface Wolf extends Body {
@@ -146,10 +135,6 @@ export const GIVES = 0.65;
 
 const CORNERS = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
 
-interface Point {
-  x: number;
-  y: number;
-}
 /** Half of Lilja's width. */
 const LILJA_R = 0.25;
 

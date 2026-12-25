@@ -1,8 +1,8 @@
-import { H, W, type Night } from './sim';
+import { ICE, OPEN, type Scene, type Sky, type View } from './scene';
 
-// The lake, drawn live in a shader: ice with depth and old cracks in it, thin
+// The ground, drawn live in a shader: ice with depth and old cracks in it, thin
 // ice you can see the dark through, black water, snow, rock, moon and firelight.
-// The simulation's grid goes in as a small texture; noise makes its edges natural.
+// The scene's grid goes in as a small texture; noise makes its edges natural.
 
 const VERT = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
@@ -124,26 +124,28 @@ void main(){
   o = vec4(col + (hash(gl_FragCoord.xy + floor(fract(uT) * 97.0)) - 0.5) / 160.0, 1.0);
 }`;
 
-/** Light from the sky, and how much of it there is (0: a moonlit night). */
-export type Sky = readonly [r: number, g: number, b: number, amount: number];
-
-export interface View {
-  camX: number;
-  camY: number;
-  /** Screen pixels (CSS) per unit of ice, and how much the ground is tilted away. */
-  s: number;
-  ys: number;
+/** How the place feels just now. */
+export interface Mood {
+  /** 0..1 */
+  storm: number;
+  /** How far one can see, in squares. */
+  sight: number;
+  sky: Sky;
+  /** 0..1: how much colour there is left in the world. */
+  colour: number;
+  /** 0..1: whether thin ice can be told from thick. */
+  story: number;
 }
 
 export class Ground {
   private readonly gl: WebGL2RenderingContext;
   private readonly u = new Map<string, WebGLUniformLocation | null>();
-  private readonly px = new Uint8Array(W * H * 4);
+  private px = new Uint8Array(0);
   /** What is shown, easing toward what is: ice opens and closes, it doesn't blink. */
-  private readonly shown = new Float32Array(W * H).fill(-1);
-  private readonly strain = new Float32Array(W * H);
-  private readonly wet = new Uint8Array(W * H);
-  private readonly wetShown = new Float32Array(W * H);
+  private shown = new Float32Array(0);
+  private strain = new Float32Array(0);
+  private wet = new Uint8Array(0);
+  private wetShown = new Float32Array(0);
   private wetTex: WebGLTexture | null = null;
   colour = 1;
   private story = 1;
@@ -194,25 +196,37 @@ export class Ground {
     gl.activeTexture(gl.TEXTURE0);
   }
 
-  /** A new night starts with its own ice, at once. */
+  /** A new place starts with its own ice, at once. */
   reset(): void {
     this.shown.fill(-1);
     this.colour = 1;
     this.story = 1;
   }
 
-  draw(n: Night, v: View, dt: number, t: number, storm: number, sight: number, sky: Sky): void {
+  private fit(size: number): void {
+    if (this.shown.length === size) return;
+    this.px = new Uint8Array(size * 4);
+    this.shown = new Float32Array(size).fill(-1);
+    this.strain = new Float32Array(size);
+    this.wet = new Uint8Array(size);
+    this.wetShown = new Float32Array(size);
+  }
+
+  draw(n: Scene, v: View, dt: number, t: number, mood: Mood): void {
     const { gl, u } = this;
+    const { w: W, h: H } = n;
+    const { storm, sight, sky } = mood;
+    this.fit(W * H);
     const k = 1 - Math.exp(-9 * dt);
-    this.colour += ((0.24 + 0.76 * (n.kept.size / 4)) - this.colour) * (1 - Math.exp(-1.6 * dt));
-    this.story += ((n.kept.has('story') ? 1 : 0) - this.story) * (1 - Math.exp(-1.2 * dt));
+    this.colour += (mood.colour - this.colour) * (1 - Math.exp(-1.6 * dt));
+    this.story += (mood.story - this.story) * (1 - Math.exp(-1.2 * dt));
     for (let i = 0; i < W * H; i++) {
       const g = n.ground[i]!;
-      const want = g === 0 ? n.ice[i]! / 2 : 1;
+      const want = g === ICE ? n.ice[i]! / 2 : 1;
       const was = this.shown[i]!;
       const now = was < 0 ? want : was + (want - was) * k;
       this.shown[i] = now;
-      const water = g === 0 && n.ice[i] === 0 ? 1 : 0;
+      const water = g === ICE && n.ice[i] === OPEN ? 1 : 0;
       // Water opens faster than it closes over: never dry-looking when it isn't.
       this.wetShown[i]! += (water - this.wetShown[i]!) * (was < 0 ? 1 : water ? 1 - (1 - k) ** 3 : k);
       this.wet[i] = this.wetShown[i]! * 255;
@@ -233,7 +247,7 @@ export class Ground {
     gl.uniform2f(u.get('uRes')!, cw, ch);
     gl.uniform2f(u.get('uCam')!, v.camX, v.camY);
     gl.uniform2f(u.get('uGrid')!, W, H);
-    gl.uniform2f(u.get('uSigne')!, n.signe.x, n.signe.y);
+    gl.uniform2f(u.get('uSigne')!, n.focus.x, n.focus.y);
     gl.uniform1f(u.get('uS')!, v.s * (cw / this.canvas.clientWidth));
     gl.uniform1f(u.get('uYS')!, v.ys);
     gl.uniform1f(u.get('uT')!, t);
@@ -243,7 +257,7 @@ export class Ground {
     gl.uniform1f(u.get('uSight')!, sight);
     gl.uniform4f(u.get('uSky')!, sky[0], sky[1], sky[2], sky[3]);
     const f = new Float32Array(24);
-    n.fires().slice(0, 6).forEach((fire, i) => f.set([fire.x, fire.y - 0.2, fire.r, 0.86 + 0.09 * Math.sin(t * 11 + i * 3) + 0.07 * Math.sin(t * 23.7 + i)], i * 4));
+    n.fires.slice(0, 6).forEach((fire, i) => f.set([fire.x, fire.y - 0.2, fire.r, 0.86 + 0.09 * Math.sin(t * 11 + i * 3) + 0.07 * Math.sin(t * 23.7 + i)], i * 4));
     gl.uniform4fv(u.get('uFires')!, f);
     gl.uniform1i(u.get('uState')!, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

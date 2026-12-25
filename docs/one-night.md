@@ -71,11 +71,11 @@ The game names only what you gain by burning. What you lose, you find out.
 
 ## Look
 
-Daniel: the isometric view was a poor decision. So this page drops it, and pixel art with it: seen from above, up is up, free movement. The ice is a WebGL shader (depth, cracks, water, firelight, wind); the figures are drawn on a canvas above it. There is no engine, and the page doesn't use Phaser. This departs from the tech stack in `CLAUDE.md` for the prototype only. Whether the main game follows is undecided.
+Daniel: the isometric view was a poor decision. So this page drops it, and pixel art with it: seen from above, up is up, free movement. The ice is a WebGL shader (depth, cracks, water, firelight, wind); the figures are drawn on a canvas above it. There is no engine, and the page doesn't use Phaser. This departs from the tech stack in `CLAUDE.md`. The main game is following, step by step: see [new-look.md](new-look.md). The drawing itself is shared, in `src/look/`.
 
 ## Code
 
-`src/night/`: `village.ts` is the evening's rules and `village-words.ts` its text (a first draft). `sim.ts` is the whole night without pictures (numbers in `TUNE`), `bot.ts` plays it for tests and tuning, `ground.ts` is the ice, `figures.ts` everything on it, `words.ts` all text (a first draft), `main.ts` input, interface and sound.
+`src/night/`: `village.ts` is the evening's rules and `village-words.ts` its text (a first draft). `sim.ts` is the whole night without pictures (numbers in `TUNE`), `bot.ts` plays it for tests and tuning, `figures.ts` who and what stands on the ice, `words.ts` all text (a first draft), `main.ts` input, interface and sound.
 
 [playtest.md](playtest.md) has five kinds of player on 40 lakes each, before and after the latest changes. It says the night is possible and not trivial. It says nothing about fun.
 

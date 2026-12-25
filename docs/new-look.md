@@ -21,6 +21,20 @@ Only `main.ts`, `BootScene`, `WorldScene` and `FightView` use Phaser. State, sav
 Move the ground shader, the figures and the camera out of `src/night/` into a module that both One Night and the main game can use.
 **Done when** One Night looks and plays the same, with its tests passing, and a second page can draw an empty scene with it.
 
+**Done 25 December 2026.** The code is in `src/look/`:
+
+| File | What it does |
+|---|---|
+| `scene.ts` | What the look needs to know about a place: a grid, its fires, who the picture is about |
+| `camera.ts` | Follows someone, shakes, and finds the ground under a finger |
+| `ground.ts` | Ice, water, snow and rock, in a shader |
+| `brush.ts` | Light at a place, particles, falling snow |
+| `figures.ts` | People, wolves, houses, trees and things |
+| `stage.ts` | Sizes the canvases |
+| `sample.ts` | `look.html`: the look with no game in it |
+
+A game extends `Figures` with who is who, as `src/night/figures.ts` does. Nothing in `src/look/` may import from a game; a test checks it. One Night was compared before and after in 16 scenes, and every pixel is the same.
+
 ### 2. Kallsjö: see it and walk in it ([#2](https://github.com/dlundin-private/vidmark/issues/2))
 A new page that draws the Kallsjö map from its Tiled file in the new look, with Signe walking freely, collisions, and touch controls.
 **Done when** the whole village and lake can be walked on a phone, and nothing is hidden behind trees or houses.

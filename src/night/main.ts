@@ -1,6 +1,9 @@
 import { sound } from '../audio/sound';
-import { Figures, type Aim } from './figures';
-import { Ground, type Sky, type View } from './ground';
+import { Camera } from '../look/camera';
+import { Ground } from '../look/ground';
+import type { Scene, Sky } from '../look/scene';
+import { fitCanvases } from '../look/stage';
+import { NightFigures, type Aim } from './figures';
 import { GIVES, H, HOME_Y, HOUSES, NO_PREP, Night, THIN, TUNE, W, type Ev, type Keepsake, type Prep, type Spell } from './sim';
 import { Evening, HOURS, LIFE, PEOPLE, type Aftermath, type Who } from './village';
 import { BLANK, ECHOES, EVENING, LEAVING, MORNING, NAMES, NO_LIGHT, TALK, eveningEnding, morningLilja, morningOf, type Said } from './village-words';
@@ -37,7 +40,7 @@ const hurt = document.getElementById('hurt')!;
 const ui = document.getElementById('ui')!;
 const g = canvas.getContext('2d')!;
 const ground = new Ground(groundCanvas);
-const figures = new Figures();
+const figures = new NightFigures();
 
 // --- Interface --------------------------------------------------------------------------
 const status = el('div', 'status');
@@ -123,9 +126,8 @@ let paused = true;
 let aiming: Spell | null = null;
 let dragCast: { id: number; out: boolean } | null = null;
 let pointer = { x: 0, y: 0 };
-let camX = W / 2;
-let camY = HOME_Y;
-let shake = 0;
+const cam = new Camera();
+cam.jump(W / 2, HOME_Y);
 let hold = 0;
 let red = 0;
 let storm = 0;
@@ -133,13 +135,8 @@ let clock = 0;
 let acc = 0;
 let deaths = 0;
 
-function view(): View {
-  // About twelve units across the short side; a little closer on a phone held upright.
-  return { camX, camY, s: Math.min(innerWidth, innerHeight * 0.95) / (innerWidth < 600 ? 10.4 : 12.5), ys: 0.76 };
-}
 function toIce(px: number, py: number): { x: number; y: number } {
-  const v = view();
-  return { x: v.camX + (px - innerWidth / 2) / v.s, y: v.camY + (py - innerHeight / 2) / (v.s * v.ys) };
+  return cam.toGround(px, py, innerWidth, innerHeight);
 }
 function select(s: Spell | null): void {
   if (!playing || paused) return;
@@ -192,9 +189,8 @@ function goOut(n: Night): void {
   ground.reset();
   figures.reset();
   said.clear();
-  camX = night.signe.x;
-  camY = night.signe.y - 3;
-  shake = hold = red = storm = acc = 0;
+  cam.jump(night.signe.x, night.signe.y - 3);
+  cam.shake = hold = red = storm = acc = 0;
   playing = true;
   paused = false;
   select(null);
@@ -281,8 +277,7 @@ function startMorning(): void {
   Object.assign(n.lilja, { x: 18.9, y: 80.7, found: true, hollow: before.lilja.hollow, face: Math.PI / 2 });
   figures.reset();
   figures.people = villagers();
-  camX = n.signe.x;
-  camY = n.signe.y;
+  cam.jump(n.signe.x, n.signe.y);
   storm = 0;
   playing = true;
   paused = false;
@@ -731,19 +726,19 @@ function react(e: Ev): void {
     case 'crack':
       if (near > 0.6) {
         sound.play('creak');
-        shake = Math.max(shake, 0.06);
+        cam.shake = Math.max(cam.shake, 0.06);
       }
       break;
     case 'break':
       if (near > 0.3) sound.play('crack');
-      shake = Math.max(shake, 0.28 * near);
+      cam.shake = Math.max(cam.shake, 0.28 * near);
       break;
     case 'splash':
       if (near > 0.1) sound.play('splash');
       break;
     case 'thud':
       if (near > 0.2) sound.play('hit');
-      shake = Math.max(shake, 0.25 * near);
+      cam.shake = Math.max(cam.shake, 0.25 * near);
       if (night.wolves.some((w) => w.state === 'stunned' && w.t > 2.3)) once('crate');
       break;
     case 'shatter':
@@ -758,11 +753,11 @@ function react(e: Ev): void {
       break;
     case 'cast':
       sound.play(e.spell);
-      if (e.spell === 'push') shake = Math.max(shake, 0.18);
+      if (e.spell === 'push') cam.shake = Math.max(cam.shake, 0.18);
       break;
     case 'bite':
       sound.play('bite');
-      shake = 0.7;
+      cam.shake = 0.7;
       hold = 0.09;
       red = 1;
       navigator.vibrate?.(60);
@@ -771,7 +766,7 @@ function react(e: Ev): void {
       sound.play('burn');
       say(BURNED, 5);
       hold = 0.25;
-      shake = 0.4;
+      cam.shake = 0.4;
       break;
     case 'take':
       sound.play('hollow');
@@ -788,7 +783,7 @@ function react(e: Ev): void {
       break;
     case 'turn':
       sound.play('groan');
-      shake = 0.8;
+      cam.shake = 0.8;
       break;
     case 'wasted':
       say(e.spell === 'mend' && e.water ? LINES.mendWater : LINES.wasted, 3);
@@ -909,15 +904,7 @@ function hud(): void {
 
 /** Lowered while playing if the device can't keep up. */
 let quality = 1;
-function resize(): void {
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  canvas.width = Math.round(innerWidth * dpr);
-  canvas.height = Math.round(innerHeight * dpr);
-  // The ice is soft enough to draw at a lower resolution: phones stay cool.
-  const k = Math.min(1.25, dpr, 1300 / Math.max(innerWidth, innerHeight)) * quality;
-  groundCanvas.width = Math.round(innerWidth * k);
-  groundCanvas.height = Math.round(innerHeight * k);
-}
+const resize = () => fitCanvases(groundCanvas, canvas, quality);
 addEventListener('resize', resize);
 
 function frame(dt: number): void {
@@ -945,29 +932,24 @@ function frame(dt: number): void {
     } else aboutTown(dt);
   }
   const s = night.signe;
-  const wantX = s.x + s.vx * 0.42;
-  const wantY = s.y + s.vy * 0.5 - (s.y > HOME_Y - 2 ? 1.5 : 0);
-  const k = 1 - Math.exp(-3.4 * dt);
-  camX += (Math.max(4, Math.min(W - 4, wantX)) - camX) * k;
-  camY += (Math.max(3, Math.min(H - 4, wantY)) - camY) * k;
-  shake = Math.max(0, shake - dt * 1.7);
+  // At home, the houses behind her are worth seeing.
+  cam.follow(s, dt, W, H, s.y > HOME_Y - 2 ? 1.5 : 0);
   red = Math.max(0, red - dt * 1.6);
   if (phase !== 'night') storm = 0.12;
   else storm += ((night.lilja.found ? 0.85 : Math.min(0.4, night.time / 500)) - storm) * (1 - Math.exp(-0.5 * dt));
-  const v = view();
-  const amp = shake * shake * 0.5;
-  v.camX += (Math.random() - 0.5) * amp;
-  v.camY += (Math.random() - 0.5) * amp;
+  const v = cam.frame(innerWidth, innerHeight);
   const wanted = phase === 'evening' ? DUSK[evening.light]! : phase === 'morning' ? DAWN : NIGHT_SKY;
   const ks = 1 - Math.exp(-1.1 * dt);
   sky = sky.map((c, i) => c + (wanted[i]! - c) * ks) as typeof sky;
   figures.sky = sky;
-  ground.draw(night, v, dt, clock, storm, 9 - storm * 2.4, sky);
+  const scene: Scene = { w: W, h: H, ground: night.ground, ice: night.ice, stress: night.stress, glow: night.glow, focus: s, fires: night.fires() };
+  // A memory's worth of colour goes with each one burned, and only the story tells her which ice is thin.
+  ground.draw(scene, v, dt, clock, { storm, sight: 9 - storm * 2.4, sky, colour: 0.24 + 0.76 * (night.kept.size / 4), story: night.kept.has('story') ? 1 : 0 });
   figures.colour = ground.colour;
   const dpr = canvas.width / innerWidth;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const aim: Aim | null = aiming ? { spell: aiming, ...toIce(pointer.x, pointer.y) } : null;
-  figures.draw(g, night, v, innerWidth, innerHeight, dt, clock, storm, aim);
+  figures.draw(g, night, scene, v, innerWidth, innerHeight, dt, clock, storm, aim);
   frost.style.opacity = String(playing ? Math.max(0, Math.min(1, (52 - night.warmth) / 48)) * (0.88 + 0.12 * Math.sin(clock * 2.6)) : 0);
   hurt.style.opacity = String(red * 0.9);
   sound.setExposure(0.4 + storm * 0.6);
