@@ -45,6 +45,8 @@ export type Subject = { kind: 'talk'; who: NpcId; name: string } | { kind: 'look
 
 const TALK = 1.75;
 const TOUCH = 1.15;
+/** Her own door is offered from where she wakes up, just outside it. */
+const DOOR = 1.7;
 /** On the smaller map the whole village is neighbours. */
 const MEETING_REACH = 30;
 /** How close someone must be for a hungry Echo to point them out, in squares. */
@@ -190,12 +192,12 @@ export class Life {
     }
     if (who) return { kind: 'talk', who: who.id, name: `Talk to ${nameOf(who.id)}` };
     let best: MapObject | null = null;
-    near = TOUCH;
+    near = Infinity;
     for (const o of this.place.things) {
       if (!o.inspect && !(o.rest && !o.broken)) continue;
       const f = o.footprint;
       const d = Math.hypot(s.x - Math.max(f.x, Math.min(f.x + f.w, s.x)), s.y - Math.max(f.y, Math.min(f.y + f.h, s.y)));
-      if (d < near) [best, near] = [o, d];
+      if (d < near && d < (o.rest && !o.broken ? DOOR : TOUCH)) [best, near] = [o, d];
     }
     if (!best) return null;
     return best.rest && !best.broken
@@ -245,7 +247,13 @@ export class Life {
     this.saved = true;
   }
 
-  /** A night by the fire. The end of chapter 1 waits for its films (docs/new-look.md, step 5). */
+  /** Whether the story has come to where the new look ends. The end of chapter 1 waits for its films (docs/new-look.md, step 5). */
+  get atTheEnd(): boolean {
+    const { state } = this.store;
+    return state.chapter > 1 || chapterOneCanEnd(state);
+  }
+
+  /** A night by the fire. */
   rest(): void {
     const { store, tell } = this;
     store.update(A.restAtHome);
@@ -255,7 +263,7 @@ export class Life {
     const rested = A.echoCount(store.state) > 0
       ? `You rest by the fire, but other lives crowd in around it. Power refills to ${power}. You will remember this.`
       : 'You rest by the fire. Power restored. You will remember this.';
-    tell.say(chapterOneCanEnd(store.state) ? `${rested} (Chapter 1 ends here. Its ending isn't in the new look yet.)` : rested, chapterOneCanEnd(store.state) ? 8000 : 5000);
+    tell.say(rested, 5000);
   }
 
   // --- The ice ---------------------------------------------------------------------------------------
@@ -317,7 +325,7 @@ export class Life {
     if (this.warned > 0) return;
     const { signe: s, place, tell } = this;
     if (my > 0.3 && s.y > place.h - 1.2) tell.say('The pass is snowed shut. Nobody gets out this way before spring.');
-    else if (my < -0.3 && s.y < 1.2) tell.say('The road goes on north, toward Kronvall. Not today.');
+    else if (my < -0.3 && s.y < 1.2) tell.say(this.atTheEnd ? "The road goes on to Järnfors. That part isn't in the new look yet. (Menu: Play the first version)" : 'The road goes on north, toward Kronvall. Not today.');
     else return;
     this.warned = 6;
   }

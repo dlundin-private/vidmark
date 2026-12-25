@@ -16,7 +16,7 @@ import { KallsjoFigures } from './figures';
 import { Hud } from './hud';
 import { Life } from './life';
 import { footOf, Place, PLANKS } from './place';
-import { continueOldSave, hasOldSave, nearStore } from './saves';
+import { continueOldSave, hasOldSave, nearStore, oldSaveIsPastKallsjo, pastKallsjo } from './saves';
 
 // Kallsjö in the new look: walk in it, talk to those who live there, and
 // remember it (docs/new-look.md, steps 2 and 3). No magic yet: that is step 4.
@@ -112,7 +112,10 @@ function act(): void {
   else if (it.kind === 'look') dialogue.open(it.thing.inspect!, () => life.save());
   else {
     hud.ask('', 'Rest by the fire? Power refills, a wound heals, and what Craft has done fades.', [
-      { label: 'Rest', main: true, run: () => life.rest() },
+      { label: 'Rest', main: true, run: () => {
+        life.rest();
+        if (life.atTheEnd) theEnd();
+      } },
       { label: 'Not now', run: () => undefined },
     ]);
   }
@@ -140,6 +143,21 @@ function carryOn(): void {
 /** The first version has what is not here yet: magic, the wolves and chapter 2. */
 const firstVersion = { label: 'Play the first version', run: () => location.assign('classic.html') };
 
+/** The story goes on from here, but not in the new look yet: never leave anyone looking for the way. */
+function theEnd(): void {
+  if (pastKallsjo(store.state)) {
+    hud.ask('Järnfors', 'This game has gone on past Kallsjö. Järnfors is only in the first version so far, and your game there is as you left it.', [
+      { ...firstVersion, label: 'Carry on in the first version', main: true },
+      { label: 'Stay in Kallsjö', run: () => undefined },
+    ]);
+    return;
+  }
+  hud.ask('The end, for now', 'Chapter 1 ends here. Its ending and Järnfors are not in the new look yet. Your game is kept, and goes on from here when they are.', [
+    { label: 'Stay in Kallsjö', main: true, run: () => undefined },
+    firstVersion,
+  ]);
+}
+
 function menu(): void {
   if (busy()) return;
   letGo();
@@ -147,7 +165,7 @@ function menu(): void {
     hud.ask('', text, [{ label, main: true, run }, { label: 'Keep playing', run: () => undefined }]);
   hud.ask('', 'Your game here is saved whenever you stop.', [
     { label: 'Keep playing', main: true, run: () => undefined },
-    ...(hasOldSave(storage) ? [{ label: 'Carry on from the first version', run: sure('What you have done here is replaced by your game from the first version, as it is now. That one is not changed.', 'Replace it', carryOn) }] : []),
+    ...(hasOldSave(storage) && !oldSaveIsPastKallsjo(storage) ? [{ label: 'Carry on from the first version', run: sure('What you have done here is replaced by your game from the first version, as it is now. That one is not changed.', 'Replace it', carryOn) }] : []),
     { label: 'Start over', run: sure('What you have done here is forgotten. The first version is not changed.', 'Forget it', begin) },
     firstVersion,
   ]);
@@ -308,13 +326,15 @@ addEventListener('pagehide', () => {
 });
 if (!store.hasSave() || loadError) {
   const about = 'You can walk, talk, find things out and finish both quests. Magic, the wolves and chapter 2 are only in the first version so far.';
-  const old = hasOldSave(storage);
-  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Kallsjö, in its new look.'}\n${about}`, [
+  const past = oldSaveIsPastKallsjo(storage);
+  const old = hasOldSave(storage) && !past;
+  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Kallsjö, in its new look.'}\n${past ? 'Your game has gone on to Järnfors, which is only in the first version so far. Carry on there, or begin again here: neither changes the other.' : about}`, [
+    ...(past ? [{ ...firstVersion, label: 'Carry on in the first version', main: true }] : []),
     ...(old ? [{ label: 'Carry on from the first version', main: true, run: carryOn }] : []),
-    { label: old ? 'Begin from the start' : 'Begin', main: !old, run: begin },
-    firstVersion,
+    { label: old ? 'Begin from the start' : 'Begin', main: !old && !past, run: begin },
+    ...(past ? [] : [firstVersion]),
   ]);
-}
+} else if (pastKallsjo(store.state)) theEnd();
 
 let last = performance.now();
 let slow = 0;

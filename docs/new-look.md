@@ -65,7 +65,7 @@ The people, their walks and meetings, dialogue, quests and the journal, on the s
 - **Old saves:** the start card and the menu offer to carry on from the first version. The save is copied and moved onto the smaller map (where she stands, things she has pushed, changed ice, the sketched map). The old game's save is only read, never written; the new game has a slot of its own.
 - **The ice:** away from the hermit's route, the cracked ice gives way. It costs a wound, and she climbs back out. The third wound sends her back to her last rest, as before.
 - **A way round:** as on the old map, the north can be reached along the shore. It doesn't count as crossing the ice road.
-- **Held back:** chapter 1's ending waits for its film (step 5), and the game says so at rest.
+- **Held back:** chapter 1's ending waits for its film (step 5), and the game says so at rest and at the road north. A first-version game that has reached Järnfors is sent on to the first version instead of being taken back to Kallsjö.
 
 | File in `src/kallsjo/` | What it does |
 |---|---|
@@ -78,7 +78,7 @@ The people, their walks and meetings, dialogue, quests and the journal, on the s
 
 ### 4. Magic and the wolves ([#4](https://github.com/dlundin-private/vidmark/issues/4))
 Craft and Weaves aimed the way One Night does it, and the wolves on the ice road.
-**Needs a decision from Daniel first:** turn-based as today, or live as in One Night?
+**Decided by Daniel, 25 December 2026:** the wolf fight is live, as in One Night.
 **Done when** chapter 1 can be played from awakening to the ice road.
 
 ### 5. Films in the new look ([#5](https://github.com/dlundin-private/vidmark/issues/5))

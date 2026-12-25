@@ -209,6 +209,21 @@ describe('the new Kallsjö, lived in', () => {
     expect(Object.keys(g.store.state.impressions).length).toBeGreaterThanOrEqual(5);
   });
 
+  it('offers her own fire from where she wakes up', () => {
+    expect(game().life.subject()?.name).toBe('Rest at home');
+  });
+
+  it('says where the story goes on, once Kallsjö has no more of it', () => {
+    const north = (open: boolean) => {
+      const g = game((store) => store.update((s) => A.setFlag(s, 'ice_road_open', open)));
+      Object.assign(g.life.signe, { x: 48.5, y: 1 });
+      g.life.update(DT, 0, -1);
+      return { end: g.life.atTheEnd, told: g.told.join(' ') };
+    };
+    expect(north(false)).toMatchObject({ end: false, told: expect.stringContaining('Not today') as string });
+    expect(north(true)).toMatchObject({ end: true, told: expect.stringContaining('Järnfors') as string });
+  });
+
   it('moves the hermit to the village fire once he has given his memory away', () => {
     const g = game((store) => store.update((s, t) => A.recordOffering(s, 'hermit', t)));
     g.wait(60);

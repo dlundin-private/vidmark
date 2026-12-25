@@ -337,3 +337,5 @@ Daniel played it and wanted to go again. Next step, approved by him: an evening 
 **The new version is the front page (Daniel, 25 December 2026).** Asked for after step 3, before the new game has everything. **Draft:** the first version is still playable at `classic.html`, linked from the start card and the menu, because magic, the wolves and chapter 2 are only there. Whether it stays for good is decided in step 8.
 
 **The new Kallsjö's saves (draft, 25 December 2026).** The new game has a save slot of its own. It can copy a save from the first version and never writes to it, so trying the new game costs nothing. The short texts about the ends of the valley, the ice giving way and what isn't built yet are Claude's drafts too.
+
+**The wolf fight is live in the new look (Daniel, 25 December 2026).** As in One Night, not turn-based. Built in step 4 of [new-look.md](new-look.md).

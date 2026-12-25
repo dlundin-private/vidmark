@@ -12,7 +12,7 @@ import { GameStore } from '../state/store';
 import { parseTiledMap, type TiledJson } from '../systems/tiledMap';
 import { carryOver } from './carry';
 import { Place } from './place';
-import { continueOldSave, hasOldSave, NEAR_REST_KEY, NEAR_SAVE_KEY, nearStore } from './saves';
+import { continueOldSave, hasOldSave, NEAR_REST_KEY, NEAR_SAVE_KEY, nearStore, oldSaveIsPastKallsjo, pastKallsjo } from './saves';
 
 const was = parseTiledMap(old as unknown as TiledJson);
 const place = new Place();
@@ -132,6 +132,21 @@ describe('carrying an old save over to the new Kallsjö', () => {
     expect([storage.data.get(SAVE_KEY), storage.data.get(REST_KEY)]).toEqual(before);
     expect(storage.data.has(NEAR_SAVE_KEY)).toBe(true);
     expect(storage.data.has(NEAR_REST_KEY)).toBe(false);
+  });
+
+  it('knows a game that has gone on past Kallsjö, so that it is not led back into a dead end', () => {
+    const holding = (text: string | null): SaveStorage => ({ getItem: (k) => (k === SAVE_KEY ? text : null), setItem: () => undefined, removeItem: () => undefined });
+    const inKallsjo = played(() => undefined);
+    const inJarnfors = played((s) => {
+      s.chapter = 2;
+      A.travel(s, 'jarnfors');
+    });
+    expect(oldSaveIsPastKallsjo(holding(serialize(inKallsjo)))).toBe(false);
+    expect(oldSaveIsPastKallsjo(holding(serialize(inJarnfors)))).toBe(true);
+    expect(oldSaveIsPastKallsjo(holding(null))).toBe(false);
+    expect(oldSaveIsPastKallsjo(holding('not a save'))).toBe(false);
+    // One that was carried over before this was checked is still known for what it is.
+    expect(pastKallsjo(carryOver(inJarnfors, place))).toBe(true);
   });
 
   it('takes a save from Järnfors back to Kallsjö, and keeps Järnfors as she left it', () => {
