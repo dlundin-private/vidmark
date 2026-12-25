@@ -21,6 +21,8 @@ export interface SketchSource {
   objectAt(x: number, y: number): string | undefined;
   places: readonly { id: string; name: string; tile: Tile }[];
   signe(): Tile;
+  /** The map is drawn from above (the new look), not isometric. */
+  flat?: boolean;
 }
 
 type Page = 'quests' | 'map' | 'people' | 'hearth' | 'keepsakes';
@@ -37,7 +39,10 @@ export class Journal {
   /** The Keepsake whose Burn button was pressed once: the second press burns it. */
   private confirmingBurn: KeepsakeId | null = null;
 
-  constructor(private readonly store: GameStore) {
+  constructor(
+    private readonly store: GameStore,
+    private readonly credits = 'Made with Phaser, ink and Howler. Sounds from Freesound and Kenney (CC0).',
+  ) {
     const style = document.createElement('style');
     style.textContent = CSS;
     document.head.appendChild(style);
@@ -96,7 +101,7 @@ export class Journal {
     panel.append(el('div', 'journal-head', [tabs, close]));
     const pages = { quests: () => this.quests(), map: () => this.map(), people: () => this.people(), hearth: () => this.hearth(), keepsakes: () => this.keepsakes() };
     panel.append(pages[this.page]());
-    panel.append(el('div', 'journal-credits', 'Made with Phaser, ink and Howler. Sounds from Freesound and Kenney (CC0).'));
+    panel.append(el('div', 'journal-credits', this.credits));
     this.root.replaceChildren(panel);
   }
 
@@ -270,9 +275,13 @@ const WOOD = 11;
 type CellKind = 'lake' | 'cracked' | 'forest' | 'mountain' | 'land';
 
 /** Tiles per sketched patch: she draws the shape of things, not every tile. */
-const CELL = 4;
+const PATCH = 4;
 
 function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: ExploredMap, found: readonly string[]): void {
+  // From above, a smaller map in finer patches, tilted like the ground in the new look.
+  const flat = src.flat === true;
+  const CELL = flat ? 2 : PATCH;
+  const TALL = flat ? 1.52 : 1;
   // --- Reduce the world to patches -------------------------------------------------
   const cw = Math.ceil(src.width / CELL);
   const ch = Math.ceil(src.height / CELL);
@@ -292,7 +301,7 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
           if (ICE.has(fr) || fr === WATER || fr === RIVER) ice++;
           if (fr === THIN) thin++;
           if (fr === ROCK || obj.startsWith('mountain')) rock++;
-          if (obj.startsWith('birch')) trees++;
+          if (obj.startsWith('birch') || obj.startsWith('tree')) trees++;
           if (ROAD.has(fr) || fr === WOOD) roads++;
           if (/house|hut|boathouse|shelter|ruin/.test(obj)) houses++;
         }
@@ -300,7 +309,7 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
       const i = cy * cw + cx;
       seen[i] = n / (CELL * CELL);
       if (n === 0) continue;
-      kind[i] = thin > n * 0.3 ? 'cracked' : ice + thin > n * 0.5 ? 'lake' : rock > n * 0.5 ? 'mountain' : trees > n * 0.2 ? 'forest' : 'land';
+      kind[i] = thin > n * 0.3 ? 'cracked' : ice + thin > n * 0.5 ? 'lake' : rock > n * 0.5 ? (flat ? 'forest' : 'mountain') : trees > n * 0.2 ? 'forest' : 'land';
       road[i] = roads >= 2 ? 1 : 0;
       building[i] = houses > 0 ? 1 : 0;
     }
@@ -309,14 +318,14 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
   const isSeen = (cx: number, cy: number) => { const i = at(cx, cy); return i >= 0 && seen[i]! > 0.25; };
 
   // --- Frame: crop to what she has seen -------------------------------------------
-  // Isometric, in patch units: one patch is a diamond 2 wide and 1 high.
-  const iso = (cx: number, cy: number) => [cx - cy + ch, (cx + cy) / 2] as const;
+  // In patch units: isometric, one patch is a diamond 2 wide and 1 high; from above, a box 2 wide.
+  const iso = (cx: number, cy: number) => (flat ? ([cx * 2, cy * TALL] as const) : ([cx - cy + ch, (cx + cy) / 2] as const));
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) {
     if (!isSeen(cx, cy)) continue;
     const [ix, iy] = iso(cx, cy);
     minX = Math.min(minX, ix); maxX = Math.max(maxX, ix + 2);
-    minY = Math.min(minY, iy); maxY = Math.max(maxY, iy + 1);
+    minY = Math.min(minY, iy); maxY = Math.max(maxY, iy + TALL);
   }
   if (!Number.isFinite(minX)) { const [ix, iy] = iso(cw / 2, ch / 2); minX = ix - 10; maxX = ix + 10; minY = iy - 5; maxY = iy + 5; }
   const pad = 2.5;
@@ -330,7 +339,7 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
   canvas.height = Math.round(spanY * k);
   const g = canvas.getContext('2d')!;
   const P = (cx: number, cy: number) => { const [ix, iy] = iso(cx, cy); return [(ix - x0) * k, (iy - y0) * k] as const; };
-  const centre = (cx: number, cy: number) => { const [x, y] = P(cx, cy); return [x + k, y + k / 2] as const; };
+  const centre = (cx: number, cy: number) => { const [x, y] = P(cx, cy); return [x + k, y + (k * TALL) / 2] as const; };
   const rnd = (a: number, b: number) => ((((a * 73856093) ^ (b * 19349663)) >>> 0) % 1000) / 1000;
   const ink = '#3d3026';
 
@@ -348,7 +357,7 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
       if (seen[i]! <= 0.25 || !include(i)) continue;
       const [x, y] = centre(cx, cy);
       g.moveTo(x + k * scale, y);
-      g.ellipse(x, y, k * scale, k * scale * 0.55, 0, 0, Math.PI * 2);
+      g.ellipse(x, y, k * scale, k * scale * (flat ? 0.8 : 0.55), 0, 0, Math.PI * 2);
     }
     g.fill('nonzero');
   };
@@ -365,8 +374,10 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
     if (!isSeen(cx, cy) || !water(i)) continue;
     // Each side of the patch's diamond that faces seen land gets a stroke.
     const [x, y] = P(cx, cy);
-    const top = [x + k, y], right = [x + 2 * k, y + k / 2], bottom = [x + k, y + k], left = [x, y + k / 2];
-    const sides: [number, number, number[], number[]][] = [[0, -1, left, top], [1, 0, top, right], [0, 1, right, bottom], [-1, 0, bottom, left]];
+    const [top, right, bottom, left] = flat
+      ? [[x + 2 * k, y], [x + 2 * k, y + k * TALL], [x, y + k * TALL], [x, y]] as const
+      : [[x + k, y], [x + 2 * k, y + k / 2], [x + k, y + k], [x, y + k / 2]] as const;
+    const sides: [number, number, readonly number[], readonly number[]][] = [[0, -1, left, top], [1, 0, top, right], [0, 1, right, bottom], [-1, 0, bottom, left]];
     for (const [dx, dy, a, b] of sides) {
       const j = at(cx + dx, cy + dy);
       if (j < 0 || !isSeen(cx + dx, cy + dy) || water(j)) continue;
@@ -426,7 +437,8 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
   g.setLineDash([]);
 
   // --- Places found, labelled neatly; a crowded label moves below its dot ---------
-  const fontPx = Math.round(14 * dpr);
+  // The page is narrower on a phone, but the writing is not smaller.
+  const fontPx = Math.round((14 * dpr * 560) / Math.min(560, window.innerWidth - 70));
   g.font = `italic ${fontPx}px Georgia, serif`;
   g.textAlign = 'center';
   const tile = (t: Tile) => centre(t.x / CELL - 0.5, t.y / CELL - 0.5);

@@ -1,6 +1,7 @@
 import near from '../../assets/maps/kallsjo-near.json';
 import { ICE, LAND, OPEN, ROCK, SOLID, THIN, type Body, type Point } from '../look/scene';
 import { type IsoMap, type MapObject, parseTiledMap, type TiledJson } from '../systems/tiledMap';
+import { showing, type WorldModel } from '../systems/world';
 
 // Kallsjö for the new look: the Tiled map as ground to draw and to walk on.
 // No DOM and no pictures in here, so it can be tested.
@@ -14,6 +15,9 @@ export const PLANKS = 11;
 
 /** How far round her feet Signe takes up room, in squares. */
 const SIGNE_R = 0.3;
+const PERSON_R = 0.24;
+/** How cracked the ice across the lake looks. */
+const THIN_STRESS = 0.32;
 /** Squares a second, as in One Night. */
 export const WALK = 4.3;
 
@@ -31,6 +35,11 @@ export const TALL: Record<string, number> = {
 };
 /** Tilt of the ground (src/look/camera.ts): a thing this tall hides ground this far behind it. */
 export const BEHIND = 1 / 0.76;
+
+/** The hermit's way is one row of thick ice; a step beside it holds too. */
+export function onRoute(map: IsoMap, x: number): boolean {
+  return Math.abs(x - (map.numbers.safeRouteX! + 0.5)) < 1.2;
+}
 
 export interface Wild {
   x: number;
@@ -85,10 +94,12 @@ export class Place {
   readonly shown: Uint8Array;
   /** The forest nobody gets through, from the edge of the valley and on. The furthest away first. */
   readonly forest: Wild[];
-  /** What is there now. Things that only come with a quest's ending wait for step 3. */
-  readonly things: MapObject[];
-  private readonly round: { x: number; y: number; r: number }[] = [];
-  private readonly blocks: { x: number; y: number; w: number; h: number }[] = [];
+  /** What is there now, where it is now, but not the people. */
+  things: readonly MapObject[] = [];
+  /** Where people stand, for Signe to walk round. */
+  people: readonly Point[] = [];
+  private round: { x: number; y: number; r: number }[] = [];
+  private blocks: { x: number; y: number; w: number; h: number }[] = [];
 
   constructor(json: TiledJson = near as unknown as TiledJson) {
     this.map = parseTiledMap(json, 'orthogonal');
@@ -105,16 +116,11 @@ export class Place {
       if (frame === WATER) this.ice[i] = OPEN;
       if (frame === THIN_FRAME) {
         this.ice[i] = THIN;
-        this.stress[i] = 0.32;
+        this.stress[i] = THIN_STRESS;
       }
     });
     this.shown = this.ground.map((k) => (k === ROCK ? LAND : k));
-    this.things = this.map.objects.filter((o) => !o.show);
-    for (const o of this.things) {
-      const r = ROUND[o.type];
-      if (r !== undefined) this.round.push({ ...footOf(o), r });
-      else if (!FLAT.has(o.type)) this.blocks.push(o.footprint);
-    }
+    this.put(this.map.objects.filter((o) => showing(o.show, {})));
     const paths = json.layers.find((l) => l.name === 'paths');
     const lines = paths && 'objects' in paths ? paths.objects : [];
     this.ways = lines.map((o) => ({ name: o.name, points: (o.polyline ?? []).map((p) => ({ x: (o.x + p.x) / json.tileheight, y: (o.y + p.y) / json.tileheight })) }));
@@ -127,6 +133,43 @@ export class Place {
     this.forest = this.plant();
   }
 
+  private put(things: readonly MapObject[]): void {
+    this.things = things.filter((o) => !o.npc);
+    this.round = [];
+    this.blocks = [];
+    for (const o of this.things) {
+      const r = ROUND[o.type];
+      if (r !== undefined) this.round.push({ ...footOf(o), r });
+      else if (!FLAT.has(o.type)) this.blocks.push(o.footprint);
+    }
+  }
+
+  /** Makes the place what the game's state says it is: things moved, mended or come with a quest's ending, and the ice. */
+  sync(world: WorldModel, knowsRoute: boolean): void {
+    this.put(this.map.objects.filter((o) => world.isShown(o)).map((o) => ({ ...o, footprint: world.footprintOf(o), broken: world.isBroken(o) })));
+    this.map.ground.forEach((frame, i) => {
+      if (this.ground[i] !== ICE) return;
+      const x = i % this.w;
+      const y = Math.floor(i / this.w);
+      const thin = world.isThinIce(x, y);
+      this.ice[i] = frame === WATER || world.isBrokenIce(x, y) ? OPEN : thin && world.isDangerousIce(x, y, false) ? THIN : SOLID;
+      this.stress[i] = this.ice[i] === THIN ? THIN_STRESS : 0;
+      // The way the hermit remembered: she can see it.
+      this.glow[i] = thin && knowsRoute && onRoute(this.map, x + 0.5) ? 0.3 : 0;
+    });
+  }
+
+  /** Whether a thing would have room at a spot: on the ground, off the water, and clear of everything else. */
+  roomFor(o: MapObject, to: Point): boolean {
+    const { w, h } = o.footprint;
+    for (let y = to.y; y < to.y + h; y++) for (let x = to.x; x < to.x + w; x++) {
+      if (x < 1 || y < 1 || x >= this.w - 1 || y >= this.h - 1) return false;
+      const i = y * this.w + x;
+      if (this.ground[i] === ROCK || (this.ground[i] === ICE && this.ice[i] !== SOLID)) return false;
+    }
+    return this.map.objects.every((q) => q.id === o.id || q.footprint.x >= to.x + w || to.x >= q.footprint.x + q.footprint.w || q.footprint.y >= to.y + h || to.y >= q.footprint.y + q.footprint.h);
+  }
+
   private plant(): Wild[] {
     const wall = (x: number, y: number) => this.ground[this.at(x, y)] === ROCK;
     const random = (x: number, y: number, k: number) => {
@@ -135,7 +178,7 @@ export class Place {
       return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
     };
     // Nothing worth finding, and no road out, may be lost behind it.
-    const keep = [...this.map.places.map((p) => ({ x: p.tile.x + 0.5, y: p.tile.y + 0.5 })), ...this.things.filter((o) => !o.type.startsWith('tree')).map(footOf)];
+    const keep = [...this.map.places.map((p) => ({ x: p.tile.x + 0.5, y: p.tile.y + 0.5 })), ...this.map.objects.filter((o) => !o.type.startsWith('tree')).map(footOf)];
     for (const { points } of this.ways) {
       for (let i = 1; i < points.length; i++) {
         const [a, b] = [points[i - 1]!, points[i]!];
@@ -208,7 +251,7 @@ export class Place {
     const y = b.y + b.vy * dt;
     if (!this.walled(b.x, y)) b.y = y;
     else b.vy = 0;
-    for (const c of this.round) {
+    for (const c of [...this.round, ...this.people.map((p) => ({ x: p.x, y: p.y, r: PERSON_R }))]) {
       const d = Math.hypot(b.x - c.x, b.y - c.y);
       const min = SIGNE_R + c.r;
       if (d >= min || d < 0.001) continue;

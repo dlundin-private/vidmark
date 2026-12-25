@@ -2,6 +2,15 @@ import type { Tuning } from '../../content/data/tuning';
 import { createNewGame, type GameState } from './GameState';
 import { REST_KEY, SAVE_KEY, SaveError, deserialize, serialize, type SaveStorage } from './save';
 
+/** Where a store keeps its saves, and what it does to every state it takes on (a new game, a load). */
+export interface StoreOptions {
+  saveKey: string;
+  restKey: string;
+  adapt(state: GameState): GameState;
+}
+
+const DEFAULTS: StoreOptions = { saveKey: SAVE_KEY, restKey: REST_KEY, adapt: (s) => s };
+
 type Listener = (state: Readonly<GameState>) => void;
 
 /**
@@ -16,8 +25,9 @@ export class GameStore {
   constructor(
     private readonly storage: SaveStorage | null,
     private readonly tuning: () => Tuning,
+    private readonly options: StoreOptions = DEFAULTS,
   ) {
-    this.current = createNewGame(tuning().basePower);
+    this.current = options.adapt(createNewGame(tuning().basePower));
   }
 
   get state(): Readonly<GameState> {
@@ -47,8 +57,8 @@ export class GameStore {
   }
 
   newGame(): void {
-    this.storage?.removeItem(REST_KEY);
-    this.current = createNewGame(this.tuning().basePower);
+    this.storage?.removeItem(this.options.restKey);
+    this.current = this.options.adapt(createNewGame(this.tuning().basePower));
     this.replacedCount++;
     this.emit();
   }
@@ -65,13 +75,13 @@ export class GameStore {
   }
 
   hasSave(): boolean {
-    return this.storage?.getItem(SAVE_KEY) != null;
+    return this.storage?.getItem(this.options.saveKey) != null;
   }
 
   save(): boolean {
     if (!this.storage) return false;
     try {
-      this.storage.setItem(SAVE_KEY, serialize(this.current));
+      this.storage.setItem(this.options.saveKey, serialize(this.current));
       return true;
     } catch {
       return false;
@@ -80,7 +90,7 @@ export class GameStore {
 
   /** Loads the saved game. Returns an error message, or null on success (or when there is no save). */
   load(): string | null {
-    const text = this.storage?.getItem(SAVE_KEY);
+    const text = this.storage?.getItem(this.options.saveKey);
     if (text == null) return null;
     return this.loadFrom(text);
   }
@@ -88,7 +98,7 @@ export class GameStore {
   /** Loads a save from JSON text (e.g. pasted into the debug panel). Returns an error message or null. */
   loadFrom(text: string): string | null {
     try {
-      this.current = deserialize(text);
+      this.current = this.options.adapt(deserialize(text));
       this.replacedCount++;
       this.emit();
       return null;
@@ -100,7 +110,7 @@ export class GameStore {
   /** Remembers the game as it is now, at a rest, for death to return to. */
   saveRestPoint(): void {
     try {
-      this.storage?.setItem(REST_KEY, serialize(this.current));
+      this.storage?.setItem(this.options.restKey, serialize(this.current));
     } catch {
       // Storage full or blocked: death falls back to a new game.
     }
@@ -111,7 +121,7 @@ export class GameStore {
    * game starts over. Also overwrites the autosave, so a reload can't skip it.
    */
   returnToLastRest(): void {
-    const text = this.storage?.getItem(REST_KEY);
+    const text = this.storage?.getItem(this.options.restKey);
     if (text == null || this.loadFrom(text) !== null) this.newGame();
     this.save();
   }
@@ -121,7 +131,7 @@ export class GameStore {
   }
 
   deleteSave(): void {
-    this.storage?.removeItem(SAVE_KEY);
+    this.storage?.removeItem(this.options.saveKey);
   }
 
   private emit(): void {

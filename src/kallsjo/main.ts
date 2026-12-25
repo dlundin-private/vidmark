@@ -1,25 +1,38 @@
+import storyJson from '../../content/ink/main.ink';
+import { BUBBLE_MS_PER_LINE } from '../config';
+import { sound } from '../audio/sound';
 import { Camera } from '../look/camera';
 import { Ground } from '../look/ground';
-import type { Fire, Scene, Sky } from '../look/scene';
+import { type Fire, ICE, type Scene, type Sky } from '../look/scene';
 import { fitCanvases } from '../look/stage';
+import { DialogueBox } from '../scenes/DialogueBox';
+import { Journal } from '../scenes/Journal';
+import { DeathScreen, SpeechBubbles } from '../scenes/Overlays';
+import * as A from '../state/actions';
+import { browserStorage } from '../state/save';
+import { DialogueRunner } from '../systems/dialogue';
+import { LiveTuning } from '../systems/tuning';
 import { KallsjoFigures } from './figures';
-import { footOf, Place } from './place';
+import { Hud } from './hud';
+import { Life } from './life';
+import { footOf, Place, PLANKS } from './place';
+import { continueOldSave, hasOldSave, nearStore } from './saves';
 
-// Kallsjö in the new look: see it and walk in it (docs/new-look.md, step 2).
-// No people, magic or saves yet.
+// Kallsjö in the new look: walk in it, talk to those who live there, and
+// remember it (docs/new-look.md, steps 2 and 3). No magic yet: that is step 4.
 
 const place = new Place();
-const spawn = place.map.spawn;
-const signe = { x: spawn.x + 0.5, y: spawn.y + 0.5, vx: 0, vy: 0, face: Math.PI / 2 };
-const fires: Fire[] = place.things.filter((o) => o.type === 'firepit').map((o) => ({ ...footOf(o), r: 3 }));
-const scene: Scene = { w: place.w, h: place.h, ground: place.shown, ice: place.ice, stress: place.stress, glow: place.glow, focus: signe, fires };
+const storage = browserStorage();
+const tuning = new LiveTuning(storage);
+const store = nearStore(storage, () => tuning.values, place);
+const loadError = store.load();
+
 /** A winter afternoon, already on its way to dusk. */
 const SKY: Sky = [0.98, 0.95, 1.02, 0.86];
 const WIND = 0.14;
 
 const groundCanvas = document.getElementById('ground') as HTMLCanvasElement;
 const canvas = document.getElementById('figures') as HTMLCanvasElement;
-const name = document.getElementById('name')!;
 const hint = document.getElementById('hint')!;
 const stick = document.getElementById('stick')!;
 const knob = stick.firstElementChild as HTMLElement;
@@ -28,31 +41,145 @@ const ground = new Ground(groundCanvas);
 const figures = new KallsjoFigures(place);
 figures.sky = SKY;
 const cam = new Camera();
-cam.jump(signe.x, signe.y - 3);
 
 let quality = 1;
 const resize = () => fitCanvases(groundCanvas, canvas, quality);
 addEventListener('resize', resize);
 resize();
 
+// --- The game, and what it tells the page ----------------------------------------------------------------
+
+const dialogue = new DialogueBox(new DialogueRunner(storyJson, store));
+const ambient = new DialogueRunner(storyJson, store);
+const journal = new Journal(store, 'Made with ink and Howler. Sounds from Freesound and Kenney (CC0).');
+const bubbles = new SpeechBubbles(BUBBLE_MS_PER_LINE);
+const death = new DeathScreen();
+const hud = new Hud({ act, journal: () => openJournal(), menu });
+/** Something has the screen, and the walking waits. */
+const busy = () => dialogue.isOpen || journal.isOpen || death.isOpen || hud.asking;
+
+let life!: Life;
+let scene!: Scene;
+function live(): void {
+  life?.end();
+  bubbles.clear();
+  hud.clear();
+  life = new Life(place, store, ambient, {
+    say: (text, ms) => hud.say(text, ms),
+    announce: (title, text) => hud.announce(title, text),
+    sound: (effect) => sound.play(effect),
+    speak: (lines) => bubbles.play(lines),
+    splash: (x, y) => {
+      figures.splash(x, y);
+      cam.shake = 0.7;
+    },
+    died: (lines) => {
+      letGo();
+      death.show(lines, () => store.returnToLastRest());
+    },
+  });
+  const fires: Fire[] = place.things.filter((o) => o.type === 'firepit').map((o) => ({ ...footOf(o), r: 3 }));
+  scene = { w: place.w, h: place.h, ground: place.shown, ice: place.ice, stress: place.stress, glow: place.glow, focus: life.signe, fires };
+  journal.setMap({
+    width: place.w,
+    height: place.h,
+    frame: (x, y) => life.world.groundFrame(x, y),
+    objectAt: (x, y) => life.world.objectAt(x, y)?.type,
+    places: place.map.places,
+    signe: () => life.tile,
+    flat: true,
+  });
+  cam.jump(life.signe.x, life.signe.y - 3);
+  here = '';
+  hud.render(store.state, tuning.values);
+}
+let generation = store.generation;
+store.subscribe(() => {
+  if (store.generation !== generation) {
+    generation = store.generation;
+    live();
+  }
+  hud.render(store.state, tuning.values);
+});
+
+/** Does what the button offers: talk, look or rest. */
+function act(): void {
+  const it = busy() ? null : life.subject();
+  if (!it) return;
+  letGo();
+  life.stop();
+  if (it.kind === 'talk') dialogue.open(it.who, life.talkTo(it.who));
+  else if (it.kind === 'look') dialogue.open(it.thing.inspect!, () => life.save());
+  else {
+    hud.ask('', 'Rest by the fire? Power refills, a wound heals, and what Craft has done fades.', [
+      { label: 'Rest', main: true, run: () => life.rest() },
+      { label: 'Not now', run: () => undefined },
+    ]);
+  }
+}
+
+function openJournal(): void {
+  if (busy()) return;
+  letGo();
+  journal.open();
+}
+
+function begin(): void {
+  store.newGame();
+  // The intro film comes in step 5; a game begun here is past it.
+  store.update((s) => A.setFlag(s, 'intro_seen', true));
+  life.save();
+  hint.classList.add('on');
+}
+
+function carryOn(): void {
+  const error = storage && continueOldSave(storage, store, place);
+  if (error) hud.ask('', `The old game's save could not be read. ${error}`, [{ label: 'Begin from the start', main: true, run: begin }]);
+}
+
+function menu(): void {
+  if (busy()) return;
+  letGo();
+  const sure = (text: string, label: string, run: () => void) => () =>
+    hud.ask('', text, [{ label, main: true, run }, { label: 'Keep playing', run: () => undefined }]);
+  hud.ask('', 'Your game here is saved whenever you stop.', [
+    { label: 'Keep playing', main: true, run: () => undefined },
+    ...(hasOldSave(storage) ? [{ label: 'Carry on from the old game', run: sure('What you have done here is replaced by your game from the old Kallsjö, as it is now. The old game is not changed.', 'Replace it', carryOn) }] : []),
+    { label: 'Start over', run: sure('What you have done here is forgotten. The old game is not changed.', 'Forget it', begin) },
+  ]);
+}
+
 // --- Walking: keys, a stick under the thumb, or hold the mouse where she should go -------------------
 
 const DIRS: Record<string, [number, number]> = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 const REACH = 44;
 const held = new Set<string>();
-let joy: { id: number; mouse: boolean; x: number; y: number; dx: number; dy: number } | null = null;
+let joy: { id: number; mouse: boolean; x: number; y: number; dx: number; dy: number; at: number; far: number } | null = null;
+function letGo(): void {
+  held.clear();
+  joy = null;
+  stick.hidden = true;
+}
 
 addEventListener('keydown', (e) => {
-  if (!(e.code in DIRS)) return;
-  e.preventDefault();
-  held.add(e.code);
+  if (busy()) return;
+  if (e.code in DIRS) {
+    e.preventDefault();
+    held.add(e.code);
+    return;
+  }
+  if (e.repeat) return;
+  // A focused button answers to Space and Enter by itself.
+  const button = e.target instanceof HTMLButtonElement;
+  if (e.code === 'KeyE' || (!button && (e.code === 'Space' || e.code === 'Enter'))) act();
+  if (e.code === 'KeyJ') openJournal();
 });
 addEventListener('keyup', (e) => held.delete(e.code));
 addEventListener('blur', () => held.clear());
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
-  if (joy || e.button === 2) return;
-  joy = { id: e.pointerId, mouse: e.pointerType === 'mouse', x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+  if (joy || e.button === 2 || busy()) return;
+  joy = { id: e.pointerId, mouse: e.pointerType === 'mouse', x: e.clientX, y: e.clientY, dx: 0, dy: 0, at: performance.now(), far: 0 };
   canvas.setPointerCapture(e.pointerId);
   if (joy.mouse) return;
   stick.hidden = false;
@@ -62,6 +189,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => {
   if (joy?.id !== e.pointerId) return;
+  joy.far += Math.hypot(e.movementX, e.movementY);
   if (joy.mouse) {
     joy.x = e.clientX;
     joy.y = e.clientY;
@@ -78,9 +206,22 @@ canvas.addEventListener('pointermove', (e) => {
 for (const type of ['pointerup', 'pointercancel'] as const) {
   canvas.addEventListener(type, (e) => {
     if (joy?.id !== e.pointerId) return;
+    // A tap on whoever or whatever the button is about does the same as the button.
+    const tap = type === 'pointerup' && performance.now() - joy.at < 350 && joy.far < 12;
     joy = null;
     stick.hidden = true;
+    if (tap && onSubject(e.clientX, e.clientY)) act();
   });
+}
+
+function onSubject(px: number, py: number): boolean {
+  const it = life.subject();
+  if (!it) return false;
+  const p = it.kind === 'talk' ? life.people.find((q) => q.id === it.who)! : footOf(it.thing);
+  const v = cam.view(innerWidth, innerHeight);
+  const x = innerWidth / 2 + (p.x - v.camX) * v.s;
+  const y = innerHeight / 2 + (p.y - v.camY) * v.s * v.ys;
+  return Math.abs(px - x) < v.s * (it.kind === 'talk' ? 0.8 : 1.5) && py < y + v.s * 0.6 && py > y - v.s * 2.2;
 }
 
 function wish(): [number, number] {
@@ -93,6 +234,7 @@ function wish(): [number, number] {
   if (x || y || !joy) return [x, y];
   if (!joy.mouse) return [joy.dx, joy.dy];
   const at = cam.toGround(joy.x, joy.y, innerWidth, innerHeight);
+  const { signe } = life;
   const d = Math.hypot(at.x - signe.x, at.y - signe.y);
   return d < 0.3 ? [0, 0] : [(at.x - signe.x) / Math.max(d, 1), (at.y - signe.y) / Math.max(d, 1)];
 }
@@ -100,36 +242,73 @@ function wish(): [number, number] {
 // --- Where she is ---------------------------------------------------------------------------------------
 
 let here = '';
-let nameLeft = 0;
-function whereabouts(dt: number): void {
+let square = '';
+function whereabouts(): void {
+  const { signe } = life;
   const d = (p: (typeof place.map.places)[number]) => Math.hypot(p.tile.x + 0.5 - signe.x, p.tile.y + 0.5 - signe.y);
   const near = place.map.places.reduce((a, b) => (d(b) < d(a) ? b : a));
   if (near.id !== here && d(near) < 3.2) {
     here = near.id;
-    name.textContent = near.name;
-    nameLeft = 3;
+    // The first time, the journal says so instead.
+    if (store.state.sketched.places.includes(near.id)) hud.whereabouts(near.name);
   }
-  nameLeft -= dt;
-  name.classList.toggle('on', nameLeft > 0);
+  const { x, y } = life.tile;
+  if (square === `${x},${y}`) return;
+  square = `${x},${y}`;
+  const i = y * place.w + x;
+  const onIce = place.ground[i] === ICE;
+  sound.step(place.map.ground[i] === PLANKS ? 'wood' : onIce ? 'ice' : 'snow');
+  sound.setExposure(onIce ? 1 : 0.25);
+  sound.setFireNearness(Math.max(0, 1 - Math.min(...scene.fires.map((f) => Math.hypot(f.x - signe.x, f.y - signe.y))) / 7));
+}
+
+/** The point just above someone's head, in CSS pixels, or null if they are out of sight. */
+function above(who: string): { x: number; y: number } | null {
+  const p = life.people.find((q) => q.id === who);
+  if (!p) return null;
+  const v = cam.view(innerWidth, innerHeight);
+  const x = innerWidth / 2 + (p.x - v.camX) * v.s;
+  const y = innerHeight / 2 + (p.y - v.camY) * v.s * v.ys - v.s * 1.75;
+  return x < 0 || x > innerWidth || y < 0 || y > innerHeight + v.s ? null : { x: Math.max(80, Math.min(innerWidth - 80, x)), y: Math.max(70, y) };
 }
 
 let clock = 0;
 let walked = 0;
 function frame(dt: number, whole = 0): void {
   clock += dt;
-  const [mx, my] = wish();
-  if (Math.hypot(mx, my) > 0.1) signe.face = Math.atan2(my, mx);
-  place.move(signe, mx, my, dt);
+  const [mx, my] = busy() ? [0, 0] : wish();
+  const { signe } = life;
+  life.update(dt, mx, my, busy());
   walked += Math.hypot(signe.vx, signe.vy) * dt;
   if (walked > 3) hint.classList.remove('on');
-  whereabouts(dt);
-  cam.follow(signe, dt, place.w, place.h);
+  whereabouts();
+  const subject = busy() ? null : life.subject();
+  hud.update(dt, subject?.name ?? null, busy());
+  // The dialogue box takes the lower half: keep both of them above it.
+  cam.follow(signe, dt, place.w, place.h, dialogue.isOpen ? -3 : 0);
+  bubbles.update(dt * 1000, above, busy());
   const v = cam.frame(innerWidth, innerHeight);
   if (whole) Object.assign(v, { camX: place.w / 2, camY: place.h / 2, s: whole });
   ground.draw(scene, v, dt, clock, { storm: WIND, sight: whole ? 200 : 16, sky: SKY, colour: 1, story: 1 });
   const dpr = canvas.width / innerWidth;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  figures.draw(g, scene, signe, v, innerWidth, innerHeight, dt, clock, WIND);
+  const kept = { coat: A.hasKeepsake(store.state, 'coat'), swim: A.hasKeepsake(store.state, 'swim') };
+  figures.draw(g, scene, signe, place.people as Life['people'], kept, v, innerWidth, innerHeight, dt, clock, WIND);
+}
+
+live();
+sound.mountButton();
+for (const type of ['pointerdown', 'keydown'] as const) addEventListener(type, () => sound.unlock(), { capture: true });
+addEventListener('pagehide', () => {
+  if (!busy() && store.hasSave()) life.save();
+});
+if (!store.hasSave() || loadError) {
+  const about = 'You can walk, talk, find things out and finish both quests. Magic and the wolves are not here yet.';
+  const old = hasOldSave(storage);
+  hud.ask('Kallsjö', `${loadError ? `Your game could not be read: ${loadError}` : 'The village in its new look.'}\n${about}`, [
+    ...(old ? [{ label: 'Carry on from the old game', main: true, run: carryOn }] : []),
+    { label: old ? 'Begin from the start' : 'Begin', main: !old, run: begin },
+  ]);
 }
 
 let last = performance.now();
@@ -148,4 +327,4 @@ function loop(now: number): void {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (import.meta.env.DEV) Object.assign(window, { proto: { place, signe, cam, frame, held, get quality() { return quality; } } });
+if (import.meta.env.DEV) Object.assign(window, { proto: { place, store, cam, frame, held, hud, dialogue, journal, get life() { return life; }, get signe() { return life.signe; }, get quality() { return quality; } } });

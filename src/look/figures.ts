@@ -139,7 +139,7 @@ export class Figures extends Brush {
     }
   }
 
-  protected drawRack(wx: number, wy: number): void {
+  protected drawRack(wx: number, wy: number, whole = false): void {
     const { g } = this;
     const u = this.v.s;
     const x = this.sx(wx);
@@ -154,13 +154,13 @@ export class Figures extends Brush {
     g.moveTo(x - u * 1.05, y - u * 1.18);
     g.lineTo(x + u * 1.05, y - u * 1.18);
     g.stroke();
-    // A net, with a hole in it nobody knows how to close.
+    // A net, with a hole in it nobody knows how to close, until somebody does.
     g.strokeStyle = this.lit([170, 172, 160], wx, wy, 0.75);
     g.lineWidth = Math.max(0.8, u * 0.025);
     g.beginPath();
     for (let i = 0; i < 8; i++) {
       const a = x - u * 0.85 + i * u * 0.24;
-      const cut = i === 3 || i === 4 ? 0.4 : 0.92;
+      const cut = !whole && (i === 3 || i === 4) ? 0.4 : 0.92;
       g.moveTo(a, y - u * 1.16);
       g.lineTo(a + u * 0.12, y - u * (1.16 - cut));
       g.moveTo(a + u * 0.12, y - u * 1.16);

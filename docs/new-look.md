@@ -48,17 +48,33 @@ A new page that draws the Kallsjö map from its Tiled file in the new look, with
 | Size | 256 × 256 | 68 × 96 squares |
 | File | `kallsjo.json` | `kallsjo-near.json`, from `npm run gen:map:near` |
 
-- Every person, place and thing is still there, **with the same id**, because saves refer to things by id. Positions in old saves (where Signe stands, things she has pushed, broken ice, the sketched map) are not translated yet: that is step 3.
+- Every person, place and thing is still there, **with the same id**, because saves refer to things by id. Positions in old saves are moved over in step 3.
 - The lake, the cracked ice across it, the ice road, and where the places lie from each other are the same. The layout is a draft by Claude.
 - From Signe's door, every place is at most 25 seconds' walk. A test checks it, and that nothing worth finding is hidden behind a tree or a house. What she walks behind turns to glass.
 - The valley ends in a spruce forest that fades into mist, with mountains behind it to the north. It replaced bare rock, which Daniel thought looked odd. `place.ts` plants it wherever the map says rock.
-- Not there yet: people (step 3), and ice that breaks (step 4). She can walk over the cracked ice, and stops at open water.
 
 The code is in `src/kallsjo/`: `place.ts` is the map and walking, `figures.ts` what stands there, `main.ts` input and drawing. Birches, ruins, the statue, the boat and the rest are in `src/look/props.ts`, for Järnfors to use too.
 
 ### 3. Kallsjö: people, dialogue and saves ([#3](https://github.com/dlundin-private/vidmark/issues/3))
 The people, their walks and meetings, dialogue, quests and the journal, on the same `GameState` and save format.
 **Done when** both quests can be finished, and a save from the old game loads.
+
+**Done 25 December 2026.** Everyone is home, walks about, meets and talks, with the same dialogue, quests and journal as the old game.
+
+- **Both quests can be finished without magic:** Ebbe offers his memory, the hermit then trusts Signe, and his route takes her over the cracked ice. A test plays both through by walking and talking. Mending the nets and making the ice hold need magic: step 4.
+- **Old saves:** the start card and the menu offer to carry on from the old game. The save is copied and moved onto the smaller map (where she stands, things she has pushed, changed ice, the sketched map). The old game's save is only read, never written; the new game has a slot of its own.
+- **The ice:** away from the hermit's route, the cracked ice gives way. It costs a wound, and she climbs back out. The third wound sends her back to her last rest, as before.
+- **A way round:** as on the old map, the north can be reached along the shore. It doesn't count as crossing the ice road.
+- **Held back:** chapter 1's ending waits for its film (step 5), and the game says so at rest.
+
+| File in `src/kallsjo/` | What it does |
+|---|---|
+| `life.ts` | What happens: people, meetings, ice, rest, quests. No drawing, so tests can play it |
+| `carry.ts` | Moves an old save onto the new map |
+| `saves.ts` | The new game's save slot, and reading the old one |
+| `hud.ts` | Messages, buttons and questions on the screen |
+
+`src/look/cast.ts` draws Signe, Lilja and the villagers for both this and One Night.
 
 ### 4. Magic and the wolves ([#4](https://github.com/dlundin-private/vidmark/issues/4))
 Craft and Weaves aimed the way One Night does it, and the wolves on the ice road.

@@ -11,9 +11,20 @@
   <body>
     <canvas id="ground"></canvas>
     <canvas id="figures"></canvas>
-    <div id="name" role="status"></div>
-    <div id="hint" class="on"><span class="touch">Drag anywhere to walk</span><span class="keys">Walk with the arrow keys, or hold the mouse where she should go</span></div>
+    <div id="ui">
+      <div id="status" role="img"></div>
+      <div id="tools">
+        <button type="button" id="journal" title="Journal (J)">Journal</button>
+        <button type="button" id="menu" title="Start over, or carry on from the old game" aria-label="Menu">⋯</button>
+      </div>
+      <div id="news" role="status"></div>
+      <div id="name" role="status"></div>
+      <div id="line" role="status"></div>
+      <div id="hint"><span class="touch">Drag anywhere to walk</span><span class="keys">Walk with the arrow keys, or hold the mouse where she should go</span></div>
+      <button type="button" id="act" hidden></button>
+    </div>
     <div id="stick" hidden><i></i></div>
+    <div id="card" role="dialog" aria-modal="true" hidden></div>
     <script type="module" src="/src/kallsjo/main.ts"></script>
   </body>
 </html>

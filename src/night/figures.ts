@@ -1,5 +1,5 @@
 import { TAU, type G, type RGB, type Standing } from '../look/brush';
-import { Figures } from '../look/figures';
+import { Cast } from '../look/cast';
 import type { Scene, View } from '../look/scene';
 import { HOME_Y, HOUSES, type Ev, type Night, type Spell, TUNE, type Wolf } from './sim';
 import { PEOPLE, type Who } from './village';
@@ -15,7 +15,7 @@ export interface Aim {
 
 const hyp = Math.hypot;
 
-export class NightFigures extends Figures {
+export class NightFigures extends Cast {
   private stride = 0;
   private liljaStride = 0;
   private call = 0;
@@ -99,8 +99,7 @@ export class NightFigures extends Figures {
     const n = this.n;
     const s = n.signe;
     if (s.safe > 0 && Math.floor(this.t * 16) % 2 === 0 && s.safe > 0.5) return;
-    const coat = n.kept.has('coat');
-    this.person(s, this.stride, { size: 1, coat: coat ? [212, 44, 34] : [112, 118, 134], hood: coat ? [176, 32, 28] : [96, 70, 48], skin: [238, 200, 172], wide: coat ? 0.1 : -0.05, water: n.inWater, ...(coat ? { scarf: [240, 196, 120] as RGB } : {}), shiver: n.warmth < 35 ? 1 : 0 });
+    this.signe(s, this.stride, { coat: n.kept.has('coat'), water: n.inWater, cold: n.warmth < 35 });
     if (!n.inWater && Math.random() < 0.05) this.bits.push({ x: s.x + Math.cos(s.face) * 0.2, y: s.y, z: 1.1, vx: Math.cos(s.face) * 0.5 - 0.5, vy: 0, vz: 0.3, t: 0, life: 1.1, size: 0.13, c: [200, 215, 230], glow: false });
   }
 
@@ -109,7 +108,7 @@ export class NightFigures extends Figures {
     const l = n.lilja;
     const known = n.kept.has('swim');
     const grey = l.hollow;
-    this.person(l, this.liljaStride, { size: 0.74, coat: grey ? [120, 120, 126] : known ? [240, 138, 40] : [124, 116, 112], hood: grey ? [150, 150, 156] : known ? [250, 208, 80] : [146, 140, 130], skin: [240, 205, 180], wide: 0.1, water: n.isOpen(l.x, l.y), shiver: l.found ? 0 : 1, blank: grey || !known });
+    this.lilja(l, this.liljaStride, { known, hollow: grey, water: n.isOpen(l.x, l.y), cold: !l.found });
     if (known && !l.found && !grey) {
       // Found by someone who knows her: a little warmth of her own.
       const g = this.g;
@@ -173,36 +172,7 @@ export class NightFigures extends Figures {
     const d = hyp(s.x - x, s.y - y);
     // They look up when she comes. A Hollow doesn't.
     const face = !blank && d < 5 ? Math.atan2(s.y - y, s.x - x) : Math.PI / 2;
-    const looks: Record<Who, { size: number; coat: RGB; hood: RGB; wide: number }> = {
-      torvald: { size: 1.14, coat: [176, 128, 58], hood: [92, 70, 48], wide: 0.06 },
-      ebbe: { size: 1.02, coat: [74, 104, 134], hood: [150, 150, 150], wide: 0 },
-      hermit: { size: 1.05, coat: [96, 76, 58], hood: [120, 100, 80], wide: 0.14 },
-      gerda: { size: 0.86, coat: [104, 62, 100], hood: [198, 190, 184], wide: 0.12 },
-      olle: { size: 1.1, coat: [40, 42, 52], hood: [24, 25, 32], wide: 0.03 },
-    };
-    const k = looks[who];
-    const grey = (c: RGB): RGB => (blank ? [c[0] * 0.3 + 78, c[1] * 0.3 + 80, c[2] * 0.3 + 86] : c);
-    this.person({ x, y, vx: 0, vy: 0, face }, 0, { size: k.size, coat: grey(k.coat), hood: grey(k.hood), skin: blank ? [186, 180, 178] : [232, 196, 170], wide: k.wide, water: false, shiver: 0, blank });
-    if (blank) return;
-    const { g } = this;
-    const u = this.v.s * k.size;
-    const px = this.sx(x);
-    const py = this.sy(y);
-    if (who === 'olle') {
-      // The book.
-      g.fillStyle = this.lit([150, 40, 34], x, y);
-      g.fillRect(px - u * 0.17, py - u * 0.72, u * 0.34, u * 0.22);
-      g.fillStyle = this.lit([232, 222, 200], x, y);
-      g.fillRect(px - u * 0.14, py - u * 0.75, u * 0.28, u * 0.07);
-    }
-    if (who === 'torvald' || who === 'hermit') {
-      g.strokeStyle = this.lit([110, 80, 50], x, y);
-      g.lineWidth = u * 0.055;
-      g.beginPath();
-      g.moveTo(px + u * 0.42, py);
-      g.lineTo(px + u * 0.36, py - u * 1.35);
-      g.stroke();
-    }
+    this.villager(who, { x, y, vx: 0, vy: 0, face }, 0, blank);
   }
 
   /** Maren, or an old woman's memory of an older one. */
