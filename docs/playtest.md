@@ -39,3 +39,12 @@ Changed: thin ice bears a person 0.8 s instead of 0.62, the lake is strained to 
 | The beginner | 0 | 0, but all 40 reach Lilja (26 before) |
 
 Scripts steer better than people, so expect lower numbers from a person. What taking pays is kept on purpose ([decisions.md](decisions.md)). Not touched: the wolves, and how hard the cold is on a beginner.
+
+## Daniel's first notes, 25 December 2026
+
+- **A spell took a point and did nothing.** Mend never made ice, but was charged for trying. A spell with nothing to work on is now free, and says why. Ice made from water stays frosted.
+- **Lilja didn't move intelligently.** Her route had no room for her own width, so she caught on rocks. She now goes round rocks, crates and braziers (tested on 90 lakes).
+- **Some ice was water.** The picture drew a hole up to half a step smaller than the rules had it. Both now use the same edge.
+- **The storm sounded bad.** It was one 18-second clip with a constant whine at 1-2 kHz and no gusts. Now two stretches of a real winter wind: a low one that is always there, and gusts that come with the storm.
+
+The five players again after this: taker 40, rusher 36, careful 35, keeper 14, beginner 1, of 40.

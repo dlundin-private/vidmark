@@ -144,6 +144,15 @@ export interface Thing extends Body {
 /** Ice strained this far is about to go: ground.ts shows black water in it. */
 export const GIVES = 0.65;
 
+const CORNERS = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
+
+interface Point {
+  x: number;
+  y: number;
+}
+/** Half of Lilja's width. */
+const LILJA_R = 0.25;
+
 export type Cause = 'cold' | 'icewater' | 'water' | 'wolves' | 'lilja';
 
 export type Ev =
@@ -218,7 +227,7 @@ export class Night {
   private marenCame = false;
   private routeIce: number[] = [];
   /** Signe's footsteps since Lilja last had a clear way to her. */
-  private liljaPath: { x: number; y: number }[] = [];
+  private liljaPath: Point[] = [];
   private liljaThinks = 0;
 
   constructor(readonly seed: number, readonly prep: Prep = NO_PREP) {
@@ -273,9 +282,19 @@ export class Night {
     return clamp(Math.floor(y), 0, H - 1) * W + clamp(Math.floor(x), 0, W - 1);
   }
 
+  /**
+   * Water, with the same soft edge as in the picture (ground.ts blends the grid
+   * the same way): what looks like ice is ice.
+   */
   isOpen(x: number, y: number): boolean {
-    const i = this.at(x, y);
-    return this.ground[i] === ICE && this.ice[i] === OPEN;
+    const fx = x - 0.5 - Math.floor(x - 0.5);
+    const fy = y - 0.5 - Math.floor(y - 0.5);
+    let wet = 0;
+    for (const [dx, dy] of CORNERS) {
+      const i = this.at(x - 0.5 + dx, y - 0.5 + dy);
+      if (this.ground[i] === ICE && this.ice[i] === OPEN) wet += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy);
+    }
+    return wet > 0.5;
   }
 
   isRock(x: number, y: number): boolean {
@@ -683,14 +702,14 @@ export class Night {
       }
       const end = this.liljaPath.at(-1) ?? l;
       // Nowhere nearer to go, and still water between them.
-      l.stuck = len(end.x - l.x, end.y - l.y) < 0.8 && !this.inWater ? l.stuck + dt : 0;
+      l.stuck = d > 2 && len(end.x - l.x, end.y - l.y) < 0.8 && !this.inWater ? l.stuck + dt : 0;
     }
     const k = 1 - Math.exp(-8 * dt);
     const hurry = d > gap + 1.5 ? 1.1 : 1;
     l.vx += (tx * speed * hurry - l.vx) * k;
     l.vy += (ty * speed * hurry - l.vy) * k;
     if (len(tx, ty) > 0) l.face = Math.atan2(ty, tx);
-    this.slide(l, dt, 0.25, true);
+    this.slide(l, dt, LILJA_R, true);
     // She weighs almost nothing: thin ice carries her.
     if (this.isOpen(l.x, l.y)) {
       // The ice went from under her: she scrambles to the nearest edge.
@@ -704,7 +723,17 @@ export class Night {
   }
 
   /** Dry steps from one to the other; if there is no way, to the nearest she can come. */
-  private wayOver(from: { x: number; y: number }, to: { x: number; y: number }): { x: number; y: number }[] {
+  private wayOver(from: Point, to: Point): Point[] {
+    const round = this.search(from, to, true);
+    const end = round.at(-1) ?? from;
+    if (len(end.x - to.x, end.y - to.y) < 1.5) return round;
+    // Only a crate or a brazier in the way: she squeezes past it.
+    const past = this.search(from, to, false);
+    const other = past.at(-1) ?? from;
+    return len(other.x - to.x, other.y - to.y) < len(end.x - to.x, end.y - to.y) - 1 ? past : round;
+  }
+
+  private search(from: Point, to: Point, things: boolean): Point[] {
     const start = this.at(from.x, from.y);
     const came = new Int32Array(W * H).fill(-1);
     came[start] = start;
@@ -726,22 +755,36 @@ export class Night {
         const ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
         const j = this.at(nx, ny);
-        if (came[j] !== -1 || this.isOpen(nx, ny) || this.isRock(nx, ny)) continue;
+        if (came[j] !== -1 || !this.roomFor(nx, ny) || (things && this.inTheWay(nx, ny))) continue;
         came[j] = i;
         queue.push(j);
       }
     }
-    const out: { x: number; y: number }[] = [];
+    const out: Point[] = [];
     for (let i = best; i !== start; i = came[i]!) out.unshift({ x: (i % W) + 0.5, y: Math.floor(i / W) + 0.5 });
     return out;
   }
 
+  /** Room for Lilja's whole body, not just the middle of her. */
+  private roomFor(x: number, y: number): boolean {
+    if (this.isOpen(x, y)) return false;
+    const r = LILJA_R + 0.03;
+    for (const dx of [-r, r]) for (const dy of [-r, r]) if (this.isRock(x + dx, y + dy)) return false;
+    return true;
+  }
+
+  private inTheWay(x: number, y: number): boolean {
+    return this.things.some((t) => !(t.kind === 'crate' && t.broken) && len(t.x - x, t.y - y) < LILJA_R + 0.45);
+  }
+
   private clearWay(x0: number, y0: number, x1: number, y1: number): boolean {
-    const steps = Math.ceil(len(x1 - x0, y1 - y0) / 0.35);
+    const d = len(x1 - x0, y1 - y0);
+    const steps = Math.ceil(d / 0.2);
     for (let i = 1; i <= steps; i++) {
       const x = x0 + ((x1 - x0) * i) / steps;
       const y = y0 + ((y1 - y0) * i) / steps;
-      if (this.isOpen(x, y) || this.isRock(x, y)) return false;
+      // Things right beside where she is going, she stops short of anyway.
+      if (!this.roomFor(x, y) || (d * (1 - i / steps) > 1 && this.inTheWay(x, y))) return false;
     }
     return true;
   }
@@ -983,13 +1026,24 @@ export class Night {
 
   /** Weight on the ice: thin ice complains, and then gives way. The strain stays for whoever comes next. */
   private load(x: number, y: number, weight: number, dt: number): void {
-    const i = this.at(x, y);
+    let i = this.at(x, y);
+    if (this.ground[i] === ICE && this.ice[i] === OPEN) {
+      // On the rim of a hole: the ice beside it is what carries her.
+      const rim = CORNERS.map(([dx, dy]) => this.at(x - 0.5 + dx, y - 0.5 + dy)).filter((c) => this.ground[c] !== ICE || this.ice[c] !== OPEN);
+      const away = (c: number) => len((c % W) + 0.5 - x, Math.floor(c / W) + 0.5 - y);
+      i = rim.sort((a, b) => away(a) - away(b))[0] ?? i;
+    }
     if (this.ground[i] !== ICE || this.ice[i] !== THIN) return;
     const before = this.stress[i]!;
     const now = before + (weight * dt) / (TUNE.thinBears * (this.prep.iceSense && weight === 1 ? 2 : 1));
     this.stress[i] = now;
     if (Math.floor(before * 3) !== Math.floor(now * 3) || before === 0) this.events.push({ k: 'crack', x, y });
-    if (now >= 1) this.breakAt(i, (i % W) + 0.5, Math.floor(i / W) + 0.5);
+    if (now < 1) return;
+    this.breakAt(i, x, y);
+    // The hole is under her, not only under one square of the grid.
+    const away = (c: number) => len((c % W) + 0.5 - x, Math.floor(c / W) + 0.5 - y);
+    const beside = CORNERS.map(([dx, dy]) => this.at(x - 0.5 + dx, y - 0.5 + dy)).sort((a, b) => away(a) - away(b));
+    for (const c of beside) if (!this.isOpen(x, y) && this.ground[c] === ICE && this.ice[c] === THIN) this.breakAt(c, x, y);
   }
 
   /** After the turn the lake is breaking up: thin ice at the water's edge goes, all of it at first, then bit by bit. */

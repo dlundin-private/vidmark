@@ -7,8 +7,8 @@ import { Howl } from 'howler';
 
 const FILES = import.meta.glob<string>('../../assets/sounds/*.mp3', { eager: true, query: '?url', import: 'default' });
 
-export type Loop = 'wind' | 'fire' | 'drone';
-const LOOPS: readonly Loop[] = ['wind', 'fire', 'drone'];
+export type Loop = 'wind' | 'storm' | 'fire' | 'drone';
+const LOOPS: readonly Loop[] = ['wind', 'storm', 'fire', 'drone'];
 
 /** 'assets/sounds/step-ice-3.mp3' is a take of 'step-ice'. */
 export function clipOf(path: string): string {

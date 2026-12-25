@@ -61,6 +61,9 @@ class Sound {
   private muted = readMuted();
   private open = 0.25;
   private near = 0;
+  /** Gusts: the storm swells and drops by itself, never twice the same. */
+  private gust = 1;
+  private gustTo = 1;
   private readonly recordings = new Recordings();
   private button: HTMLButtonElement | null = null;
 
@@ -142,7 +145,12 @@ class Sound {
     this.wind?.gain.gain.setTargetAtTime(r.ready('wind') ? 0 : 0.05 + 0.07 * this.open, t, 1);
     this.fire?.gain.setTargetAtTime(r.ready('fire') ? 0 : 0.12 * this.near, t, 0.4);
     this.drone?.gain.setTargetAtTime(r.ready('drone') ? 0 : 0.025, t, 2);
-    r.ease('wind', 0.25 + 0.55 * this.open, 0.08);
+    // Two stretches of the same wind: a low one that is always there, and hard gusts that come with the storm.
+    if (Math.random() < 0.025) this.gustTo = 0.45 + Math.random() * 0.75;
+    this.gust += (this.gustTo - this.gust) * 0.06;
+    const storm = Math.max(0, (this.open - 0.4) / 0.6);
+    r.ease('wind', 0.2 + 0.25 * this.open, 0.08);
+    r.ease('storm', 0.75 * storm * this.gust, 0.12);
     r.ease('fire', 0.9 * this.near * this.near, 0.22);
     // The music is under everything, and hardly there.
     r.ease('drone', 0.22, 0.03);

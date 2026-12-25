@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { playNight } from './bot';
-import { GIVES, HOME_Y, ICE, Night, OPEN, SOLID, THIN, TUNE, W } from './sim';
+import { GIVES, HOME_Y, ICE, Night, OPEN, SOLID, THIN, TUNE, W, rng } from './sim';
 
 const DT = 1 / 60;
 const still = { mx: 0, my: 0 };
@@ -82,6 +82,16 @@ describe('ice', () => {
     expect(n.over).toEqual({ won: false, cause: 'icewater' });
   });
 
+  it('has its edge where the picture has it: rounded, not in squares', () => {
+    const n = flat();
+    n.ice[60 * W + 20] = OPEN;
+    expect(n.isOpen(20.5, 60.5)).toBe(true);
+    expect(n.isOpen(20.95, 60.5)).toBe(true);
+    // The corner of the square is drawn as ice.
+    expect(n.isOpen(20.95, 60.95)).toBe(false);
+    expect(n.isOpen(21.05, 60.5)).toBe(false);
+  });
+
   it('closes over water when strengthened twice', () => {
     const n = flat();
     paint(n, 20, 62, 1, OPEN);
@@ -106,6 +116,49 @@ describe('Lilja', () => {
     run(n, 7);
     expect(Math.hypot(n.lilja.x - n.signe.x, n.lilja.y - n.signe.y)).toBeLessThan(2);
   });
+
+  it('gets to her sister past rocks, crates and corners on real lakes', () => {
+    const lost: string[] = [];
+    let tried = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const roll = rng(seed * 77);
+      for (let go = 0; go < 12; go++) {
+        const n = new Night(seed);
+        // After the ice has gone, and then left as it is.
+        for (let i = 0; i < n.ice.length; i++) if (n.ice[i] === THIN) n.ice[i] = roll() < 0.35 ? OPEN : SOLID;
+        const dry = (x: number, y: number) => x > 0 && y > 0 && x < W && y < HOME_Y - 2 && !n.isOpen(x, y) && !n.isRock(x, y);
+        const free = (x: number, y: number) => dry(x, y) && n.things.every((t) => Math.hypot(t.x - x, t.y - y) > 0.8);
+        const from = { x: Math.floor(roll() * W) + 0.5, y: Math.floor(10 + roll() * (HOME_Y - 14)) + 0.5 };
+        if (!free(from.x, from.y)) continue;
+        // Everywhere she could walk to from there, nearest first.
+        const seen = new Set([n.at(from.x, from.y)]);
+        const queue = [from];
+        for (let q = 0; q < queue.length && q < 260; q++) {
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+            const p = { x: queue[q]!.x + dx, y: queue[q]!.y + dy };
+            if (seen.has(n.at(p.x, p.y)) || !free(p.x, p.y)) continue;
+            seen.add(n.at(p.x, p.y));
+            queue.push(p);
+          }
+        }
+        const to = queue[Math.floor(queue.length * (0.5 + roll() * 0.5))]!;
+        if (!to || queue.length < 40) continue;
+        tried++;
+        Object.assign(n.lilja, { ...from, found: true });
+        let there = false;
+        for (let t = 0; t < 14 && !there; t += DT * 2) {
+          Object.assign(n.signe, { ...to, vx: 0, vy: 0 });
+          n.warmth = 100;
+          n.wolves.length = 0;
+          n.step(DT * 2, still);
+          there = Math.hypot(n.lilja.x - to.x, n.lilja.y - to.y) < 2;
+        }
+        if (!there) lost.push(`${seed}: ${from.x},${from.y} to ${to.x},${to.y}, stopped at ${n.lilja.x.toFixed(1)},${n.lilja.y.toFixed(1)}`);
+      }
+    }
+    expect(tried).toBeGreaterThan(60);
+    expect(lost).toEqual([]);
+  }, 30_000);
 
   it('waits at the edge when there is no way, and comes when there is one', () => {
     const n = apart(false);

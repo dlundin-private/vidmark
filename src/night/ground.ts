@@ -13,7 +13,7 @@ out vec4 o;
 uniform vec2 uRes, uCam, uGrid, uSigne;
 uniform float uS, uYS, uT, uStory, uColour, uStorm, uSight;
 uniform vec4 uFires[6], uSky;
-uniform sampler2D uState, uNoise;
+uniform sampler2D uState, uNoise, uWater;
 
 // Randomness comes from a small texture: far cheaper on a phone than working it out per pixel.
 vec2 hash2(vec2 p){ return texelFetch(uNoise, ivec2(p) & 255, 0).rg; }
@@ -33,7 +33,9 @@ void main(){
   vec2 warp = vec2(fbm(p * 1.1), fbm(p * 1.1 + 40.0)) - 0.47;
   vec4 st = state(p + warp * 1.3);
   float n1 = fbm(p * 0.42), n2 = fbm(p * 1.7 + 9.0);
-  float open = smoothstep(0.31, 0.24, st.r);
+  // Water: the same edge as isOpen in sim.ts, and only a little noise on it, so that what looks like ice bears.
+  float wet = texture(uWater, (p + warp * 0.35 + (vec2(fbm(p * 3.7 + 21.0), fbm(p * 3.7 + 63.0)) - 0.47) * 0.35) / uGrid).r;
+  float open = smoothstep(0.44, 0.52, wet);
   float thin = smoothstep(0.93, 0.62, st.r) * (1.0 - open) * uStory;
   float land = smoothstep(0.2, 0.34, st.g);
   // Rock stands up a little: its top is drawn further up the screen than its foot.
@@ -73,7 +75,7 @@ void main(){
   float w1 = fbm(p * vec2(1.1, 2.1) + vec2(uT * 0.17, uT * 0.10)), w2 = fbm(p * vec2(1.6, 3.0) - vec2(uT * 0.13, 0.0));
   vec3 water = vec3(0.004, 0.016, 0.027) + vec3(0.03, 0.12, 0.13) * smoothstep(0.52, 0.72, w1 * 0.55 + w2 * 0.5);
   vec3 col = mix(ice, water, open);
-  float rim = smoothstep(0.17, 0.27, st.r) * smoothstep(0.42, 0.30, st.r) * (1.0 - land);
+  float rim = smoothstep(0.62, 0.50, wet) * smoothstep(0.30, 0.44, wet) * (1.0 - land);
   col += vec3(0.42, 0.60, 0.66) * rim * 0.8;
   col += vec3(0.25, 0.75, 0.9) * st.a * (0.35 + 0.65 * smoothstep(0.12, 0.0, c3)) * 0.6;
 
@@ -140,6 +142,9 @@ export class Ground {
   /** What is shown, easing toward what is: ice opens and closes, it doesn't blink. */
   private readonly shown = new Float32Array(W * H).fill(-1);
   private readonly strain = new Float32Array(W * H);
+  private readonly wet = new Uint8Array(W * H);
+  private readonly wetShown = new Float32Array(W * H);
+  private wetTex: WebGLTexture | null = null;
   colour = 1;
   private story = 1;
 
@@ -165,7 +170,7 @@ export class Ground {
     const a = gl.getAttribLocation(prog, 'a');
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['uRes', 'uCam', 'uGrid', 'uSigne', 'uS', 'uYS', 'uT', 'uStory', 'uColour', 'uStorm', 'uSight', 'uFires', 'uState', 'uNoise', 'uSky']) this.u.set(n, gl.getUniformLocation(prog, n));
+    for (const n of ['uRes', 'uCam', 'uGrid', 'uSigne', 'uS', 'uYS', 'uT', 'uStory', 'uColour', 'uStorm', 'uSight', 'uFires', 'uState', 'uNoise', 'uWater', 'uSky']) this.u.set(n, gl.getUniformLocation(prog, n));
     const noise = new Uint8Array(256 * 256 * 4);
     let r = 12345;
     for (let i = 0; i < noise.length; i++) {
@@ -181,6 +186,12 @@ export class Ground {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.activeTexture(gl.TEXTURE2);
+    this.wetTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.wetTex);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.uniform1i(this.u.get('uWater')!, 2);
+    gl.activeTexture(gl.TEXTURE0);
   }
 
   /** A new night starts with its own ice, at once. */
@@ -201,6 +212,10 @@ export class Ground {
       const was = this.shown[i]!;
       const now = was < 0 ? want : was + (want - was) * k;
       this.shown[i] = now;
+      const water = g === 0 && n.ice[i] === 0 ? 1 : 0;
+      // Water opens faster than it closes over: never dry-looking when it isn't.
+      this.wetShown[i]! += (water - this.wetShown[i]!) * (was < 0 ? 1 : water ? 1 - (1 - k) ** 3 : k);
+      this.wet[i] = this.wetShown[i]! * 255;
       this.strain[i]! += (n.stress[i]! - this.strain[i]!) * k;
       this.px[i * 4] = now * 255;
       this.px[i * 4 + 1] = g * 127;
@@ -208,6 +223,10 @@ export class Ground {
       this.px[i * 4 + 3] = n.glow[i]! * 255;
     }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.px);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, W, H, 0, gl.RED, gl.UNSIGNED_BYTE, this.wet);
+    gl.activeTexture(gl.TEXTURE0);
     const cw = this.canvas.width;
     const ch = this.canvas.height;
     gl.viewport(0, 0, cw, ch);
