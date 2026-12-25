@@ -249,7 +249,7 @@ describe('the films', () => {
     g.reload();
     expect(g.store.state.chapter).toBe(2);
     expect(A.hasKeepsake(g.store.state, 'whyYouLeft')).toBe(true);
-    const here = (g.place.people as { id?: string }[]).map((p) => p.id);
+    const here = (g.place.people as unknown as { id: string }[]).map((p) => p.id);
     expect(here).toContain('torvald');
     expect(here).not.toContain('lilja');
     expect(here).not.toContain('olle');
