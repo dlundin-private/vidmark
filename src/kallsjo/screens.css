@@ -1,0 +1,124 @@
+/* The journal, the dialogue, the Weaves, what people say to each other and the
+   end of the road, in One Night's look. The screens themselves are shared with
+   the first version, in src/scenes/. */
+:root { --ink: #eef3f8; --soft: #c5d2df; --dim: #9fb0c2; --warm: #ffc46b; --glow: #ffd9a3; --power: #8fe0ff; --line: rgba(190, 215, 240, 0.24); --deep: rgba(9, 16, 26, 0.96); --raised: rgba(28, 42, 60, 0.8); --serif: Georgia, 'Times New Roman', serif; --plain: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+
+:is(.dlg, .journal, .weave, .death) button { font: 600 16px/1.3 var(--plain); color: var(--ink); min-height: 44px; padding: 10px 18px; border-radius: 24px; border: 1px solid var(--line); background: var(--raised); cursor: pointer; }
+:is(.dlg, .journal, .weave, .death) button:focus-visible, .weave input:focus-visible { outline: 2px solid var(--power); outline-offset: 2px; }
+@media (hover: hover) { :is(.dlg, .journal, .weave, .death) button:hover { background: rgba(48, 68, 92, 0.9); } }
+
+/* Scrollbars that belong to the night. */
+:is(.dlg-box, .journal-panel, .weave-panel) { color-scheme: dark; scrollbar-color: rgba(190, 215, 240, 0.3) transparent; scrollbar-width: thin; }
+
+/* What is said, and what she can answer. */
+.dlg { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
+.dlg-box { position: relative; width: min(100%, 640px); max-height: 76dvh; overflow-y: auto; padding: 18px 22px max(22px, calc(env(safe-area-inset-bottom) + 14px)); background: var(--deep); border-top: 1px solid rgba(255, 214, 150, 0.4); border-radius: 22px 22px 0 0; font: 20px/1.45 var(--serif); cursor: pointer; touch-action: pan-y; }
+.dlg-speaker { margin-bottom: 6px; font: 600 15px/1.3 var(--plain); color: var(--warm); }
+.dlg-text { margin: 0; text-wrap: pretty; }
+.dlg-narration { font-style: italic; color: #c9d8e8; }
+.dlg-hint { margin-top: 4px; text-align: right; line-height: 1; font-size: 15px; color: var(--warm); animation: more 1.8s ease-in-out infinite; }
+@keyframes more { 50% { opacity: 0.35; } }
+.dlg-choices { display: grid; gap: 8px; cursor: default; }
+.dlg-text + .dlg-choices { margin-top: 14px; }
+.dlg button.dlg-choice { padding: 12px 16px; border-radius: 14px; text-align: left; font-size: 17px; }
+.dlg-key { font-weight: 500; color: var(--dim); }
+@media (hover: none) { .dlg-key { display: none; } }
+@media (max-height: 420px) { .dlg-box { font-size: 18px; padding: 12px 18px; } }
+
+/* Said to each other, over their heads. */
+.bubbles { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.bubble { position: absolute; left: 0; top: 0; max-width: min(260px, 64vw); padding: 8px 14px; border-radius: 16px; background: rgba(6, 12, 20, 0.84); border: 1px solid rgba(255, 214, 150, 0.4); font: 17px/1.35 var(--serif); text-wrap: balance; }
+.bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: rgba(6, 12, 20, 0.84); }
+
+/* The journal, and the Weaves: a sheet on a phone, a page on a table. */
+.journal, .weave { position: fixed; inset: 0; z-index: 16; display: flex; justify-content: center; align-items: flex-end; background: radial-gradient(ellipse at center, rgba(3, 7, 12, 0.5), rgba(3, 7, 12, 0.85)); }
+.journal-panel, .weave-panel { width: min(100%, 640px); max-height: calc(100dvh - max(14px, env(safe-area-inset-top))); overflow-y: auto; overscroll-behavior: contain; padding: 0 20px max(24px, calc(env(safe-area-inset-bottom) + 16px)); background: var(--deep); border-top: 1px solid rgba(255, 214, 150, 0.4); border-radius: 22px 22px 0 0; font: 18px/1.5 var(--serif); touch-action: pan-y; }
+.journal-panel { height: 92dvh; }
+@media (min-width: 700px) and (min-height: 560px) { .journal, .weave { align-items: center; } .journal-panel, .weave-panel { max-height: 88dvh; border: 1px solid rgba(255, 214, 150, 0.3); border-radius: 22px; } .journal-panel { height: 82dvh; } }
+.journal-head { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; margin: 0 -20px; padding: 12px 20px 10px; background: rgb(9, 16, 26); border-bottom: 1px solid var(--line); }
+.journal-title, .weave-head strong { margin: 0; font: 400 27px/1.2 var(--serif); color: var(--glow); }
+.journal-tabs { grid-column: 1 / -1; grid-row: 2; display: flex; gap: 6px; }
+.journal button.journal-tab { flex: 1 1 auto; padding: 8px 4px; border-color: transparent; background: none; font-size: clamp(13.5px, 3.9vw, 16px); color: var(--dim); }
+.journal button.journal-tab.active { border-color: rgba(255, 196, 107, 0.6); background: rgba(255, 196, 107, 0.12); color: var(--glow); }
+.journal button.journal-close, .weave-head button { width: 44px; padding: 0; font-size: 22px; font-weight: 400; }
+.journal-credits { margin-top: 28px; font: 14px/1.5 var(--plain); color: var(--dim); }
+.journal-panel h3, .weave-section { margin: 24px 0 8px; font: 600 16px/1.3 var(--plain); color: var(--warm); }
+.journal-lead { margin: 16px 0 12px; color: var(--soft); text-wrap: pretty; }
+.journal-empty { margin-top: 18px; font-style: italic; color: var(--dim); }
+.journal-line { margin: 6px 0; }
+
+.quest { margin: 10px 0 14px; padding: 14px 16px; border: 1px solid rgba(255, 196, 107, 0.35); border-radius: 16px; background: rgba(28, 42, 60, 0.45); }
+.quest.done { border-color: var(--line); background: none; color: var(--soft); }
+.quest-title, .person-name, .place-name, .keepsake-title, .hearth-name { font-size: 20px; line-height: 1.3; color: var(--glow); }
+.quest-giver, .person-standing { font: 14px/1.4 var(--plain); color: var(--dim); }
+.quest-summary { margin: 8px 0; }
+.quest-steps { margin: 10px 0 0; padding: 0; list-style: none; font: 16px/1.4 var(--plain); }
+.step { display: flex; gap: 8px; margin: 7px 0; }
+.step-mark { color: var(--warm); }
+.step.done { color: var(--dim); }
+.step.done .step-mark, .quest-outcome .step-mark { color: #9fdcb4; }
+.step.alt { color: var(--soft); font-style: italic; }
+.quest-outcome { margin: 8px 0 0; }
+
+.map-wrap { margin: 10px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: #0b1522; }
+.map-wrap canvas { display: block; width: 100%; height: auto; }
+.place { margin: 12px 0 16px; }
+.place-note, .place-hint, .place-learned { margin: 3px 0; }
+.place-hint { font-style: italic; color: var(--warm); }
+.place-learned { color: #a9dcf2; }
+
+.person { margin: 16px 0 20px; }
+.person-line { margin: 6px 0; padding-left: 14px; border-left: 2px solid rgba(255, 196, 107, 0.35); }
+.person-line.blurred { font-style: italic; opacity: 0.6; }
+.person-line.cold { border-color: rgba(143, 224, 255, 0.45); color: #c4d9ea; }
+
+.hearth-pyramid { display: grid; justify-items: center; gap: 6px; margin: 16px 0; }
+.hearth-block { padding: 10px 14px; border: 1px solid rgba(255, 196, 107, 0.55); border-radius: 14px; background: radial-gradient(circle at 50% 0, rgba(255, 180, 90, 0.3), rgba(60, 34, 16, 0.55)); text-align: center; }
+.hearth-block.base { width: 94%; border-color: rgba(143, 224, 255, 0.45); background: rgba(40, 90, 116, 0.32); }
+.hearth-block.base .hearth-name { color: #c4ecff; }
+.hearth-block.gone { opacity: 0.5; }
+.hearth-name { font-size: 18px; white-space: pre-wrap; }
+.hearth-memory { font-size: 16px; line-height: 1.35; font-style: italic; color: var(--soft); }
+
+.keepsake { display: grid; grid-template-columns: 50px 1fr; column-gap: 14px; margin: 18px 0; }
+.keepsake > * { grid-column: 2; }
+.keepsake-charm { grid-column: 1; grid-row: 1 / span 3; display: grid; place-items: center; width: 50px; height: 50px; border: 1.5px solid rgba(255, 205, 130, 0.65); border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255, 205, 130, 0.42), rgba(50, 28, 12, 0.85)); }
+.keepsake-charm svg { width: 28px; height: 28px; fill: none; stroke: #ffe2b0; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.keepsake-memory { margin: 3px 0; }
+.keepsake.gone { color: var(--dim); font-style: italic; }
+.keepsake.gone .keepsake-title { color: var(--dim); }
+.keepsake.gone .keepsake-charm { border: 1.5px dashed rgba(160, 175, 190, 0.35); background: none; }
+.keepsake.gone .keepsake-charm svg { opacity: 0.12; }
+.keepsake-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.journal button.keepsake-burn, .weave button.sure { border-color: rgba(255, 170, 90, 0.7); background: rgba(92, 44, 14, 0.95); color: var(--glow); }
+
+.weave-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; margin: 0 -20px; padding: 12px 20px 10px; background: rgb(9, 16, 26); border-bottom: 1px solid var(--line); }
+.weave-intro { margin: 14px 0; color: var(--soft); text-wrap: pretty; }
+.weave-section { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); font: 400 22px/1.3 var(--serif); color: var(--glow); }
+.weave-group { margin-top: 18px; }
+.weave-title { margin-bottom: 8px; font: 600 16px/1.3 var(--plain); color: var(--warm); }
+.weave-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.weave-explain { margin: 8px 0 0; color: var(--soft); font-size: 17px; }
+.weave button.weave-choice { display: inline-flex; align-items: center; gap: 7px; padding: 8px 15px; font-weight: 500; }
+.weave-choice svg { width: 22px; height: 22px; fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.weave button.weave-choice.active { border-color: var(--c, var(--warm)); box-shadow: 0 0 16px -5px var(--c, var(--warm)); background: rgba(255, 196, 107, 0.12); }
+.weave-saved, .weave-empty { width: 100%; padding: 10px 14px; border: 1px solid rgba(255, 214, 150, 0.35); border-radius: 14px; }
+.weave-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.weave-empty { border-style: dashed; border-color: var(--line); font-style: italic; color: var(--dim); }
+.weave-name { color: var(--glow); font-size: 19px; }
+.weave-dim { font: 14px/1.4 var(--plain); color: var(--dim); }
+.weave-away { margin: 18px 0 0; padding: 12px 16px; border: 1px solid rgba(255, 196, 107, 0.4); border-radius: 14px; color: var(--glow); }
+.weave-save-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.weave-save-row input { flex: 1 1 180px; min-width: 0; min-height: 48px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 24px; background: rgba(6, 12, 20, 0.8); color: var(--ink); font: 17px var(--serif); -webkit-user-select: text; user-select: text; }
+.weave-save-row input::placeholder { color: var(--dim); }
+.weave button.weave-save { flex: 1 1 auto; min-height: 48px; }
+.weave button.weave-save:not(.sure) { border-color: #ff8a70; background: #b9372a; color: #fff; }
+
+/* The end of the road, until she remembers it differently. */
+.death { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 26px; overflow: auto; background: radial-gradient(ellipse at center, rgba(5, 9, 15, 0.97) 40%, rgba(70, 8, 8, 0.96) 130%); animation: come 1.2s ease both; }
+.death-box { width: min(100%, 520px); text-align: center; font: 21px/1.5 var(--serif); }
+.death-box p { margin: 0 0 20px; text-wrap: balance; animation: come 1.2s ease both; }
+.death-box p:nth-child(2) { font-size: 28px; line-height: 1.3; color: var(--glow); }
+.death button { margin-top: 10px; min-height: 50px; padding: 12px 26px; border-color: rgba(255, 214, 150, 0.65); animation: come 1s ease both; }
+@keyframes come { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dlg-hint { animation: none; } }

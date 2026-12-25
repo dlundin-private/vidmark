@@ -26,8 +26,8 @@ The new game has chapters 1 and 2: Kallsjö, with the wolves on the ice road, an
 | 4 | Magic and the wolves | Done |
 | 5 | Films | Done |
 | 6 | Järnfors (chapter 2) | Done |
-| 7 | Journal, dialogue and Weave screens | Next |
-| 8 | Remove the old art and engine | |
+| 7 | Journal, dialogue and Weave screens | Done |
+| 8 | Remove the old art and engine | To be decided |
 
 The plan is in [docs/new-look.md](docs/new-look.md), with [one issue per step](https://github.com/dlundin-private/vidmark/milestone/1). All dialogue is a first draft.
 

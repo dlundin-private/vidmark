@@ -10,6 +10,8 @@ import { rememberedPeople } from '../systems/impressions';
 import { PLACES } from '../../content/data/places';
 import { ExploredMap } from '../state/explored';
 import type { Tile } from '../iso/types';
+import { CHARM, svg } from '../look/icons';
+import { dress } from './dress';
 
 /** What the Map page needs to know about the world. */
 export interface SketchSource {
@@ -37,6 +39,7 @@ type Page = 'quests' | 'map' | 'people' | 'hearth' | 'keepsakes';
 export class Journal {
   private readonly root: HTMLDivElement;
   private page: Page = 'quests';
+  private shown: Page | null = null;
   private source: SketchSource | null = null;
   /** The Keepsake whose Burn button was pressed once: the second press burns it. */
   private confirmingBurn: KeepsakeId | null = null;
@@ -45,9 +48,7 @@ export class Journal {
     private readonly store: GameStore,
     private readonly credits = 'Made with Phaser, ink and Howler. Sounds from Freesound and Kenney (CC0).',
   ) {
-    const style = document.createElement('style');
-    style.textContent = CSS;
-    document.head.appendChild(style);
+    dress(CSS);
     this.root = document.createElement('div');
     this.root.className = 'journal';
     this.root.hidden = true;
@@ -84,6 +85,7 @@ export class Journal {
 
   close(): void {
     this.root.hidden = true;
+    this.shown = null;
     this.confirmingBurn = null;
   }
 
@@ -100,11 +102,15 @@ export class Journal {
     }
     const close = button('×', () => this.close());
     close.className = 'journal-close';
-    panel.append(el('div', 'journal-head', [tabs, close]));
+    panel.append(el('div', 'journal-head', [el('h2', 'journal-title', 'Journal'), tabs, close]));
     const pages = { quests: () => this.quests(), map: () => this.map(), people: () => this.people(), hearth: () => this.hearth(), keepsakes: () => this.keepsakes() };
     panel.append(pages[this.page]());
     panel.append(el('div', 'journal-credits', this.credits));
+    // The same page again (a button pressed on it): stay where she was reading.
+    const at = this.shown === this.page ? (this.root.firstElementChild?.scrollTop ?? 0) : 0;
+    this.shown = this.page;
     this.root.replaceChildren(panel);
+    panel.scrollTop = at;
   }
 
   private quests(): HTMLElement {
@@ -120,10 +126,10 @@ export class Journal {
         el('p', 'quest-summary', q.def.summary),
       ]);
       if (q.outcome) {
-        body.append(el('p', 'quest-outcome', `✓ ${q.outcome.text}`));
+        body.append(el('p', 'quest-outcome', [el('span', 'step-mark', '✓'), ` ${q.outcome.text}`]));
       } else {
         const list = el('ul', 'quest-steps');
-        for (const s of q.steps) list.append(el('li', s.done ? 'step done' : s.alternative ? 'step alt' : 'step', `${s.done ? '☑' : '☐'} ${s.text}`));
+        for (const s of q.steps) list.append(el('li', s.done ? 'step done' : s.alternative ? 'step alt' : 'step', [el('span', 'step-mark', s.done ? '☑' : '☐'), ` ${s.text}`]));
         body.append(list);
       }
       return body;
@@ -227,8 +233,9 @@ export class Journal {
       // "Why you left" reads the way it formed at the end of chapter 1.
       const formedFor = s.flags.why_you_left_for;
       const memory = k.id === 'whyYouLeft' && typeof formedFor === 'string' ? capitalise(whyYouLeft(formedFor as ChapterOneRecord['lilja'])) : k.memory;
-      if (status === 'kept') return el('div', 'keepsake', [el('div', 'keepsake-title', k.title), el('p', 'keepsake-memory', memory), this.burnControls(k.id)]);
+      if (status === 'kept') return el('div', 'keepsake', [charm(k.id), el('div', 'keepsake-title', k.title), el('p', 'keepsake-memory', memory), this.burnControls(k.id)]);
       return el('div', 'keepsake gone', [
+        charm(k.id),
         el('div', 'keepsake-title', k.title),
         el('p', 'keepsake-memory', status === 'burned' ? 'Something used to be written here.' : 'Woven into something. You can feel its shape, not what it was.'),
       ]);
@@ -275,6 +282,10 @@ const WOOD = 11;
  */
 /** What one patch of the map is, as she'd sketch it. */
 type CellKind = 'lake' | 'cracked' | 'forest' | 'mountain' | 'land';
+
+/** Ink on paper, in the first version; what is seen by moonlight, in the new look. */
+const PAPER = { paper: '#ece2c9', drawn: 'rgba(255, 250, 238, 0.5)', lake: 'rgba(126, 156, 176, 0.3)', ink: '#3d3026', wood: '#55603f', rock: '#5c5248', crack: '#2f3e4b', house: '#d9cbaa', road: '#7a5f45', dot: '#7a2a20', name: '#2b221a', her: '#a3241a' };
+const NIGHT: typeof PAPER = { paper: '#0b1522', drawn: 'rgba(96, 124, 158, 0.3)', lake: 'rgba(60, 150, 190, 0.34)', ink: '#c3d6ea', wood: '#86a894', rock: '#8d9db4', crack: '#e6f6ff', house: '#6e4a30', road: '#d8b583', dot: '#ffc46b', name: '#fff1d8', her: '#ff6a55' };
 
 /** Tiles per sketched patch: she draws the shape of things, not every tile. */
 const PATCH = 4;
@@ -343,10 +354,11 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
   const P = (cx: number, cy: number) => { const [ix, iy] = iso(cx, cy); return [(ix - x0) * k, (iy - y0) * k] as const; };
   const centre = (cx: number, cy: number) => { const [x, y] = P(cx, cy); return [x + k, y + (k * TALL) / 2] as const; };
   const rnd = (a: number, b: number) => ((((a * 73856093) ^ (b * 19349663)) >>> 0) % 1000) / 1000;
-  const ink = '#3d3026';
+  const c = flat ? NIGHT : PAPER;
+  const ink = c.ink;
 
   // Paper.
-  g.fillStyle = '#ece2c9';
+  g.fillStyle = c.paper;
   g.fillRect(0, 0, canvas.width, canvas.height);
 
   // --- Washes: soft, overlapping blobs, so edges fade like pencil shading ---------
@@ -358,13 +370,18 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
       const i = at(cx, cy);
       if (seen[i]! <= 0.25 || !include(i)) continue;
       const [x, y] = centre(cx, cy);
+      // Seen from above, the lake fills its patches up to the shoreline.
+      if (flat && scale < 1.5) {
+        g.rect(x - k - 0.5, y - (k * TALL) / 2 - 0.5, 2 * k + 1, k * TALL + 1);
+        continue;
+      }
       g.moveTo(x + k * scale, y);
       g.ellipse(x, y, k * scale, k * scale * (flat ? 0.8 : 0.55), 0, 0, Math.PI * 2);
     }
     g.fill('nonzero');
   };
-  wash('rgba(255, 250, 238, 0.5)', 1.5, () => true); // the part of the page she has drawn on
-  wash('rgba(126, 156, 176, 0.3)', 1.1, (i) => kind[i] === 'lake' || kind[i] === 'cracked');
+  wash(c.drawn, 1.5, () => true); // the part of the page she has drawn on
+  wash(c.lake, 1.1, (i) => kind[i] === 'lake' || kind[i] === 'cracked');
 
   // --- The shoreline: one inked line where lake meets land ------------------------
   g.strokeStyle = ink;
@@ -400,21 +417,21 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
     const jx = (rnd(cx, cy) - 0.5) * k * 0.5;
     if (kind[i] === 'forest' && rnd(cy, cx) < 0.4) {
       // A little birch: a stroke with a small round crown.
-      g.strokeStyle = '#55603f';
+      g.strokeStyle = c.wood;
       g.beginPath(); g.moveTo(x + jx, y + k * 0.25); g.lineTo(x + jx, y - k * 0.35); g.stroke();
       g.beginPath(); g.arc(x + jx, y - k * 0.42, k * 0.17, 0, Math.PI * 2); g.stroke();
     }
     if (kind[i] === 'mountain' && (cx * 2 + cy) % 3 === 0) {
-      g.strokeStyle = '#5c5248';
+      g.strokeStyle = c.rock;
       g.beginPath(); g.moveTo(x - k * 0.55, y + k * 0.3); g.lineTo(x - k * 0.05 + jx * 0.3, y - k * 0.45); g.lineTo(x + k * 0.5, y + k * 0.3); g.stroke();
     }
     if (kind[i] === 'cracked') {
-      g.strokeStyle = '#2f3e4b';
+      g.strokeStyle = c.crack;
       g.beginPath(); g.moveTo(x - k * 0.7, y); g.lineTo(x - k * 0.25, y - k * 0.15); g.lineTo(x + k * 0.1, y + k * 0.12); g.lineTo(x + k * 0.7, y - k * 0.05); g.stroke();
     }
     if (building[i]) {
       g.strokeStyle = ink;
-      g.fillStyle = '#d9cbaa';
+      g.fillStyle = c.house;
       g.beginPath();
       g.moveTo(x - k * 0.22, y + k * 0.15); g.lineTo(x - k * 0.22, y - k * 0.08); g.lineTo(x, y - k * 0.28);
       g.lineTo(x + k * 0.22, y - k * 0.08); g.lineTo(x + k * 0.22, y + k * 0.15); g.closePath();
@@ -422,7 +439,7 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
     }
   }
   // Roads: dashes from patch to neighbouring road patch.
-  g.strokeStyle = '#7a5f45';
+  g.strokeStyle = c.road;
   g.lineWidth = Math.max(1, k * 0.08);
   g.setLineDash([k * 0.25, k * 0.2]);
   for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) {
@@ -432,6 +449,9 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
     for (const [dx, dy] of [[1, 0], [0, 1]]) {
       const j = at(cx + dx!, cy + dy!);
       if (j < 0 || !road[j] || !isSeen(cx + dx!, cy + dy!)) continue;
+      // A street two patches wide is still one line.
+      const [a, b] = [at(cx - dy!, cy - dx!), at(cx - dy! + dx!, cy - dx! + dy!)];
+      if (flat && a >= 0 && b >= 0 && road[a] && road[b]) continue;
       const [x2, y2] = centre(cx + dx!, cy + dy!);
       g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
     }
@@ -449,25 +469,38 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
   for (const p of src.places) {
     if (!found.includes(p.id)) continue;
     const [dx, dy] = tile(p.tile);
-    g.fillStyle = '#7a2a20';
+    g.fillStyle = c.dot;
     g.beginPath(); g.arc(dx, dy, Math.max(3, 3 * dpr), 0, Math.PI * 2); g.fill();
     const w = g.measureText(p.name).width;
     let y = dy - fontPx * 0.6;
     let rect = { x0: dx - w / 2, y0: y - fontPx, x1: dx + w / 2, y1: y + 3 };
     if (!free(rect)) { y = dy + fontPx * 1.35; rect = { x0: dx - w / 2, y0: y - fontPx, x1: dx + w / 2, y1: y + 3 }; }
     taken.push(rect);
-    g.fillStyle = '#2b221a';
+    if (flat) {
+      g.strokeStyle = 'rgba(6, 12, 20, 0.85)';
+      g.lineWidth = fontPx * 0.24;
+      g.lineJoin = 'round';
+      g.strokeText(p.name, dx, y);
+    }
+    g.fillStyle = c.name;
     g.fillText(p.name, dx, y);
   }
   // Where she is now: a small cross.
   const [mx, my] = tile(src.signe());
   const r = Math.max(5, 5 * dpr);
-  g.strokeStyle = '#a3241a';
+  g.strokeStyle = c.her;
   g.lineWidth = Math.max(2, 2 * dpr);
   g.beginPath();
   g.moveTo(mx - r, my - r); g.lineTo(mx + r, my + r);
   g.moveTo(mx + r, my - r); g.lineTo(mx - r, my + r);
   g.stroke();
+}
+
+/** A Keepsake's small drawing. */
+function charm(id: KeepsakeId): HTMLElement {
+  const node = el('div', 'keepsake-charm');
+  node.innerHTML = svg(CHARM[id] ?? '');
+  return node;
 }
 
 function capitalise(text: string): string {
@@ -499,6 +532,7 @@ const CSS = `
   font: 17px/1.45 Georgia, 'Times New Roman', serif; touch-action: pan-y; }
 .journal-head { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -12px; padding: 4px 0 8px;
   background: rgba(22, 20, 17, 0.98); }
+.journal-title, .keepsake-charm { display: none; }
 .journal-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .journal-tab { background: none; color: #b9ad97; border: 1px solid #4a4337; border-radius: 6px; padding: 8px 14px; font: 16px system-ui, sans-serif; cursor: pointer; }
 .journal-credits { margin-top: 22px; color: #8d8370; font: 13px system-ui, sans-serif; }

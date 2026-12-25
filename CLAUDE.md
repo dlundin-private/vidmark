@@ -66,7 +66,8 @@ src/
   kallsjo/         the new game (both districts)
   night/           One Night, the prototype of the new look
   main.ts          the first version: Phaser config and boot
-  scenes/          the first version's scenes; journal and dialogue box, used by both
+  scenes/          the first version's scenes; journal, dialogue box and Weave screen, used by both
+                   (the new game's look for them: src/kallsjo/screens.css)
   iso/             the first version: tile <-> screen conversion, picking, depth
   state/           GameState type, actions, save/load
   systems/         movement, pathfinding, magic, combat, dialogue bridge

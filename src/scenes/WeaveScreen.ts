@@ -1,3 +1,5 @@
+import { CRAFT, svg } from '../look/icons';
+import { dress } from './dress';
 import { ACTIONS, MODIFIERS, TARGETS, type CraftAction, type WeaveModifier, type WeaveTarget } from '../../content/data/craft';
 import { KEEPSAKES } from '../../content/data/keepsakes';
 import { NPCS } from '../../content/data/npcs';
@@ -24,15 +26,15 @@ export class WeaveScreen {
   private modifier: WeaveModifier | null = 'trigger';
   private anchor: WeaveAnchor | null = null;
   private name = '';
+  /** The memory that was about to be consumed: the second press does it. */
+  private confirming = '';
 
   constructor(
     private readonly store: GameStore,
     /** True while Signe is by the fire at home, where she can shape and refocus. */
     private readonly atHome: () => boolean,
   ) {
-    const style = document.createElement('style');
-    style.textContent = CSS;
-    document.head.appendChild(style);
+    dress(CSS);
     this.root = document.createElement('div');
     this.root.className = 'weave';
     this.root.hidden = true;
@@ -53,12 +55,14 @@ export class WeaveScreen {
   }
 
   open(): void {
+    this.confirming = '';
     this.root.hidden = false;
     this.render();
   }
 
   close(): void {
     this.root.hidden = true;
+    this.root.replaceChildren();
   }
 
   private render(): void {
@@ -81,7 +85,7 @@ export class WeaveScreen {
     this.carried(panel, home);
     if (!home) {
       panel.append(el('p', 'weave-away', 'Shaping a new Weave, or changing which ones you carry, takes quiet. Do it by the fire at home: tap your house.'));
-      this.root.replaceChildren(panel);
+      this.show(panel);
       return;
     }
 
@@ -90,7 +94,7 @@ export class WeaveScreen {
     const modifierDef = MODIFIERS.find((m) => m.id === this.modifier);
     panel.append(
       el('div', 'weave-section', 'Shape a new Weave'),
-      group('1. What it does', ACTIONS.map((a) => choice(a.name, this.action === a.id, () => { this.action = a.id; this.render(); })), actionDef.description),
+      group('1. What it does', ACTIONS.map((a) => choice(a.name, this.action === a.id, () => { this.action = a.id; this.render(); }, CRAFT[a.id])), actionDef.description),
       group('2. What it works on', TARGETS.filter((x) => allowedTargets(this.action).includes(x.id))
         .map((x) => choice(x.name, this.target === x.id, () => { this.target = x.id; this.render(); })), targetDef.description),
       group('3. Extra twist (modifier)', [
@@ -113,11 +117,16 @@ export class WeaveScreen {
     const justTheAction = this.target === 'object' && this.modifier === null && !this.anchor;
     if (justTheAction) {
       panel.append(el('p', 'weave-away', `That is just ${actionDef.name}, which you can always do from the bar. Add a twist, aim it at the ice, or bind it to a memory.`));
-      this.root.replaceChildren(panel);
+      this.show(panel);
       return;
     }
-    const save = btn(this.anchor ? `Consume and save · ${cost} Power to cast` : `Save · ${cost} Power to cast`, () => {
-      if (this.anchor && !confirm(`${anchorName(this.anchor)} will be consumed into this Weave for good. ${anchorCost(this.anchor)}`)) return;
+    const asked = this.anchor !== null && this.confirming === JSON.stringify(this.anchor);
+    const save = btn(asked ? 'Yes, consume it for good' : this.anchor ? `Consume and save · ${cost} Power to cast` : `Save · ${cost} Power to cast`, () => {
+      if (this.anchor && !asked) {
+        this.confirming = JSON.stringify(this.anchor);
+        return this.render();
+      }
+      this.confirming = '';
       const weave = {
         id: `w${Date.now().toString(36)}`,
         name: this.name.trim() || autoName,
@@ -131,12 +140,20 @@ export class WeaveScreen {
       this.anchor = null;
       this.render();
     });
-    save.className = 'weave-save';
+    save.className = asked ? 'weave-save sure' : 'weave-save';
     const full = A.heldWeaves(state).length >= t.weaveSlots;
-    if (full) save.textContent += ' (known, not carried: slots full)';
+    if (full && !asked) save.textContent += ' (known, not carried: slots full)';
+    if (asked && this.anchor) panel.append(el('p', 'weave-away', `${anchorName(this.anchor)} will be consumed into this Weave for good. ${anchorCost(this.anchor)}`));
     panel.append(el('div', 'weave-save-row', '', [nameInput, save]));
 
+    this.show(panel);
+  }
+
+  /** Puts the new page where the old one was, scrolled as far. */
+  private show(panel: HTMLElement): void {
+    const at = this.root.firstElementChild?.scrollTop ?? 0;
     this.root.replaceChildren(panel);
+    panel.scrollTop = at;
   }
 
   /** The Weaves she carries (slots) and the ones she knows; at home she can refocus. */
@@ -182,8 +199,12 @@ function group(title: string, children: HTMLElement[], explain: string): HTMLEle
   return el('div', 'weave-group', '', [el('div', 'weave-title', title), el('div', 'weave-choices', '', children), el('p', 'weave-explain', explain)]);
 }
 
-function choice(label: string, active: boolean, onClick: () => void): HTMLElement {
+function choice(label: string, active: boolean, onClick: () => void, look?: { colour: string; icon: string }): HTMLElement {
   const b = btn(label, onClick);
+  if (look) {
+    b.style.setProperty('--c', look.colour);
+    b.insertAdjacentHTML('afterbegin', svg(look.icon));
+  }
   b.className = active ? 'weave-choice active' : 'weave-choice';
   return b;
 }
@@ -217,6 +238,7 @@ const CSS = `
 .weave-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: #8fa0b3; margin-bottom: 6px; }
 .weave-choices { display: flex; flex-wrap: wrap; gap: 6px; }
 .weave-choice { background: #1b2029; color: #e4e9ef; border: 1px solid #3a4250; border-radius: 5px; padding: 8px 12px; font: inherit; cursor: pointer; }
+.weave-choice svg { display: none; }
 .weave-choice.active { border-color: #f0c674; color: #f0c674; }
 .weave-save-row { display: flex; gap: 8px; margin-top: 14px; }
 .weave-save-row input { flex: 1; min-width: 0; background: #1b2029; color: #e4e9ef; border: 1px solid #3a4250; border-radius: 5px; padding: 6px 8px; font: inherit; }

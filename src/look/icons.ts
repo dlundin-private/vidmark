@@ -20,3 +20,13 @@ export const KIN: Record<'bolster' | 'calm' | 'heal' | 'sense', { colour: string
 };
 
 export const svg = (d: string): string => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+
+/** Her Keepsakes, as small charms. */
+export const CHARM: Record<string, string> = {
+  swim: '<path d="M3 17c2-1.600 4-1.600 6 0s4 1.600 6 0 4-1.600 6 0M3 21c2-1.600 4-1.600 6 0s4 1.600 6 0 4-1.600 6 0M7 13l5-5 3 3 3-1"/><circle cx="16.500" cy="5" r="2"/>',
+  coat: '<path d="M9 3 5 6l-2 8 3 1v6h12v-6l3-1-2-8-4-3-3 3ZM12 6v15"/>',
+  story: '<path d="M12 6c-2-1.700-5-2-9-2v14c4 0 7 .3 9 2 2-1.700 5-2 9-2V4c-4 0-7 .3-9 2ZM12 6v14"/>',
+  shame: '<path d="M2 12c3-5 6.500-7 10-7s7 2 10 7c-3 5-6.500 7-10 7s-7-2-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  whyYouLeft: '<path d="M4 21c2-5 6-5 8-9s1-6 4-9M13 3h4v4"/><path d="M9 21c1.500-2.500 4-3 5.500-5"/>',
+  name: '<path d="M4 19c4-2 9-9 10-13 .5-2-1.500-2.500-2.500-.5C9.500 9.500 9 15 11 16.500c2 1 4-2 5-4 0 2 1 3.500 4 2.500M4 21h16"/>',
+};

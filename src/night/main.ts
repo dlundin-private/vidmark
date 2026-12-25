@@ -1,7 +1,7 @@
 import { sound } from '../audio/sound';
 import { Camera } from '../look/camera';
 import { Ground } from '../look/ground';
-import { CRAFT, svg } from '../look/icons';
+import { CHARM, CRAFT, svg } from '../look/icons';
 import type { Scene, Sky } from '../look/scene';
 import { fitCanvases } from '../look/stage';
 import { NightFigures, type Aim } from './figures';
@@ -20,10 +20,10 @@ const SPELLS: { id: Spell; name: string; colour: string; icon: string }[] = [
   { id: 'mend', name: 'Mend', ...CRAFT.mend },
 ];
 const CHARMS: { id: Keepsake; icon: string }[] = [
-  { id: 'swim', icon: '<path d="M3 17c2-1.600 4-1.600 6 0s4 1.600 6 0 4-1.600 6 0M3 21c2-1.600 4-1.600 6 0s4 1.600 6 0 4-1.600 6 0M7 13l5-5 3 3 3-1"/><circle cx="16.500" cy="5" r="2"/>' },
-  { id: 'coat', icon: '<path d="M9 3 5 6l-2 8 3 1v6h12v-6l3-1-2-8-4-3-3 3ZM12 6v15"/>' },
-  { id: 'story', icon: '<path d="M12 6c-2-1.700-5-2-9-2v14c4 0 7 .3 9 2 2-1.700 5-2 9-2V4c-4 0-7 .3-9 2ZM12 6v14"/>' },
-  { id: 'shame', icon: '<path d="M2 12c3-5 6.500-7 10-7s7 2 10 7c-3 5-6.500 7-10 7s-7-2-10-7Z"/><circle cx="12" cy="12" r="3"/>' },
+  { id: 'swim', icon: CHARM.swim! },
+  { id: 'coat', icon: CHARM.coat! },
+  { id: 'story', icon: CHARM.story! },
+  { id: 'shame', icon: CHARM.shame! },
 ];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] {

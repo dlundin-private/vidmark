@@ -1,3 +1,5 @@
+import { dress } from './dress';
+
 /**
  * Speech bubbles over people's heads (meetings between villagers), and the
  * death screen. HTML over the game, like the dialogue box, so text stays
@@ -18,9 +20,7 @@ export class SpeechBubbles {
   private clock = 0;
 
   constructor(private readonly msPerLine: number) {
-    const style = document.createElement('style');
-    style.textContent = BUBBLE_CSS;
-    document.head.appendChild(style);
+    dress(BUBBLE_CSS);
     this.root = document.createElement('div');
     this.root.className = 'bubbles';
     document.body.appendChild(this.root);
@@ -68,9 +68,7 @@ export class DeathScreen {
   private readonly root: HTMLDivElement;
 
   constructor() {
-    const style = document.createElement('style');
-    style.textContent = DEATH_CSS;
-    document.head.appendChild(style);
+    dress(DEATH_CSS);
     this.root = document.createElement('div');
     this.root.className = 'death';
     this.root.hidden = true;

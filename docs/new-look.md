@@ -126,6 +126,14 @@ The district, the seven people, Kin, the side quests and the dam.
 Same typefaces, colours and icons as One Night, readable on a phone.
 **Done when** no screen looks as if it belongs to the old game.
 
+**Done 25 December 2026.** The dialogue, the journal, the Weaves, what people say to each other and the death screen have One Night's typefaces, colours and icons. On a phone they come up as sheets from the bottom, with buttons big enough for a thumb.
+
+- **One stylesheet:** `src/kallsjo/screens.css`. The screens are shared with the first version, which keeps its own look (`src/scenes/dress.ts` tells them apart).
+- **What was said stays** on the screen while she chooses what to answer.
+- **The map** is drawn in night colours instead of ink on paper.
+- **Binding a memory to a Weave** asks a second time on the screen itself, not in the browser's own box.
+- **A page stays where it was scrolled** when a button on it is pressed.
+
 ### 8. The swap ([#8](https://github.com/dlundin-private/vidmark/issues/8))
 The front page, the README and CLAUDE.md were changed early, after step 3. What is left, in one pull request: old sprites, Phaser and the old scenes are removed, and `docs/design.md` stops saying isometric, pixel art and Phaser.
 **Needs a decision from Daniel first:** does the old game stay at `classic.html`, or only as the tag?

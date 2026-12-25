@@ -1,5 +1,6 @@
 import type { NpcId } from '../../content/data/npcs';
 import type { DialogueRunner, DialogueStep } from '../systems/dialogue';
+import { dress } from './dress';
 
 /**
  * The dialogue box: an HTML overlay so text stays readable at any zoom and on
@@ -10,11 +11,11 @@ export class DialogueBox {
   private readonly root: HTMLDivElement;
   private step: DialogueStep = { kind: 'end' };
   private onClose: (() => void) | null = null;
+  /** What was said last: it stays while she chooses what to answer. */
+  private said: HTMLElement[] = [];
 
   constructor(private readonly runner: DialogueRunner) {
-    const style = document.createElement('style');
-    style.textContent = CSS;
-    document.head.appendChild(style);
+    dress(CSS);
     this.root = document.createElement('div');
     this.root.className = 'dlg';
     this.root.hidden = true;
@@ -35,6 +36,7 @@ export class DialogueBox {
   open(who: NpcId | string, onClose: () => void): void {
     this.runner.start(who);
     this.onClose = onClose;
+    this.said = [];
     this.root.hidden = false;
     this.advance();
   }
@@ -64,18 +66,21 @@ export class DialogueBox {
     const box = document.createElement('div');
     box.className = 'dlg-box';
     if (step.kind === 'line') {
-      if (step.speaker) box.append(el('div', 'dlg-speaker', step.speaker));
-      box.append(el('p', step.speaker ? 'dlg-text' : 'dlg-text dlg-narration', step.text));
-      box.append(el('div', 'dlg-hint', '▾'));
+      this.said = [
+        ...(step.speaker ? [el('div', 'dlg-speaker', step.speaker)] : []),
+        el('p', step.speaker ? 'dlg-text' : 'dlg-text dlg-narration', step.text),
+      ];
+      box.append(...this.said, el('div', 'dlg-hint', '▾'));
     } else if (step.kind === 'choices') {
       const list = el('div', 'dlg-choices', '');
       step.options.forEach((option, i) => {
-        const b = el('button', 'dlg-choice', `${i + 1}. ${option}`);
+        const b = el('button', 'dlg-choice', '');
+        b.append(el('span', 'dlg-key', `${i + 1}. `), option);
         b.type = 'button';
         b.addEventListener('click', () => this.choose(i));
         list.append(b);
       });
-      box.append(list);
+      box.append(...this.said, list);
     }
     this.root.replaceChildren(box);
   }
@@ -114,6 +119,7 @@ const CSS = `
 .dlg-text { margin: 0; }
 .dlg-narration { font-style: italic; color: #b9c1ca; }
 .dlg-hint { position: absolute; right: 12px; bottom: 6px; color: #6f7c8a; font-size: 12px; }
+.dlg-text + .dlg-choices { margin-top: 12px; }
 .dlg-choices { display: grid; gap: 6px; cursor: default; }
 .dlg-choice { text-align: left; background: #1b2029; color: #e4e9ef; border: 1px solid #3a4250; border-radius: 4px;
   padding: 10px 13px; font: inherit; font-size: 18px; cursor: pointer; }
