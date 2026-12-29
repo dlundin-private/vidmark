@@ -6,6 +6,9 @@
 :is(.dlg, .journal, .weave, .death) button:focus-visible, .weave input:focus-visible { outline: 2px solid var(--power); outline-offset: 2px; }
 @media (hover: hover) { :is(.dlg, .journal, .weave, .death) button:hover { background: rgba(48, 68, 92, 0.9); } }
 
+/* They take the focus themselves when a pressed button is drawn anew. */
+:is(.journal, .weave):focus { outline: none; }
+
 /* Scrollbars that belong to the night. */
 :is(.dlg-box, .journal-panel, .weave-panel) { color-scheme: dark; scrollbar-color: rgba(190, 215, 240, 0.3) transparent; scrollbar-width: thin; }
 

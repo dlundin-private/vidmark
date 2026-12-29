@@ -35,6 +35,7 @@ export class WeaveScreen {
     this.root = document.createElement('div');
     this.root.className = 'weave';
     this.root.hidden = true;
+    this.root.tabIndex = -1; // so that keys still reach it when a pressed button is drawn anew
     this.root.addEventListener('click', (e) => {
       if (e.target === this.root) this.close();
     });
@@ -149,7 +150,9 @@ export class WeaveScreen {
   /** Puts the new page where the old one was, scrolled as far. */
   private show(panel: HTMLElement): void {
     const at = this.root.firstElementChild?.scrollTop ?? 0;
+    const focused = this.root.contains(document.activeElement);
     this.root.replaceChildren(panel);
+    if (focused) this.root.focus({ preventScroll: true });
     panel.scrollTop = at;
   }
 

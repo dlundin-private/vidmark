@@ -47,6 +47,7 @@ export class Journal {
     this.root = document.createElement('div');
     this.root.className = 'journal';
     this.root.hidden = true;
+    this.root.tabIndex = -1; // so that keys still reach it when a pressed button is drawn anew
     this.root.addEventListener('click', (e) => {
       if (e.target === this.root) this.close();
     });
@@ -85,6 +86,7 @@ export class Journal {
   }
 
   private render(): void {
+    const focused = this.root.contains(document.activeElement);
     const panel = el('div', 'journal-panel');
     const tabs = el('div', 'journal-tabs');
     for (const [id, label] of [['quests', 'Quests'], ['map', 'Map'], ['people', 'People'], ['hearth', 'Hearth'], ['keepsakes', 'Keepsakes']] as const) {
@@ -105,6 +107,7 @@ export class Journal {
     const at = this.shown === this.page ? (this.root.firstElementChild?.scrollTop ?? 0) : 0;
     this.shown = this.page;
     this.root.replaceChildren(panel);
+    if (focused) this.root.focus({ preventScroll: true });
     panel.scrollTop = at;
   }
 
@@ -462,16 +465,18 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
     g.fillStyle = c.dot;
     g.beginPath(); g.arc(dx, dy, Math.max(3, 3 * dpr), 0, Math.PI * 2); g.fill();
     const w = g.measureText(p.name).width;
+    // A name near the edge is moved in, so that it can be read.
+    const x = Math.max(w / 2 + 6, Math.min(canvas.width - w / 2 - 6, dx));
     let y = dy - fontPx * 0.6;
-    let rect = { x0: dx - w / 2, y0: y - fontPx, x1: dx + w / 2, y1: y + 3 };
-    if (!free(rect)) { y = dy + fontPx * 1.35; rect = { x0: dx - w / 2, y0: y - fontPx, x1: dx + w / 2, y1: y + 3 }; }
+    let rect = { x0: x - w / 2, y0: y - fontPx, x1: x + w / 2, y1: y + 3 };
+    if (!free(rect)) { y = dy + fontPx * 1.35; rect = { x0: x - w / 2, y0: y - fontPx, x1: x + w / 2, y1: y + 3 }; }
     taken.push(rect);
     g.strokeStyle = 'rgba(6, 12, 20, 0.85)';
     g.lineWidth = fontPx * 0.24;
     g.lineJoin = 'round';
-    g.strokeText(p.name, dx, y);
+    g.strokeText(p.name, x, y);
     g.fillStyle = c.name;
-    g.fillText(p.name, dx, y);
+    g.fillText(p.name, x, y);
   }
   // Where she is now: a small cross.
   const [mx, my] = tile(src.signe());
