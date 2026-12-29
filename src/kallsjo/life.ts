@@ -285,7 +285,8 @@ export class Life {
     return () => {
       this.talking = null;
       if (store.state.domains.length > domains) {
-        tell.announce('A new domain: Kin', 'You can feel the living now the way you feel the made: how they hold, and where they hurt. Kin is beside your Craft.');
+        if (store.state.domains.at(-1) === 'thought') tell.announce('A new domain: Thought', 'You can feel what goes on in other people now, like voices through a wall. What you can do with it is not written yet.');
+        else tell.announce('A new domain: Kin', 'You can feel the living now the way you feel the made: how they hold, and where they hurt. Kin is beside your Craft.');
         tell.sound('chime');
       }
       if (!wasHollow && store.state.npcs[who].hollowed) {
@@ -330,8 +331,15 @@ export class Life {
     const { state } = this.store;
     if (chapterOneCanEnd(state)) return 'Rest at home? The road across the ice is open now. Anything could come over it by morning.';
     if (chapterTwoCanEnd(state)) return 'Rest at the inn? Whatever the dam is now, there is nothing left here that needs you. In the morning the road north is open.';
-    if (state.map === 'runhem') return `${isNight(state) ? 'It is the middle of the night. The fire in the hall is still in.' : 'There is a bench by the fire, and nobody in the hall yet: that part of the story is not written.'} Power refills when you rest, a wound heals, and what your magic has done fades.`;
+    if (state.map === 'runhem') return `${isNight(state) ? 'Everyone is asleep in there. The fire is still in.' : this.bench} Power refills when you rest, a wound heals, and what your magic has done fades.`;
     return `Rest ${state.map === 'kallsjo' ? 'by the fire' : 'at the inn'}? Power refills, a wound heals, and what your magic has done fades.`;
+  }
+
+  /** How Runhem's hall takes her in: word of her came before she did, and so did those who lost their homes. */
+  private get bench(): string {
+    const { chapters, flags } = this.store.state;
+    const room = chapters.some((c) => c.villageKnew) ? 'There is room on the bench by the fire. There is more of it when you have sat down.' : 'There is a bench by the fire, and somebody moves up to make room.';
+    return flags.dam_outcome === 'broken' ? `${room} People from Järnfors lie along the walls.` : room;
   }
 
   /** A night by the fire. In Järnfors it brings the bell, or the break, nearer. In Runhem she can be up again before morning. */
@@ -536,9 +544,14 @@ export class Life {
     ]);
   }
 
-  /** Not to be met where they usually are: gone, or Knut while he is up on the crest. */
+  /** Indoors, by night. */
+  private asleep(id: NpcId): boolean {
+    return isNight(this.store.state) && !!NPCS.find((n) => n.id === id)!.sleeps;
+  }
+
+  /** Not to be met where they usually are: gone, asleep, or Knut while he is up on the crest. */
   private away(id: NpcId): boolean {
-    return !!this.store.state.npcs[id].gone || (id === 'knut' && this.foes?.kind === 'thief');
+    return !!this.store.state.npcs[id].gone || this.asleep(id) || (id === 'knut' && this.foes?.kind === 'thief');
   }
 
   // --- Magic ------------------------------------------------------------------------------------------
@@ -992,7 +1005,7 @@ export class Life {
     const s = this.signe;
     for (const p of this.people) {
       const n = state.npcs[p.id];
-      if (n.gone) this.sim.setGone(p.id);
+      this.sim.setGone(p.id, !!n.gone || this.asleep(p.id));
       this.sim.setHollow(p.id, n.hollowed);
       p.hollow = n.hollowed;
       const v = this.sim.visualOf(p.id);
@@ -1067,7 +1080,7 @@ export class Life {
   private within(range: number): NpcId[] {
     const { state } = this.store;
     return this.people
-      .filter((p) => !state.npcs[p.id].hollowed && !state.npcs[p.id].gone && Math.hypot(p.x - this.signe.x, p.y - this.signe.y) <= range)
+      .filter((p) => !state.npcs[p.id].hollowed && !this.away(p.id) && Math.hypot(p.x - this.signe.x, p.y - this.signe.y) <= range)
       .map((p) => p.id);
   }
 

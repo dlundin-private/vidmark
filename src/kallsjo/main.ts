@@ -247,7 +247,7 @@ function northward(): void {
 
 /** Chapter 2 is over: as far as the story is written, but not as far as she can walk. */
 function theEnd(): void {
-  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem. You can walk there, by day and by night, but its people and their story are not written yet. Your game is kept.', [
+  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem. You can walk there, by day and by night, and meet its people, but what happens to them is not written yet. Your game is kept.', [
     { label: 'Go north to Runhem', main: true, run: () => life.travel('runhem') },
     { label: 'Stay in Järnfors a while', run: () => undefined },
     { label: 'Start over', run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },

@@ -3,9 +3,9 @@ import { Moor } from './moor';
 import type { Body } from './scene';
 
 // The people of Vidmark, the same whichever page they are on: Signe, Lilja,
-// and those who live in Kallsjö and Järnfors. Where they are and why is up to the game.
+// and those who live in Kallsjö, Järnfors and Runhem. Where they are and why is up to the game.
 
-export type Villager = 'torvald' | 'ebbe' | 'hermit' | 'gerda' | 'olle' | 'hollow' | 'edda' | 'brita' | 'halvar' | 'gudmund' | 'clerk' | 'arn' | 'knut' | 'thief';
+export type Villager = 'torvald' | 'ebbe' | 'hermit' | 'gerda' | 'olle' | 'hollow' | 'edda' | 'brita' | 'halvar' | 'gudmund' | 'clerk' | 'arn' | 'knut' | 'thief' | 'ylva' | 'ragna' | 'eskil' | 'sten' | 'hedda' | 'nils' | 'vidar';
 type Turned = Body & { face: number };
 
 const VILLAGERS: Record<Villager, { size: number; coat: RGB; hood: RGB; wide: number }> = {
@@ -22,6 +22,13 @@ const VILLAGERS: Record<Villager, { size: number; coat: RGB; hood: RGB; wide: nu
   clerk: { size: 1.02, coat: [38, 44, 66], hood: [30, 32, 44], wide: 0 },
   arn: { size: 0.68, coat: [142, 118, 92], hood: [120, 84, 56], wide: 0.08 },
   knut: { size: 1.12, coat: [96, 58, 42], hood: [54, 44, 40], wide: 0.02 },
+  ylva: { size: 1.04, coat: [168, 84, 58], hood: [236, 214, 176], wide: 0.12 },
+  ragna: { size: 0.88, coat: [58, 82, 74], hood: [226, 222, 214], wide: 0.1 },
+  eskil: { size: 0.72, coat: [70, 122, 148], hood: [206, 84, 60], wide: 0.06 },
+  sten: { size: 1.1, coat: [84, 78, 70], hood: [58, 52, 50], wide: 0.1 },
+  hedda: { size: 1, coat: [122, 106, 62], hood: [96, 128, 110], wide: 0.09 },
+  nils: { size: 1.1, coat: [146, 122, 88], hood: [150, 92, 62], wide: 0.06 },
+  vidar: { size: 1.14, coat: [112, 118, 130], hood: [74, 80, 94], wide: 0.02 },
   thief: { size: 1.06, coat: [70, 66, 62], hood: [42, 40, 42], wide: 0.02 },
 };
 
@@ -64,6 +71,36 @@ export class Cast extends Moor {
       g.fillStyle = this.lit([150, 156, 168], x, y);
       g.fillRect(px - u * 0.32, py - u * 0.74, u * 0.24, u * 0.1);
     }
+    if (who === 'ylva') {
+      // An apron, and the pail she puts down for nobody but Signe.
+      g.fillStyle = this.lit([224, 212, 190], x, y);
+      g.fillRect(px - u * 0.13, py - u * 0.56, u * 0.26, u * 0.32);
+      g.fillStyle = this.lit([128, 96, 62], x, y);
+      g.fillRect(px + u * 0.27, py - u * 0.36, u * 0.2, u * 0.22);
+      this.blob(px + u * 0.37, py - u * 0.36, u * 0.1, u * 0.04, this.lit([214, 226, 232], x, y));
+    }
+    if (who === 'sten') {
+      // The spade.
+      g.strokeStyle = this.lit([120, 90, 58], x, y);
+      g.lineWidth = u * 0.055;
+      g.beginPath();
+      g.moveTo(px + u * 0.4, py - u * 0.2);
+      g.lineTo(px + u * 0.36, py - u * 1.05);
+      g.stroke();
+      g.fillStyle = this.lit([128, 134, 146], x, y);
+      g.fillRect(px + u * 0.31, py - u * 0.24, u * 0.19, u * 0.26);
+    }
+    if (who === 'nils') {
+      // A mallet, and nothing to hit.
+      g.strokeStyle = this.lit([120, 90, 58], x, y);
+      g.lineWidth = u * 0.05;
+      g.beginPath();
+      g.moveTo(px - u * 0.32, py - u * 0.52);
+      g.lineTo(px - u * 0.34, py - u * 0.18);
+      g.stroke();
+      g.fillStyle = this.lit([150, 116, 76], x, y);
+      g.fillRect(px - u * 0.45, py - u * 0.2, u * 0.23, u * 0.14);
+    }
     if (who === 'olle' || who === 'clerk') {
       // The book.
       g.fillStyle = this.lit([150, 40, 34], x, y);
@@ -71,7 +108,7 @@ export class Cast extends Moor {
       g.fillStyle = this.lit([232, 222, 200], x, y);
       g.fillRect(px - u * 0.14, py - u * 0.75, u * 0.28, u * 0.07);
     }
-    if (who === 'torvald' || who === 'hermit') {
+    if (who === 'torvald' || who === 'hermit' || who === 'ragna' || who === 'vidar') {
       g.strokeStyle = this.lit([110, 80, 50], x, y);
       g.lineWidth = u * 0.055;
       g.beginPath();

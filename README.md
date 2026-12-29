@@ -15,9 +15,9 @@
 
 ## Status
 
-Chapters 1 and 2 can be played: Kallsjö, with the wolves on the ice road, and Järnfors, with its dam and the ways to save it or lose it. After them the road goes on to Runhem, the place of chapter 3. Its town and moor can be walked by day and by night, but nobody lives there yet.
+Chapters 1 and 2 can be played: Kallsjö, with the wolves on the ice road, and Järnfors, with its dam and the ways to save it or lose it. After them the road goes on to Runhem, the place of chapter 3. Its town and moor can be walked by day and by night, and its seven people can be talked to, but what happens to them is not written yet.
 
-The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapter 3 is being built in eight steps, and the first is done: [docs/chapter-3-runhem.md](docs/chapter-3-runhem.md). All dialogue is a first draft.
+The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapter 3 is being built in eight steps, and the first two are done: [docs/chapter-3-runhem.md](docs/chapter-3-runhem.md). All dialogue is a first draft.
 
 ## How to play
 

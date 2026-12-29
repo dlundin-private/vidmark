@@ -160,6 +160,9 @@ for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
   else if (k < (town ? 0.03 : 0.15)) put(fresh++, 'heather', x, y);
 }
 
+// The people, by day. Last, so that nothing above gets another id because of them.
+[['ylva', 33, 64], ['ragna', 47, 58], ['eskil', 39, 50], ['sten', 14, 39], ['hedda', 15, 64], ['nils', 21, 63], ['vidar', 35, 9]].forEach(([npc, x, y], i) => put(200 + i, 'npc', x, y, 1, 1, { npc })); // 200-206
+
 // --- Checks -----------------------------------------------------------------------
 
 const problems = [];

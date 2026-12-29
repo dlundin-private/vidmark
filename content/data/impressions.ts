@@ -168,6 +168,92 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'promised', text: 'You promised his family a place on the relief route. "Don\'t make me sorry."' },
     ],
   },
+  ylva: {
+    impressions: [
+      { key: 'met', text: 'Ylva, who keeps the hall in Runhem. The first thing she said was: "Have you eaten?"', cold: "Ylva, who keeps the hall. A whole town's lives, all in one place." },
+      { key: 'song', text: '"There\'s a song about you. It doesn\'t say if you\'ve eaten."' },
+      { key: 'gorge', text: 'She has let the people from Järnfors in. They sleep along the walls.' },
+      { key: 'listening', text: '"You\'re not listening to me, love. You\'re listening to somebody else."' },
+      { key: 'ate', text: 'Barley and goat. She stood there until the bowl was empty. "Now you can be somebody."', cold: 'She fed you. People who feed you stand close.' },
+      { key: 'writing', text: 'Nothing is written in Runhem. "What you write down, you stop remembering." When somebody forgets, the rest of them help.' },
+      { key: 'story', text: 'You paid for the food with a story. She smiled at things you don\'t remember saying.' },
+      { key: 'place', text: 'There is a bowl set out at the end of the bench. "That place is taken."' },
+      {
+        key: 'peg',
+        text: "A peg by the door, worn smooth. The man who kept the hall gave his coat away to a child. You know what that is like, from the child's side.",
+        blurred: 'A peg by the door, worn smooth. Somebody used to hang a coat there.',
+        tiedTo: 'coat',
+      },
+      { key: 'sled', text: 'The Tithe sled stopped for an evening, and she had them all in by the fire.' },
+      { key: 'filled', text: 'You are going to Kronvall, to give something. Ylva helped you remember.' },
+    ],
+  },
+  ragna: {
+    impressions: [
+      { key: 'met', text: 'Ragna, the law-teller, by the well with her eyes shut. She asked whose you are, and what you own.' },
+      { key: 'song', text: 'The song about you says that you own a good deal.' },
+      { key: 'gorge', text: 'She has made room in the law for what the people of Järnfors used to have.' },
+      { key: 'law', text: 'Every field, wall and promise, by heart. It takes four evenings to say.', cold: 'Every field, wall and promise, by heart. All of it in one old head.' },
+      { key: 'well', text: 'Two houses own the well, because the saint came by and they gave it to each other. "And it was no trouble to give."' },
+      { key: 'line', text: 'A line in the law that nobody understands: what is given before the third gift is given.' },
+      { key: 'chair', text: 'Ansgar kept the hall a hundred years ago. Nobody has told her that he is dead, so he owns a chair.' },
+    ],
+  },
+  eskil: {
+    impressions: [
+      { key: 'met', text: 'Eskil, ten, inside the gate with his eyes shut. "You can\'t talk to me in the middle."' },
+      { key: 'song', text: '"You\'re the one in the song. Do I have to stand further away?"' },
+      { key: 'poles', text: 'There are forty-one poles on the roads. He counts them. It isn\'t because he is afraid.' },
+      {
+        key: 'girl',
+        text: 'He tells how Lilja learned to swim, as they tell it here. In theirs, nobody lets go.',
+        blurred: 'He told you about a girl who came with the sled.',
+        tiedTo: 'swim',
+      },
+      { key: 'retold', text: 'He knew your story already. It had been given an end.' },
+      { key: 'tove', text: "The bowl is for Tove, Ylva's daughter. She walked north last winter. She was happy. One is not supposed to ask." },
+      { key: 'ansgar', text: 'He says that Ansgar comes by in the spring, and sits on the wall.' },
+    ],
+  },
+  sten: {
+    impressions: [
+      { key: 'met', text: 'Sten, among the graves with a spade. "You\'re standing on Karin."' },
+      { key: 'gorge', text: 'People from Järnfors give him the names of their dead. They have nowhere to put them.' },
+      { key: 'lips', text: '"Your lips move when you think nobody\'s looking. Whose are yours?"' },
+      { key: 'stones', text: 'The stones are blank. He says the names aloud, every evening. Then they have been said.' },
+      { key: 'one_more', text: 'Eleven stones. Ten names, and then: "And one more."' },
+      { key: 'lost', text: 'He dug the last one himself. It was a small one. He can\'t find the name.' },
+      { key: 'ansgar', text: 'There is no grave for Ansgar. Nobody has asked for one.' },
+    ],
+  },
+  hedda: {
+    impressions: [
+      { key: 'met', text: 'Hedda, who keeps goats. Two notes, and every one of them lifts its head.' },
+      { key: 'song', text: '"They\'re only goats. There\'s nothing in them you\'d want."' },
+      { key: 'husband', text: 'She and Nils talk about the goats.' },
+      { key: 'wedding', text: 'Nine people and a dog at the wedding. No saint.' },
+      { key: 'sled', text: 'She was there when the Tithe sled stopped, and went over to the children on it.' },
+      { key: 'bell', text: 'A goat lost its bell out by the tarn. "It can stay there."' },
+    ],
+  },
+  nils: {
+    impressions: [
+      { key: 'met', text: 'Nils, smiling at the snow, with a mallet and nothing to hit.' },
+      { key: 'song', text: 'He has heard the song about you. He thinks it sounds restful.' },
+      { key: 'wedding', text: 'The saint came to his wedding, he says. "And it was no trouble to give."' },
+      { key: 'sleep', text: 'He sleeps well now. In the mornings his boots are wet.' },
+      { key: 'awake', text: 'He doesn\'t remember what used to keep him awake. "Isn\'t that good?"' },
+    ],
+  },
+  vidar: {
+    impressions: [
+      { key: 'met', text: 'Vidar, at the north mark, in grey, beside a sled with the lanterns lit.' },
+      { key: 'report', text: 'The report about you went north past him. "Somebody read it twice."' },
+      { key: 'waiting', text: 'He waits for whoever comes. "I\'ve never laid a hand on anyone."' },
+      { key: 'hall', text: 'He won\'t come down to the hall. He knew how many poles there are.' },
+      { key: 'sled', text: 'From the mark it is two days across the plain to Kronvall. He turns back before the gate.' },
+    ],
+  },
   torvald: {
     impressions: [
       { key: 'met', text: 'Your father, at his hole in the ice. "There\'s my girl."' },

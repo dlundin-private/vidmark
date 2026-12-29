@@ -36,6 +36,42 @@ His children asleep in the lower quarter, and all that water above them.
 He would give nothing. Everything he has is spoken for.
 -> END
 
+=== sense_ylva ===
+An evening by a fire, and a girl laughing with her mouth full. It is warm all the way down. There is no lie in it.
+{ is_hollowed("edda"): Edda stirs in you. Grandmother was warm, too, she says. It was so hard to get up. }
+She would give it to someone who stayed.
+-> END
+
+=== sense_ragna ===
+A long room with everything in its place. In one corner there is something she made herself, and has never told anyone.
+She would give it, if she could be sure which one it was.
+-> END
+
+=== sense_eskil ===
+Numbers, held on to like a rail. Beside them an old woman's voice, saying: again.
+He would give you anything you told him was his to give.
+-> END
+
+=== sense_sten ===
+Ten faces, and beside them a place where the ground is still open.
+He would give any of them to have the last one back.
+-> END
+
+=== sense_hedda ===
+A boy's voice, calling. She holds it so tightly that it has begun to change shape.
+She would not give it. She would let you hear it, perhaps.
+-> END
+
+=== sense_nils ===
+A smooth place, like ice that has closed over. Someone has been here, and been tidy.
+There is something underneath. He would give it at once, if you asked. That is what frightens you.
+-> END
+
+=== sense_vidar ===
+A long hall, a bench, a place on it near the door. He goes round it, the way one goes round a hole.
+He gave the rest away. He can't remember to whom.
+-> END
+
 === sense_ebbe ===
 His wife, laughing on the jetty. It is the only warm thing left in him.
 -> END

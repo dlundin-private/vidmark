@@ -119,6 +119,35 @@ It would be yours. All of it, at once.
 {~The forge-hand. Strong hands, quick, sure.|Knut is close. He's robbing the dam. Rob him.|Nobody in the upper city would ask where he went.}
 -> END
 
+// Runhem.
+=== hunger_ylva ===
+{~Ylva is close. Everyone's life is in her, and hers besides.|She'd feed you. Let her feed you.|She keeps a whole town in there. Nobody would know what was missing.}
+-> END
+
+=== hunger_ragna ===
+{~The law-teller. Every field and every promise, all in order.|Ragna is close. Seventy winters, and not a day of it written down.|Who would say it was wrong? She's the one who knows.}
+-> END
+
+=== hunger_eskil ===
+{~The boy. All that law, and still room for more.|Eskil is close. He'd count while you did it.|Small. Quick. Forty-one of something.}
+-> END
+
+=== hunger_sten ===
+{~The gravedigger. He has all their names. Take them, and they're yours.|Sten is close. He talks to nobody who'd miss him.|Ten names and one more.}
+-> END
+
+=== hunger_hedda ===
+{~Hedda is close. There's a boy in her she never talks about.|Two notes. You could have both of them.|She's shut tight. You don't need her to open.}
+-> END
+
+=== hunger_nils ===
+{~Nils is close. He wouldn't mind. He'd smile.|There's a hole in him already. Take the rest.|He's going anyway. Can't you tell?}
+-> END
+
+=== hunger_vidar ===
+{~The one in grey. He empties others. Empty him.|Vidar is close. He knows the way across the plain.|He's done it before. He wouldn't even be surprised.}
+-> END
+
 // --- Echoes: what is left of a hollowed life inside Signe. Now and then one speaks.
 === echo_ebbe ===
 {~Over, under, pull. Over, under, pull.|Forty winters on that shore, and you took them in one breath.|She used to laugh at my knots. Who did?}
@@ -167,6 +196,34 @@ It would be yours. All of it, at once.
 
 === echo_knut ===
 {~Fetches a good price downriver.|We get drowned. They get wet feet.|Pry, twist, lift. Pry, twist, lift.}
+-> END
+
+=== echo_ylva ===
+{~Have you eaten?|That place is taken.|I only told it. I only told it well.}
+-> END
+
+=== echo_ragna ===
+{~From the north gate, round by the east.|Whose are you? And what do you own?|One of them is mine. I made one of them.}
+-> END
+
+=== echo_eskil ===
+{~Thirty-nine. Forty. Forty.|You can't talk to me in the middle.|Did I get it right?}
+-> END
+
+=== echo_sten ===
+{~And one more.|Mind Karin.|It was a small one. The ground was like iron.}
+-> END
+
+=== echo_hedda ===
+{~(Two notes, the second one higher.)|We don't go to the tarn.|He called for me. He did.}
+-> END
+
+=== echo_nils ===
+{~Fine day!|My boots are wet.|He didn't say anything. I was there. He didn't say anything.}
+-> END
+
+=== echo_vidar ===
+{~They've come out without their coats.|I know there is. I know there's a hall.|Count the poles.}
 -> END
 
 === echo_torvald ===

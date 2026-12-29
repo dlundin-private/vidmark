@@ -15,4 +15,9 @@ export const MEETINGS: readonly { a: NpcId; b: NpcId; knot: string }[] = [
   // Järnfors.
   { a: 'edda', b: 'brita', knot: 'meet_edda_brita' },
   { a: 'clerk', b: 'arn', knot: 'meet_clerk_arn' },
+  // Runhem.
+  { a: 'ragna', b: 'eskil', knot: 'meet_ragna_eskil' },
+  { a: 'ylva', b: 'eskil', knot: 'meet_ylva_eskil' },
+  { a: 'ylva', b: 'ragna', knot: 'meet_ylva_ragna' },
+  { a: 'hedda', b: 'nils', knot: 'meet_hedda_nils' },
 ];

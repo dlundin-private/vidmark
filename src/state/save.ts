@@ -13,6 +13,13 @@ export interface SaveFile {
   state: GameState;
 }
 
+/** People the game has got since a save was made: nobody of them has met Signe yet. */
+const withEveryone = (s: Record<string, unknown>) => {
+  const npcs = { ...((s.npcs ?? {}) as Record<string, unknown>) };
+  for (const n of NPCS) npcs[n.id] ??= { offered: false, hollowed: !!n.startsHollow, faithLost: false };
+  return { ...s, npcs };
+};
+
 /** Migrations from version N to N+1, keyed by N. */
 const MIGRATIONS: Record<number, (state: Record<string, unknown>) => Record<string, unknown>> = {
   // 2: skills track what they were used on; the world remembers Craft effects.
@@ -38,12 +45,10 @@ const MIGRATIONS: Record<number, (state: Record<string, unknown>) => Record<stri
   4: (s) => ({ ...s, chapter: 1, chapters: [], flags: { ...((s.flags ?? {}) as Record<string, unknown>), intro_seen: true } }),
   // 6: more than one map. Everyone so far is in Kallsjö.
   5: (s) => ({ ...s, map: 'kallsjo', elsewhere: {} }),
-  // 7: the people of Järnfors. Nobody there has met Signe yet.
-  6: (s) => {
-    const npcs = { ...((s.npcs ?? {}) as Record<string, unknown>) };
-    for (const n of NPCS) npcs[n.id] ??= { offered: false, hollowed: !!n.startsHollow, faithLost: false };
-    return { ...s, npcs };
-  },
+  // 7: the people of Järnfors.
+  6: withEveryone,
+  // 8: the people of Runhem.
+  7: withEveryone,
 };
 
 export function serialize(state: GameState, now = new Date()): string {

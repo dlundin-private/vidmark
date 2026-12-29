@@ -46,6 +46,15 @@ describe('serialize / deserialize', () => {
     expect(deserialize(JSON.stringify(file)).sketched).toEqual({ tiles: '', places: [] });
   });
 
+  it('migrates a version 7 save: the people of Runhem have not met her, and nobody else has changed', () => {
+    const s = createNewGame(2);
+    A.recordHollowing(s, 'edda', DEFAULT_TUNING);
+    const file = JSON.parse(serialize(s));
+    file.version = 7;
+    for (const id of ['ylva', 'ragna', 'eskil', 'sten', 'hedda', 'nils', 'vidar']) delete file.state.npcs[id];
+    expect(deserialize(JSON.stringify(file))).toEqual(s);
+  });
+
   it('rejects saves from a newer version', () => {
     const file = JSON.parse(serialize(createNewGame(2)));
     file.version = 99;

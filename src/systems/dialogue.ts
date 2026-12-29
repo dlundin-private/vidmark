@@ -105,6 +105,8 @@ export class DialogueRunner {
     }, true);
     story.BindExternalFunction('promise_made', (id: unknown) => s().promises.some((p) => p.id === id), true);
     story.BindExternalFunction('carries_echoes', () => A.carriesEchoes(s()), true);
+    story.BindExternalFunction('people_carried', () => A.echoes(s()).length, true);
+    story.BindExternalFunction('known_before', () => s().chapters.some((c) => c.villageKnew), true);
     story.BindExternalFunction('has_domain', (d: unknown) => s().domains.includes(String(d) as never), true);
     story.BindExternalFunction('dam_rests', () => restsLeft(s()), true);
     story.BindExternalFunction('dam_cost', (route: unknown) => {

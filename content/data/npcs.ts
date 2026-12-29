@@ -5,7 +5,9 @@ import type { Domain } from './keepsakes';
 export type NpcId =
   | 'ebbe' | 'hermit' | 'gerda' | 'olle' | 'hollow' | 'lilja' | 'torvald'
   // Järnfors (chapter 2, docs/chapter-2-jarnfors.md).
-  | 'edda' | 'brita' | 'halvar' | 'gudmund' | 'clerk' | 'arn' | 'knut';
+  | 'edda' | 'brita' | 'halvar' | 'gudmund' | 'clerk' | 'arn' | 'knut'
+  // Runhem (chapter 3, docs/chapter-3-runhem.md).
+  | 'ylva' | 'ragna' | 'eskil' | 'sten' | 'hedda' | 'nils' | 'vidar';
 
 export interface NpcDef {
   id: NpcId;
@@ -21,11 +23,13 @@ export interface NpcDef {
   offering?: string;
   /**
    * A Keystone (design): someone holding a domain Signe lacks. Their Offering,
-   * or hollowing them, gives Signe that domain. Edda, in Järnfors.
+   * or hollowing them, gives Signe that domain. Edda in Järnfors, Ylva in Runhem.
    */
   keystone?: boolean;
   /** The map they live on; Kallsjö if not given. */
   map?: string;
+  /** At night they are indoors, and not to be met (Runhem, the only place with a night to walk in). */
+  sleeps?: boolean;
   /** How they move around their spot on the map. Radius 0: they stay put, but others can walk over to them. */
   wander: { radius: number; onIce?: boolean };
   /** A new spot once the world has changed (step 7); the first that holds wins. They walk there. */
@@ -78,6 +82,16 @@ export const NPCS: readonly NpcDef[] = [
     // The lower quarter floods whichever way the water comes: the relief cut, or the break.
     moves: [{ when: (v) => damBroke(v) || v.flag('dam_outcome') === 'relief', to: 'refugees', radius: 3 }],
   },
+
+  // People in Runhem (chapter 3). Drafts from docs/chapter-3-runhem.md; Daniel decided that Ylva is the Keystone.
+  // What they give, and how, comes with later build steps.
+  { id: 'ylva', map: 'runhem', name: 'Ylva', role: "Keeps the hall, and other people's stories for them", domain: 'thought', keystone: true, sleeps: true, wander: { radius: 3 } },
+  { id: 'ragna', map: 'runhem', name: 'Ragna', role: 'The law-teller: who owns what, and who promised whom', domain: 'thought', sleeps: true, wander: { radius: 2 } },
+  { id: 'eskil', map: 'runhem', name: 'Eskil', role: "Ragna's grandson, learning the law by heart", domain: 'thought', sleeps: true, wander: { radius: 4 } },
+  { id: 'sten', map: 'runhem', name: 'Sten', role: 'Digs the graves, and says the names of the dead', domain: 'craft', sleeps: true, wander: { radius: 3 } },
+  { id: 'hedda', map: 'runhem', name: 'Hedda', role: 'Keeps goats at the edge of town', domain: 'kin', sleeps: true, wander: { radius: 2 } },
+  { id: 'nils', map: 'runhem', name: 'Nils', role: "Hedda's husband, who has begun to sleep well", domain: 'kin', sleeps: true, wander: { radius: 2 } },
+  { id: 'vidar', map: 'runhem', name: 'Vidar', role: 'Waits at the north mark, with a sled', domain: 'craft', wander: { radius: 1 } },
 ];
 
 /** The people who live on a map. */

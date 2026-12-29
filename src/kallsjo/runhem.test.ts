@@ -44,7 +44,7 @@ describe('the district of Runhem', () => {
   }
   const worth = [
     ...place.map.places.map((p) => ({ what: p.name, x: p.tile.x + 0.5, y: p.tile.y + 0.5 })),
-    ...place.map.objects.filter((o) => o.id < 100 && o.type !== 'turf-house').map((o) => ({ what: `${o.name} ${o.id}`, ...footOf(o) })),
+    ...place.map.objects.filter((o) => (o.id < 100 || o.npc) && o.type !== 'turf-house').map((o) => ({ what: `${o.name} ${o.id}`, ...footOf(o) })),
     ...poles.map((o) => ({ what: `pole ${o.id}`, ...footOf(o) })),
   ];
 
@@ -61,6 +61,7 @@ describe('the district of Runhem', () => {
       longhall: [1], 'hall-bell': [2], well: [3], gatepost: [4, 5], cairn: [6], 'mark-stone': [7], sled: [8], lantern: [9, 10, 11],
       'turf-house': [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], fence: [40, 41], 'goat-shed': [42], goat: [43, 44, 45, 46],
       dyke: [50, 51, 52, 53, 54, 55], grave: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70], reeds: [80, 81, 82, 83, 84, 85, 86],
+      npc: [200, 201, 202, 203, 204, 205, 206],
     };
     for (const [what, ids] of Object.entries(kept)) for (const id of ids) expect(type(id), String(id)).toBe(what);
   });
@@ -178,6 +179,36 @@ describe('days and nights in Runhem', () => {
     expect(isNight(g.store.state)).toBe(false);
     expect(g.store.state.world.objects[6]?.broken).toBe(false);
     expect(g.films.filter((b) => b.title === 'Runhem').length).toBe(1);
+  });
+
+  it('has its people out by day, each of them within reach and ready to talk', () => {
+    const g = there();
+    expect(g.life.people.length).toBe(7);
+    for (const p of g.life.people) g.talk(p.id);
+    for (const p of g.life.people) expect(g.store.state.impressions[p.id], p.id).toContain('met');
+  });
+
+  it('has them indoors at night, all but Vidar, and out again in the morning', () => {
+    const g = there();
+    const about = () => g.life.people.filter((p) => g.place.people.includes(p)).map((p) => p.id);
+    g.rest();
+    g.life.rest('night');
+    g.wait(1);
+    expect(about()).toEqual(['vidar']);
+    // Nobody is in the way where they used to stand, and nobody sees what is done there.
+    for (const o of g.place.map.objects.filter((q) => q.npc && q.npc !== 'vidar')) expect(g.life.world.isBlockedForPeople(o.footprint.x, o.footprint.y), o.npc!).toBe(false);
+    g.talk('vidar');
+    g.reload();
+    g.wait(1);
+    expect(about()).toEqual(['vidar']);
+    g.rest();
+    g.wait(1);
+    expect(g.place.people.length).toBe(7);
+    for (const p of g.life.people) {
+      const home = g.place.map.objects.find((o) => o.npc === p.id)!.footprint;
+      expect(Math.hypot(p.x - home.x, p.y - home.y), p.id).toBeLessThan(6);
+    }
+    g.talk('ylva');
   });
 
   it('is only on the way once chapter 2 is over', () => {

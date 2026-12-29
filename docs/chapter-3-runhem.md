@@ -249,6 +249,20 @@ Drafts by Claude, open to change:
 - **Placed already, but silent until their steps:** the hall-bell, the well, eleven graves without names, the fallen cairn, the goats, the open gate, the sled and its lanterns. They have the ids that saves will know them by.
 - **Ten places in the journal**, with a line each, and the arrival film.
 
+### Step 2, done 29 December 2026
+
+The seven are out in Runhem by day, and each has a first conversation. The talk is in `content/ink/people/runhem.ink`, what Signe remembers of them in `content/data/impressions.ts`, and `src/systems/runhem-people.test.ts` holds every conversation after six different first two chapters.
+
+Drafts by Claude, open to change:
+
+- **Where they are by day:** Ylva by the hall, Ragna at the well, Eskil inside the north gate, Sten among the graves, Hedda with the goats, Nils a stone's throw from her, Vidar by the sled at the north mark. At night all but Vidar are indoors.
+- **The story Signe owes:** whoever eats owes a story, and she pays Ylva by day. It is about Halvar if she told Brita the truth or a lie, otherwise about the dam or the lake. Eskil then tells it with an end of its own: *and it was no trouble to give*. Step 3 can move the paying into the hall.
+- **The sentence** is first heard from Ragna (the well), Nils (the wedding) or Eskil. With *the story*, Signe knows it is how her father's story ends. The game says so once.
+- **What earlier choices change:** the song, the people from the gorge, three or more Echoes, Lilja's story in its three versions, the peg and the coat, and the hole where *why you left* was. With Kin, Sense works on all seven, and Edda's Echo answers when Signe senses Ylva.
+- **Taking everything** already works on all of them, and on Ylva it gives Thought. The game says that what Thought can do is not written yet.
+- **Left for their steps:** no Offerings, no quests and no tellings. Hedda's tarn, Nils' wet boots, Sten's "one more", Ragna's line and Vidar's forty-one poles are only let slip.
+- Sten's ten names of the dead, and the goat called Captain, are invented here.
+
 Built in this order (Daniel). Step 4 is where the chapter shows if it is good to play: after it, stop and play the first two nights before going on.
 
 ## What it must answer

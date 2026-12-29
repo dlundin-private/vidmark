@@ -124,7 +124,7 @@ export function summariseChapterTwo(state: Readonly<GameState>): ChapterTwoRecor
   };
 }
 
-/** Ends chapter 2: its record is kept, and the road north opens (chapter 3, not yet written). */
+/** Ends chapter 2: its record is kept, and the road north opens (chapter 3, being written). */
 export function endChapterTwo(state: GameState): ChapterTwoRecord {
   const record = summariseChapterTwo(state);
   state.chapters.push(record);

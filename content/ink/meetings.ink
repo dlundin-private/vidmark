@@ -68,3 +68,32 @@ Brita: He doesn't mind. He never minded anything once I'd started.
 Arn: Is it coming today? The sled?
 The clerk: Not for you. Go inside, you're letting the cold in.
 -> END
+
+// Runhem.
+=== meet_ragna_eskil ===
+{ is_hollowed("ragna") or is_hollowed("eskil"): -> END }
+Eskil: The first field is Mats's, because his father carried the stones out of it.
+Ragna: His grandfather.
+Eskil: His grandfather carried the stones out of it.
+-> END
+
+=== meet_ylva_eskil ===
+{ is_hollowed("ylva") or is_hollowed("eskil"): -> END }
+Ylva: Have you eaten?
+Eskil: Twice.
+Ylva: Once more won't hurt.
+-> END
+
+=== meet_ylva_ragna ===
+{ is_hollowed("ylva") or is_hollowed("ragna"): -> END }
+Ragna: There's room on the bench, they tell me. At the end.
+Ylva: It's taken.
+Ragna: So you say. I only ask because somebody has to know.
+-> END
+
+=== meet_hedda_nils ===
+{ is_hollowed("hedda") or is_hollowed("nils"): -> END }
+Hedda: The brown one is limping.
+Nils: I'll have a look at it.
+Hedda: Good.
+-> END

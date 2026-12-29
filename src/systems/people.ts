@@ -105,12 +105,21 @@ export class PeopleSim {
     return this.person(id).walker.visual;
   }
 
-  /** Someone has left the region (taken by the Tithe): they are nowhere on the map, and do nothing. */
-  setGone(id: NpcId): void {
+  /**
+   * Someone has left the region (taken by the Tithe), or is indoors for the
+   * night: they are nowhere on the map, and do nothing. Back again, they are at their spot.
+   */
+  setGone(id: NpcId, gone = true): void {
     const p = this.person(id);
-    if (p.gone) return;
-    p.gone = true;
-    p.hollow = true;
+    if (p.gone === gone) return;
+    p.gone = gone;
+    p.hollow = gone;
+    if (!gone) {
+      p.until = this.now + this.between(this.timing.idleMs);
+      this.placeNear(p);
+      return;
+    }
+    p.mode = 'idle';
     if (p.meeting) this.endMeeting(p.meeting);
     p.route = [];
     const nowhere = { x: -1000, y: -1000 };
