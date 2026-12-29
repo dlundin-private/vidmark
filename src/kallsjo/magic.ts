@@ -5,7 +5,7 @@ import type { ThoughtAction } from '../../content/data/thought';
 import type { Tuning } from '../../content/data/tuning';
 import { ICE, OPEN, type Point } from '../look/scene';
 import type { GameState } from '../state/GameState';
-import { planCast, spellCost, type CastPlan, type Spell } from '../systems/craft';
+import { planCast, planPole, spellCost, type CastPlan, type Spell } from '../systems/craft';
 import { planKin, type KinPlan, type KinTarget } from '../systems/kin';
 import { planThought, type ThoughtPlan } from '../systems/thought';
 import type { MapObject } from '../systems/tiledMap';
@@ -133,6 +133,7 @@ export function aim(c: Caster, spell: Spell, tx: number, ty: number): Aimed {
   const k = d > reach ? reach / d : 1;
   // As far that way as she reaches.
   const at = { x: signe.x + (tx - signe.x) * k, y: signe.y + (ty - signe.y) * k };
+  if (spell.says) return aimPole(c, spell, at);
   if (spell.action === 'push') return aimPush(c, spell, tx, ty, at);
   if (spell.action === 'mend') return aimMend(c, spell, at, reach);
   // A plain Strengthen or Weaken goes into what was tapped: a thing, or else the ice.
@@ -150,6 +151,15 @@ function ruled(c: Caster, spell: Spell, thing: MapObject): Aimed['plan'] {
   const far = { ...c.t, craftRange: 999, craftRangeExtended: 999 };
   const plan = planCast(c.world, c.state as GameState, far, spell, { kind: 'object', id: thing.id }, { x: Math.floor(c.signe.x), y: Math.floor(c.signe.y) });
   return plan.ok ? { ok: true, plan } : no(plan.reason);
+}
+
+/** A pole that calls goes into a road-pole, and nothing else. */
+function aimPole(c: Caster, spell: Spell, at: Point): Aimed {
+  const far = (o: MapObject) => Math.min(toThing(o, at.x, at.y), toThing(o, at.x, at.y + 1.4)); // they are tall: a tap on the rag will do
+  const pole = c.place.things.filter((o) => o.type === 'road-pole' && far(o) < 1.1).sort((a, b) => far(a) - far(b))[0];
+  if (!pole) return { ...at, r: 0.6, plan: no('This is for a road-pole. Tap one close by.') };
+  const plan = planPole(c.state, c.t, spell, pole, c.place.map.numbers.gateY ?? Infinity);
+  return { ...middle(pole), r: 0.6, plan: plan.ok ? { ok: true, plan } : no(plan.reason) };
 }
 
 function aimMend(c: Caster, spell: Spell, at: Point, reach: number): Aimed {

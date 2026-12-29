@@ -80,6 +80,9 @@ export const DEFAULT_TUNING = {
   thoughtRemindCost: 2,
   /** Power for asking someone and leaning on it. It always works. */
   leanCost: 1,
+  /** A pole that calls: Craft and Thought in one Weave. How near someone must go past it to hear, in squares. */
+  callPoleCost: 2,
+  poleHeard: 2,
   /** How far off people go to see what she sent them, and how long they stand there; how far the frightened keep away. */
   sendsAway: 6,
   sentSeconds: 12,

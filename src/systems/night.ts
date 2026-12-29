@@ -39,10 +39,10 @@ export const walkerDef = (id: string): WalkerDef => {
 
 export const nightsHad = (s: Readonly<GameState>): number => Number(s.flags[FLAG_NIGHTS] ?? 0);
 
-/** She has sat an evening through, and has not seen the night that follows it. */
 /** All three nights are over: there is only the road north left. */
 export const nightsOver = (s: Readonly<GameState>): boolean => nightsHad(s) >= NIGHTS && !s.flags[FLAG_RUNHEM_NIGHT];
 
+/** She has sat an evening through, and has not seen the night that follows it. */
 export const nightDue = (s: Readonly<GameState>): boolean => s.map === 'runhem' && nightsHad(s) < Math.min(NIGHTS, eveningsSat(s));
 
 /** How far along they are, or null if they are not walking. */
@@ -110,14 +110,18 @@ export function emptied(s: GameState, id: WalkerId): void {
 export const canSay = (s: Readonly<GameState>, id: WalkerId, what: string): boolean =>
   heard(s).some((h) => h.id === what) && !s.flags[triedFlag(id, what)];
 
+/** Whether this is what turns them round. What they have given her is not in them any more. (Remind puts it back for as long as it takes.) */
+function callsHome(s: Readonly<GameState>, id: WalkerId, what: string): boolean {
+  const h = HEARD.find((q) => q.id === what);
+  const { npc } = walkerDef(id);
+  return !!h && !!npc && h.calls === npc && !(h.given && s.npcs[npc].offered);
+}
+
 /** Says it to them. The right thing turns them round; anything else, and they walk on a little faster. */
 export function sayTo(s: GameState, id: WalkerId, what: string): boolean {
-  const h = HEARD.find((q) => q.id === what);
-  if (!h) throw new Error(`Nobody tells "${what}"`);
+  if (!HEARD.some((q) => q.id === what)) throw new Error(`Nobody tells "${what}"`);
   s.flags[triedFlag(id, what)] = true;
-  const { npc } = walkerDef(id);
-  // What they have given her is not in them any more. (Remind puts it back for as long as it takes.)
-  if (npc && h.calls === npc && !(h.given && s.npcs[npc].offered)) {
+  if (callsHome(s, id, what)) {
     turned(s, id);
     return true;
   }
@@ -155,7 +159,7 @@ export function ringBell(s: GameState): void {
 export function endNight(s: GameState): boolean {
   const was = !!s.flags[FLAG_RUNHEM_NIGHT] && FLAG_GATE in s.flags;
   for (const w of walking(s)) reached(s, w.id);
-  for (const key of Object.keys(s.flags)) if (/^(tried|hurry)_/.test(key)) delete s.flags[key];
+  for (const key of Object.keys(s.flags)) if (/^(tried|hurry|pole)_/.test(key)) delete s.flags[key];
   for (const key of [FLAG_RUNG, FLAG_GATE, FLAG_ALOUD, FLAG_RUNHEM_NIGHT, FLAG_DARK, FLAG_RUNNERS]) delete s.flags[key];
   return was;
 }

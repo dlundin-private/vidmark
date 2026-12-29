@@ -1,10 +1,12 @@
-import { CRAFT, svg } from '../look/icons';
+import { CRAFT, svg, THOUGHT } from '../look/icons';
 import { ACTIONS, MODIFIERS, TARGETS, type CraftAction, type WeaveModifier, type WeaveTarget } from '../../content/data/craft';
 import { KEEPSAKES } from '../../content/data/keepsakes';
 import { NPCS } from '../../content/data/npcs';
 import type { GameStore } from '../state/store';
 import * as A from '../state/actions';
 import type { WeaveAnchor, SavedWeave } from '../state/GameState';
+import { heard } from '../systems/evening';
+import { canShapePole, heardDef } from '../systems/poles';
 import { allowedModifiers, allowedTargets, spellCost } from '../systems/craft';
 
 /**
@@ -23,6 +25,8 @@ export class WeaveScreen {
   private target: WeaveTarget = 'surface';
   private modifier: WeaveModifier | null = 'trigger';
   private anchor: WeaveAnchor | null = null;
+  /** Shaping a pole that calls, and what it is to say. */
+  private says: string | null = null;
   private name = '';
   /** The memory that was about to be consumed: the second press does it. */
   private confirming = '';
@@ -70,6 +74,7 @@ export class WeaveScreen {
     if (this.modifier && !allowedModifiers(this.action, this.target).includes(this.modifier)) this.modifier = null;
     const anchors = A.availableAnchors(state);
     if (this.anchor && !anchors.some((a) => JSON.stringify(a) === JSON.stringify(this.anchor))) this.anchor = null;
+    if (this.says && (!canShapePole(state) || !heard(state).some((h) => h.id === this.says))) this.says = null;
     const cost = spellCost(state, t, { action: this.action, target: this.target, modifier: this.modifier, anchored: !!this.anchor });
     const autoName = [ACTIONS.find((a) => a.id === this.action)!.name, this.target !== 'object' ? this.target : '', this.modifier ?? '']
       .filter(Boolean).join(' · ');
@@ -87,12 +92,13 @@ export class WeaveScreen {
       return;
     }
 
+    if (this.says) return this.pole(panel, this.says);
     const actionDef = ACTIONS.find((a) => a.id === this.action)!;
     const targetDef = TARGETS.find((x) => x.id === this.target)!;
     const modifierDef = MODIFIERS.find((m) => m.id === this.modifier);
     panel.append(
       el('div', 'weave-section', 'Shape a new Weave'),
-      group('1. What it does', ACTIONS.map((a) => choice(a.name, this.action === a.id, () => { this.action = a.id; this.render(); }, CRAFT[a.id])), actionDef.description),
+      this.first(actionDef.description),
       group('2. What it works on', TARGETS.filter((x) => allowedTargets(this.action).includes(x.id))
         .map((x) => choice(x.name, this.target === x.id, () => { this.target = x.id; this.render(); })), targetDef.description),
       group('3. Extra twist (modifier)', [
@@ -147,6 +153,37 @@ export class WeaveScreen {
     this.show(panel);
   }
 
+  /** What it does: one of Craft's four, or, with Thought as well, a pole that calls. */
+  private first(explain: string): HTMLElement {
+    const { state } = this.store;
+    return group('1. What it does', [
+      ...ACTIONS.map((a) => choice(a.name, !this.says && this.action === a.id, () => { this.says = null; this.action = a.id; this.render(); }, CRAFT[a.id])),
+      ...(canShapePole(state) ? [choice('A pole that calls', this.says !== null, () => { this.says = heard(state)[0]!.id; this.render(); }, THOUGHT.send)] : []),
+    ], explain);
+  }
+
+  /** Craft and Thought together: what the pole is to say is all there is to choose. */
+  private pole(panel: HTMLElement, says: string): void {
+    const { state, tuningValues: t } = this.store;
+    panel.append(
+      el('div', 'weave-section', 'Shape a new Weave'),
+      this.first('Craft and Thought together. A road-pole says one thing you have heard to everyone who goes past it, until morning. It works while you sleep. What they have given you, they have again for as long as it takes to hear it.'),
+      group('2. What it says', heard(state).map((h) => choice(h.says, h.id === says, () => { this.says = h.id; this.render(); })), heardDef(says).text),
+      el('p', 'weave-away', 'Those who walk have a good start when you wake. A pole close to the town may be behind them already.'),
+    );
+    const known = state.weaves.some((w) => w.says === says);
+    const full = A.heldWeaves(state).length >= t.weaveSlots;
+    const save = btn(known ? 'You know this one already' : `Save · ${t.callPoleCost} Power to cast${full ? ' (known, not carried: slots full)' : ''}`, () => {
+      const weave: SavedWeave = { id: `w${Date.now().toString(36)}`, name: heardDef(says).says, action: 'strengthen', target: 'object', modifier: null, anchor: null, says };
+      this.store.update((s, tt) => A.saveWeave(s, weave, tt));
+      this.render();
+    });
+    save.className = 'weave-save';
+    save.disabled = known;
+    panel.append(el('div', 'weave-save-row', '', [save]));
+    this.show(panel);
+  }
+
   /** Puts the new page where the old one was, scrolled as far. */
   private show(panel: HTMLElement): void {
     const at = this.root.firstElementChild?.scrollTop ?? 0;
@@ -165,7 +202,7 @@ export class WeaveScreen {
     const row = (w: (typeof state.weaves)[number], actions: HTMLElement[]) =>
       el('div', 'weave-saved', '', [
         el('span', 'weave-name', w.name),
-        el('span', 'weave-dim', ` ${weaveTitle(w)} · ${spellCost(state, t, { action: w.action, target: w.target, modifier: w.modifier, anchored: !!w.anchor })} Power`),
+        el('span', 'weave-dim', ` ${weaveTitle(w)} · ${spellCost(state, t, { action: w.action, target: w.target, modifier: w.modifier, anchored: !!w.anchor, ...(w.says ? { says: w.says } : {}) })} Power`),
         ...actions,
       ]);
     const slots: HTMLElement[] = held.map((w) => row(w, home ? [btn('Set down', () => { this.store.update((s) => A.releaseWeave(s, w.id)); this.render(); })] : []));
@@ -183,6 +220,7 @@ export class WeaveScreen {
 }
 
 function weaveTitle(w: SavedWeave): string {
+  if (w.says) return 'a pole that calls';
   return [w.action, w.target, w.modifier].filter(Boolean).join(' + ') + (w.anchor ? ' (anchored: permanent)' : '');
 }
 

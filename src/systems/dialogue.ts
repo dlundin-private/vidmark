@@ -110,7 +110,7 @@ export class DialogueRunner {
     story.BindExternalFunction('promise_made', (id: unknown) => s().promises.some((p) => p.id === id), true);
     story.BindExternalFunction('carries_echoes', () => A.carriesEchoes(s()), true);
     story.BindExternalFunction('people_carried', () => A.echoes(s()).length, true);
-    story.BindExternalFunction('known_before', () => s().chapters.some((c) => c.villageKnew), true);
+    story.BindExternalFunction('known_before', () => s().chapters.some((c) => c.chapter < 3 && c.villageKnew), true);
     story.BindExternalFunction('evening_number', () => eveningsSat(s()), true);
     story.BindExternalFunction('tellings_left', () => tellingsLeft(s()), true);
     story.BindExternalFunction('can_tell', (who: unknown) => canTell(s(), npc(who)), true);

@@ -27,6 +27,8 @@ function dice(seed: number): () => number {
 export class Pictures extends Cast {
   private readonly focus: Point = { x: 0, y: 0 };
   private fires: Fire[] = [];
+  /** She still has the red coat. */
+  coated = true;
   /** The size things are measured in: about a tenth of the screen's short side. */
   private u = 1;
 
@@ -42,7 +44,7 @@ export class Pictures extends Cast {
     g.translate(w / 2, h * 0.45);
     g.scale(zoom, zoom);
     g.translate(-w / 2, -h * 0.45);
-    this[picture](dt);
+    if (picture !== 'hallLeft') this[picture](dt); // the hall draws itself (hall.ts)
     g.restore();
     const foot = g.createLinearGradient(0, h * 0.56, 0, h);
     foot.addColorStop(0, 'rgba(3,6,11,0)');
@@ -770,5 +772,66 @@ export class Pictures extends Cast {
     }
     this.gorge([82, 80, 92], [200, 194, 200]);
     this.drawSnow(dt, 0.08);
+  }
+
+  // --- The end of chapter 3 ----------------------------------------------------------------------
+
+  /** Going north, with the poles going the other way. */
+  protected polesGoing(dt: number): void {
+    const { g, w, h, u, t } = this;
+    this.sky = DAWN;
+    const y = h * 0.34;
+    this.wash([112, 126, 160], [232, 214, 210], 0, y);
+    this.wash([198, 206, 222], [226, 230, 238], y, h * 1.05);
+    for (let i = 0; i < 4; i++) {
+      const top = y + h * (0.03 + i * 0.075);
+      const x = -(t * u * (0.1 + i * 0.1)) % (w * 0.4);
+      g.fillStyle = `rgba(168,180,206,${0.45 - i * 0.06})`;
+      g.beginPath();
+      g.moveTo(x - w * 0.2, top + u * 0.5);
+      g.bezierCurveTo(x + w * 0.3, top - u * 0.4, x + w * 0.9, top + u * 0.5, x + w * 1.7, top - u * 0.1);
+      g.bezierCurveTo(x + w * 0.9, top + u * 0.9, x + w * 0.3, top + u * 0.1, x - w * 0.2, top + u * 0.5);
+      g.fill();
+    }
+    const foot = h * 0.56;
+    this.blob(w / 2, foot + u * 0.2, w, u * 0.55, 'rgb(186,196,216)');
+    // Fewer and fewer of them; she walks on past the last.
+    const step = u * 5.2;
+    for (let i = 0; i < 5; i++) {
+      const x = w * 0.62 + i * step - t * u * 1.5;
+      if (x > -u * 2 && x < w + u * 2) this.near(x, foot - u * 0.35, 1.5, (px, wy) => this.drawPole(px, wy, i + 2, 0.5));
+    }
+    this.near(w * 0.42, foot + u * 0.25, 1.5, (x, wy) => this.signe(this.facing(x, wy, 0, 2, 0), t * 5, { coat: this.coated, water: false, cold: false }));
+    this.drawSnow(dt, 0.25);
+  }
+
+  /** Gråslätten: a grey plain without wind, and rows of something on it. */
+  protected greyPlain(): void {
+    const { g, w, h, u, t } = this;
+    this.sky = [0.8, 0.82, 0.86, 0.9];
+    const y = h * 0.3;
+    this.wash([118, 122, 130], [168, 171, 176], 0, y);
+    this.wash([150, 153, 159], [120, 123, 130], y, h * 1.05);
+    // The rows. Too even for trees, and all of one height.
+    for (let row = 0; row < 11; row++) {
+      const k = (row / 10) ** 1.9;
+      const ry = y + u * 0.12 + k * h * 0.2;
+      const size = u * (0.13 + k * 0.62);
+      const gap = size * 1.5;
+      const shade = 124 - k * 62;
+      g.fillStyle = `rgb(${shade},${shade + 3},${shade + 9})`;
+      for (let x = w / 2 + ((row % 2) * gap) / 2 - Math.ceil(w / gap / 2) * gap; x < w + gap; x += gap) {
+        // The road goes through them.
+        if (Math.abs(x - w / 2) < u * (0.12 + k * 1.5)) continue;
+        g.beginPath();
+        g.roundRect(x - size * 0.17, ry - size, size * 0.34, size, [size * 0.17, size * 0.17, 0, 0]);
+        g.fill();
+        // From near enough there is a head on each of them.
+        if (row > 7) this.blob(x, ry - size * 1.08, size * 0.12, size * 0.14, `rgb(${shade + 8},${shade + 9},${shade + 13})`);
+      }
+    }
+    this.halo(w / 2, y, u * 5, [206, 208, 212], 0.35);
+    const walk = 1 - Math.exp(-t / 20);
+    this.near(w / 2, h * (0.6 - 0.05 * walk), 1.15 - 0.2 * walk, (x, wy) => this.signe(this.facing(x, wy, -Math.PI / 2, 0, -2), t * 5, { coat: this.coated, water: false, cold: false }));
   }
 }

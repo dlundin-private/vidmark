@@ -42,6 +42,14 @@ export class Line {
     const k = Math.max(0, Math.min(1, (d - this.at[i - 1]!) / Math.max(0.001, this.at[i]! - this.at[i - 1]!)));
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, face: Math.atan2(b.y - a.y, b.x - a.x) };
   }
+  /** Whether it goes this near a point, from this far along it. */
+  passes(p: Point, reach: number, from: number): boolean {
+    for (let d = from; d < this.length; d += 0.4) {
+      const at = this.spot(d);
+      if (Math.hypot(at.x - p.x, at.y - p.y) <= reach) return true;
+    }
+    return false;
+  }
   /** From this far along, back to where it begins. */
   back(d: number): Point[] {
     return [this.spot(d), ...this.points.filter((_, i) => this.at[i]! < d).reverse()];

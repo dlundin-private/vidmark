@@ -22,8 +22,10 @@ export interface Evening {
   fire: number;
   /** Signe still has the red coat. */
   coat: boolean;
-  /** Where the bowl stands: at the empty place, or in front of her. */
-  bowl: 'end' | 'hers';
+  /** Where the bowl stands: at the empty place, or in front of her; or put away. */
+  bowl: 'end' | 'hers' | 'none';
+  /** She is not there any more. */
+  left?: boolean;
   /** She sits by the door, and they have turned away. */
   shunned: boolean;
   /** Someone stands inside the door, and has not sat down. */
@@ -94,7 +96,7 @@ export class Hall extends Cast {
     this.chair(at(w / 2 + s * 1.9, h * 0.44), s);
     // She sits across from it, or by the door.
     const her = at(e.shunned ? w / 2 - Math.min(w * 0.42, s * 5) : w / 2 - s * 1.7, h * 0.44);
-    this.seated(her, s, () => this.signe({ ...her, vx: 0, vy: 0, face: -0.45 }, 0, { coat: e.coat, water: false, cold: false }));
+    if (!e.left) this.seated(her, s, () => this.signe({ ...her, vx: 0, vy: 0, face: -0.45 }, 0, { coat: e.coat, water: false, cold: false }));
     if (e.bowl === 'hers') this.bowl(her.x + 0.62, her.y, s, true);
 
     if (e.guests) for (let i = 0; i < 4; i++) this.sleeper(at(w / 2 + (i - 1.5) * s * 1.5, h * 0.5 + (i % 2) * s * 0.22), i);

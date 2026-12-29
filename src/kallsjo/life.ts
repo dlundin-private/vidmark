@@ -10,8 +10,8 @@ import type { Effect } from '../audio/sound';
 import * as A from '../state/actions';
 import { SketchMemory } from '../state/explored';
 import type { GameStore } from '../state/store';
-import { ARRIVALS, chapterOneEnding, chapterTwoEnding, INTRO, type Beat } from '../../content/data/cinematics';
-import { chapterOneCanEnd, chapterTwoCanEnd, endChapterOne, endChapterTwo } from '../systems/chapters';
+import { ARRIVALS, chapterOneEnding, chapterThreeEnding, chapterTwoEnding, INTRO, type Beat } from '../../content/data/cinematics';
+import { chapterOneCanEnd, chapterThreeCanEnd, chapterTwoCanEnd, endChapterOne, endChapterThree, endChapterTwo } from '../systems/chapters';
 import { cast, personStepsOnto, stepOnto, wouldBreakUnderPerson, wouldBreakUnderSigne, type Spell } from '../systems/craft';
 import { damOutcome, flood, restInJarnfors, restsLeft, type DamOutcome } from '../systems/dam';
 import type { DialogueRunner } from '../systems/dialogue';
@@ -27,11 +27,12 @@ import { encodeTrackStarts } from '../systems/tracks';
 import { Foes, type Foe } from './foes';
 import type { GameState } from '../state/GameState';
 import { canSit, goToBed, present, sitDown, TELLERS, tellingsLeft } from '../systems/evening';
-import { beginNight, canRing, emptied, endNight, fateOf, FLAG_RUNHEM_NIGHT, gateHeld, HALL_BELL, keepWalk, nightDue, reached, lastToWalk, nightsOver, ringBell, turned, walking, wasAloud, wasHeld } from '../systems/night';
+import { beginNight, canRing, emptied, endNight, fateOf, FLAG_RUNHEM_NIGHT, gateHeld, HALL_BELL, keepWalk, nightDue, reached, lastToWalk, nightsOver, ringBell, turned, walking, walkedTo, wasAloud, wasHeld } from '../systems/night';
+import { goesPast, speaking } from '../systems/poles';
 import { afterVidar, FLAG_VIDAR_HOME, FLAG_WARDENS, keepDark, lanternsOut, manned, runnersGone, SLED, takesThem, wardensBeaten, wardensStand } from '../systems/wardens';
 import { isNight } from './light';
 import { aim, aimKin, aimThought, type Aimed, type Caster, type KinAimed, type ThoughtAimed, type Magic } from './magic';
-import { onRoute, PLANKS, type Place } from './place';
+import { footOf, onRoute, PLANKS, type Place } from './place';
 import { roads, Walkers, type Walker } from './walkers';
 import { floodSquares } from './water';
 
@@ -60,7 +61,7 @@ export interface Telling {
   /** She has come to another district, and another Life goes on there. */
   arrived(): void;
   /** A chapter has ended, film and all. */
-  chapterOver(chapter: 1 | 2): void;
+  chapterOver(chapter: 1 | 2 | 3): void;
   /** The morning after a night on the moor: who comes in to the hall, and who doesn't. */
   morning(): void;
   /** Somebody speaks to her without being asked: a knot to play. */
@@ -368,9 +369,9 @@ export class Life {
   /** Tells the player, if she holds more domains than she did. */
   private newDomain(before: number): void {
     const { tell } = this;
-    const { domains } = this.store.state;
+    const { domains, flags } = this.store.state;
     if (domains.length <= before) return;
-    if (domains.at(-1) === 'thought') tell.announce('A new domain: Thought', 'You can feel what goes on in other people now, like voices through a wall. Thought is beside your Craft.');
+    if (domains.at(-1) === 'thought') tell.announce('A new domain: Thought', `You can feel what goes on in other people now, like voices through a wall. Thought is beside your Craft.${flags.weaves_taught ? ' The two can go into one Weave: by the fire in the hall you can shape a pole that calls.' : ''}`);
     else tell.announce('A new domain: Kin', 'You can feel the living now the way you feel the made: how they hold, and where they hurt. Kin is beside your Craft.');
     tell.sound('chime');
   }
@@ -436,7 +437,7 @@ export class Life {
   /** How Runhem's hall takes her in: word of her came before she did, and so did those who lost their homes. */
   private get bench(): string {
     const { chapters, flags } = this.store.state;
-    const room = chapters.some((c) => c.villageKnew) ? 'There is room on the bench by the fire. There is more of it when you have sat down.' : 'There is a bench by the fire, and somebody moves up to make room.';
+    const room = chapters.some((c) => c.chapter < 3 && c.villageKnew) ? 'There is room on the bench by the fire. There is more of it when you have sat down.' : 'There is a bench by the fire, and somebody moves up to make room.';
     return flags.dam_outcome === 'broken' ? `${room} People from Järnfors lie along the walls.` : room;
   }
 
@@ -460,7 +461,10 @@ export class Life {
           beginNight(s, (r) => road[r].length, held);
           A.setFlag(s, FLAG_RUNHEM_NIGHT, true);
         }
-        if (until === 'morning') walked = endNight(s);
+        if (until === 'morning') {
+          this.polesCall(s);
+          walked = endNight(s);
+        }
         A.setFlag(s, FLAG_RUNHEM_NIGHT, until === 'night');
       });
       this.walkers = null;
@@ -496,6 +500,39 @@ export class Life {
     this.safe = { x: s.x, y: s.y };
   }
 
+  /** Nobody is up to see it, and the poles call all the same: whoever has one of them ahead that is meant for them comes home. */
+  private polesCall(s: GameState): void {
+    const poles = speaking(s);
+    if (poles.length === 0) return;
+    const road = roads(this.place);
+    const { poleHeard } = this.store.tuningValues;
+    for (const w of walking(s)) {
+      const at = this.walkers?.all.find((q) => q.id === w.id)?.d ?? walkedTo(s, w.id)!;
+      for (const p of poles) if (walkedTo(s, w.id) !== null && road[w.road].passes(this.footOfPole(p.id), poleHeard, at)) goesPast(s, w.id, p.what);
+    }
+  }
+
+  private footOfPole(id: number): { x: number; y: number } {
+    return footOf(this.place.things.find((o) => o.id === id)!);
+  }
+
+  /** Those who are just now going past a pole that says something. */
+  private polesHeard(walkers: Walkers): void {
+    const { store, tell } = this;
+    for (const pole of speaking(store.state)) {
+      const at = this.footOfPole(pole.id);
+      for (const w of walkers.near(at, store.tuningValues.poleHeard)) {
+        if (!store.update((s) => goesPast(s, w.id, pole.what))) continue;
+        walkers.turn(w);
+        tell.sound('chime');
+        const { called } = w.def;
+        const near = Math.hypot(w.x - this.signe.x, w.y - this.signe.y) < 12;
+        tell.say(near ? `${called} stops by a pole, and puts a hand on it, and listens. Then ${called} turns round.` : 'Somewhere out on the moor a pole has said what you told it to say. Somebody is on the way home.', 6000);
+        this.save();
+      }
+    }
+  }
+
   private theyWalk(): void {
     const { store, tell } = this;
     if (walking(store.state).length === 0) return;
@@ -528,6 +565,7 @@ export class Life {
     const { walkers, tell, store, signe: s } = this;
     if (!walkers) return;
     walkers.update(dt);
+    this.polesHeard(walkers);
     const t = store.tuningValues;
     if (!this.foes) {
       const last = lastToWalk(store.state);
@@ -617,6 +655,7 @@ export class Life {
   travel(map: string): void {
     const at = this.standing();
     this.store.rebuild((s) => {
+      if (s.map === 'runhem') this.polesCall(s);
       A.setPosition(s, at);
       A.travel(s, map);
       // Two days on the road: she comes back to Runhem by daylight, and nobody is still walking.
@@ -643,6 +682,22 @@ export class Life {
     store.save();
     store.saveRestPoint();
     tell.film(chapterTwoEnding(record), () => tell.chapterOver(2));
+  }
+
+  /** The road north is open, and she has not taken it yet. */
+  get canGoNorth(): boolean {
+    return chapterThreeCanEnd(this.store.state) && !!this.store.state.flags.last_morning;
+  }
+
+  /** She leaves Runhem as it is, and goes on north. */
+  goNorth(): void {
+    if (!this.canGoNorth) return;
+    const { store, tell } = this;
+    this.stop();
+    const record = store.update((s) => endChapterThree(s));
+    this.save();
+    store.saveRestPoint();
+    tell.film(chapterThreeEnding(record, store.state.flags.dam_outcome === 'broken'), () => tell.chapterOver(3));
   }
 
   // --- The dam ----------------------------------------------------------------------------------------
@@ -882,7 +937,7 @@ export class Life {
   aim(spell: Spell, x: number, y: number): Aimed {
     const aimed = aim(this.caster, spell, x, y);
     // Water with something struggling in it can be made to close.
-    if (!aimed.plan.ok && spell.action === 'strengthen' && this.drowning(aimed)) {
+    if (!aimed.plan.ok && spell.action === 'strengthen' && !spell.says && this.drowning(aimed)) {
       return { ...aimed, plan: { ok: true, plan: { ok: true, spell, cost: this.store.tuningValues.strengthenCost, tiles: [] } } };
     }
     return aimed;
@@ -1319,8 +1374,12 @@ export class Life {
     if (!south && !north) return;
     this.warned = 6;
     if (state.map === 'runhem') {
-      if (north) return tell.say(nightsOver(state) ? 'The road goes on, down toward a grey plain, and there is nothing to stop you. What comes after it is not written yet.' : 'The poles end here. The road goes on, down toward a grey plain. Not yet.');
+      if (north && !this.canGoNorth) return tell.say(state.chapter > 3 ? 'The road goes on, down onto the grey plain. What is out there is not written yet.' : 'The poles end here. The road goes on, down toward a grey plain. Not yet.');
       this.stop();
+      if (north) return tell.ask('', 'The last pole, and the road going on without them, down toward a grey plain. There is nothing to stop you.', [
+        { label: 'Go north', main: true, run: () => this.goNorth() },
+        { label: 'Not yet', run: () => undefined },
+      ]);
       return tell.ask('', 'The road south: two days down to Järnfors, and two days back.', [
         { label: 'Stay in Runhem', main: true, run: () => undefined },
         { label: 'Go back to Järnfors', run: () => this.travel('jarnfors') },

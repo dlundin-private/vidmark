@@ -335,8 +335,10 @@ describe('the last morning', () => {
     expect(state.flags.last_morning).toBe('empty');
     expect(state.flags.ylva_stay).toBeUndefined();
     stand(g, 37.5, 0.8);
+    g.answers.push('Not yet');
     for (let i = 0; i < 20; i++) g.life.update(DT, 0, -1);
     expect(g.told.at(-1)).toContain('nothing to stop you');
+    expect(state.chapter).toBe(3);
   });
 
   it('comes to someone everybody saw, with a bowl on the step and no question', () => {

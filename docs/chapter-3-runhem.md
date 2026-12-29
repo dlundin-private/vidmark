@@ -298,7 +298,6 @@ Drafts by Claude, open to change:
 - **The morning** is a scene in the hall, with empty places on the bench. It never counts them. Those who are left talk about it by day, and nobody who is gone can be listened to or talked to again.
 - **Saves:** evenings sat before there were nights are forgotten, so that both nights can be played. What was heard is kept.
 - **Not built:** mending wind-torn poles, and leaving a Weave on the road. Craft has nothing to hold on to in snow.
-- **Left for step 7:** the third night. After the third evening she sleeps until morning.
 
 ### Step 5, done 29 December 2026
 
@@ -349,7 +348,7 @@ New on the map: a milk pail (210), a goat-bell (211) and a fence (212). A thing 
 
 ### Step 7, done 29 December 2026
 
-The chapter can be played to its last morning. The wardens' rules are in `src/systems/wardens.ts`, the third night's words in `content/ink/third-night.ink` and `nights.ink`, and `src/kallsjo/third-night.test.ts` plays the ways through. The ending film, the mixed Weave and the change to chapter 4 are step 8.
+The chapter can be played to its last morning. The wardens' rules are in `src/systems/wardens.ts`, the third night's words in `content/ink/third-night.ink` and `nights.ink`, and `src/kallsjo/third-night.test.ts` plays the ways through.
 
 Drafts by Claude, open to change:
 
@@ -382,6 +381,29 @@ Drafts by Claude, open to change:
 - If people here have seen Signe empty somebody, Ylva doesn't ask. There is a bowl on the step.
 - If nobody is left, the hall is empty and the fire is still in.
 - The road north is open either way, but there is nothing written beyond it.
+
+### Step 8, done 29 December 2026
+
+The chapter can be played from the road in to the road out. The pole's rules are in `src/systems/poles.ts`, the chapter's record in `src/systems/chapters.ts`, and the film's words in `content/data/cinematics.ts`. `src/kallsjo/runhem-whole.test.ts` plays the whole chapter in five ways: asking, taking, spending, preparing and doing nothing.
+
+Drafts by Claude, open to change:
+
+**A pole that calls**
+
+- **Shaped** by the fire in the hall, like other Weaves. It needs Thought, something heard, and Ebbe's lesson in chapter 1. It takes one of the three slots, says one thing, and can't be anchored in a memory.
+- **Costs** 2 Power for each pole, and lasts until morning. A pole says one thing at a time. South of the gate nobody walks past, so it can't be used there.
+- **Works while she sleeps.** Whoever has the right pole ahead of them comes home, even if Signe never goes out. A pole they have passed already does nothing.
+- **Only for the one it is meant for.** To the others it is a pole: they don't walk faster, as they do when she says the wrong thing herself.
+- **What someone has given her** can be put in a pole, and calls them, as Remind does. Without this the Weave could never have called Ylva: Signe has Thought only once Ylva has given Tove away.
+- **Maren** doesn't speak if a pole turns the last walker before Signe is near.
+
+**The ending**
+
+- The chapter ends when Signe takes the road north, at the end of the poles or from the fire. She can stay in Runhem first, and walk there afterwards.
+- **The film:** the hall with those who are left in it, the bowl, her page, the poles, and Gråslätten. The hall is drawn as she left it: empty places, Hollows, and Vidar by the door.
+- **Leaning** is not mentioned. Those she leaned on are listed with those who gave, in the same words. The record keeps them apart, for chapter 4.
+- **The page** also says what became of Vidar, what she answered on the road, and which Keepsakes are gone.
+- The game is in chapter 4 after this, and nothing of it is written.
 
 Built in this order (Daniel). Step 4 is where the chapter shows if it is good to play: after it, stop and play the first two nights before going on.
 

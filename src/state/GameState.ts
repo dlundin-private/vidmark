@@ -50,6 +50,8 @@ export interface SavedWeave {
   action: CraftAction;
   target: WeaveTarget;
   modifier: WeaveModifier | null;
+  /** A pole that calls (Craft and Thought): what it says, by the id of something heard in Runhem. */
+  says?: string;
   /** A memory consumed into the Weave: its effects become permanent. */
   anchor: WeaveAnchor | null;
 }
@@ -87,7 +89,7 @@ export interface MapMemory {
 }
 
 /** What a finished chapter decided, kept for the chapters after it (src/systems/chapters.ts). */
-export type ChapterRecord = ChapterOneRecord | ChapterTwoRecord;
+export type ChapterRecord = ChapterOneRecord | ChapterTwoRecord | ChapterThreeRecord;
 
 /** Kallsjö. */
 export interface ChapterOneRecord {
@@ -127,6 +129,29 @@ export interface ChapterTwoRecord {
   arnSafe: boolean;
   /** The boy remembered Lilja, and Signe knew it was her. */
   liljaTrace: boolean;
+  villageKnew: boolean;
+}
+
+/** Runhem. */
+export interface ChapterThreeRecord {
+  chapter: 3;
+  /** Those who sit on the bench as themselves; those who walked north; those she emptied. */
+  home: NpcId[];
+  gone: NpcId[];
+  hollowed: NpcId[];
+  /** Who gave, and which of them she leaned on: the game says nothing of it here. */
+  gave: NpcId[];
+  leaned: string[];
+  /** How Signe came by Thought, if she did. */
+  thought: 'asked' | 'bargain' | 'taken' | 'none';
+  /** Keepsakes that are gone by now. */
+  burned: KeepsakeId[];
+  quests: Record<string, string>;
+  vidar: 'waits' | 'home' | 'left' | 'hollow';
+  /** What she said when somebody asked what she is called. */
+  maren: 'name' | 'nothing' | 'asked' | null;
+  /** What she answered Ylva on the last morning. `step`: she was not asked. */
+  stay: 'promised' | 'refused' | 'left' | 'step' | null;
   villageKnew: boolean;
 }
 

@@ -5,6 +5,7 @@ import type { Tile } from '../state/tile';
 import * as A from '../state/actions';
 import type { CraftEffect, GameState, SavedWeave } from '../state/GameState';
 import type { MapObject } from './tiledMap';
+import { heardDef, poleSays, setPole } from './poles';
 import { distanceTo, forTiles, tileKey, type WorldModel } from './world';
 
 /** What Signe casts: a plain action, or a saved Weave. */
@@ -14,12 +15,14 @@ export interface Spell {
   modifier: WeaveModifier | null;
   /** From an anchored Weave: effects never fade. */
   anchored: boolean;
+  /** A pole that calls: what it says. */
+  says?: string;
 }
 
 export const plainSpell = (action: CraftAction, target: WeaveTarget): Spell => ({ action, target, modifier: null, anchored: false });
 
 export function weaveSpell(w: SavedWeave): Spell {
-  return { action: w.action, target: w.target, modifier: w.modifier, anchored: w.anchor !== null };
+  return { action: w.action, target: w.target, modifier: w.modifier, anchored: w.anchor !== null, ...(w.says ? { says: w.says } : {}) };
 }
 
 /** Where Signe aims: an object, or a tile (for surfaces and areas, and Push's destination). */
@@ -61,6 +64,7 @@ export function allowedTargets(action: CraftAction): WeaveTarget[] {
 
 /** Power a spell costs (Push: for this many tiles). */
 export function spellCost(state: GameState, t: Tuning, spell: Spell, pushTiles = 1): number {
+  if (spell.says) return t.callPoleCost;
   let cost =
     spell.action === 'push'
       ? Math.max(1, Math.ceil(pushTiles / t.pushTilesPerPower))
@@ -172,10 +176,21 @@ function ok(spell: Spell, state: GameState, t: Tuning, rest: { object?: MapObjec
   return { ok: true, spell, cost: spellCost(state, t, spell, pushTiles), ...rest };
 }
 
+/** A pole that calls: it takes a road-pole that somebody will go past. South of the town nobody does. */
+export function planPole(state: Readonly<GameState>, t: Tuning, spell: Spell, pole: MapObject, southOf: number): CastPlan {
+  if (pole.footprint.y > southOf) return { ok: false, reason: 'Nobody walks north past this one.' };
+  if (poleSays(state, pole.id) === spell.says) return { ok: false, reason: 'It says that already.' };
+  return { ok: true, spell, cost: t.callPoleCost, object: pole };
+}
+
 /** Carries out a checked plan: spends Power, changes the world, trains the skill. Returns what happened, for the player. */
 export function cast(world: WorldModel, state: GameState, t: Tuning, plan: Extract<CastPlan, { ok: true }>): string {
   if (!A.spendPower(state, plan.cost)) return 'Not enough Power.';
   const { spell } = plan;
+  if (spell.says) {
+    setPole(state, plan.object!.id, spell.says);
+    return `You put it in the wood, and the rag hangs still for a moment: ${heardDef(spell.says).says.replace(/([^.!?”])$/, '$1.')} Until morning, whoever goes past will hear it.`;
+  }
   const effect = (kind: CraftEffect['kind']): CraftEffect => ({
     kind,
     armed: spell.modifier === 'trigger',

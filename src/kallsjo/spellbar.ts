@@ -134,7 +134,7 @@ export class SpellBar {
     const b = document.createElement('button');
     b.type = 'button';
     b.title = note;
-    const look = 'kin' in spell ? KIN[spell.kin] : 'thought' in spell ? THOUGHT[spell.thought] : CRAFT[spell.action];
+    const look = 'kin' in spell ? KIN[spell.kin] : 'thought' in spell ? THOUGHT[spell.thought] : spell.says ? THOUGHT.send : CRAFT[spell.action];
     b.style.setProperty('--c', look.colour);
     b.innerHTML = `<kbd>${n > 9 ? '' : n}</kbd>${svg(look.icon)}`;
     const label = document.createElement('span');

@@ -38,7 +38,7 @@ export interface Stir {
 }
 
 /** The colour of what she is about to do. */
-const colourOf = (spell: Magic): string => ('kin' in spell ? KIN[spell.kin] : 'thought' in spell ? THOUGHT[spell.thought] : CRAFT[spell.action]).colour;
+const colourOf = (spell: Magic): string => ('kin' in spell ? KIN[spell.kin] : 'thought' in spell ? THOUGHT[spell.thought] : spell.says ? THOUGHT.send : CRAFT[spell.action]).colour;
 
 /** '#82e1ff' as '130,225,255'. */
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');

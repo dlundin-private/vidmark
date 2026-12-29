@@ -2,8 +2,11 @@ import { KEEPSAKES } from '../../content/data/keepsakes';
 import { NPCS } from '../../content/data/npcs';
 import { QUESTS } from '../../content/data/quests';
 import * as A from '../state/actions';
-import type { ChapterOneRecord, ChapterTwoRecord, GameState } from '../state/GameState';
+import type { ChapterOneRecord, ChapterThreeRecord, ChapterTwoRecord, GameState } from '../state/GameState';
 import { damOutcome } from './dam';
+import { seenInRunhem, TELLERS } from './evening';
+import { nightsOver } from './night';
+import { FLAG_VIDAR_HOME } from './wardens';
 
 // The end of chapter 1 (docs/design.md, "End of chapter"): the villages can't
 // pay the Tithe, so a child is taken to Kronvall in payment: Lilja. Signe's
@@ -129,5 +132,47 @@ export function endChapterTwo(state: GameState): ChapterTwoRecord {
   const record = summariseChapterTwo(state);
   state.chapters.push(record);
   state.chapter = 3;
+  return record;
+}
+
+// --- The end of chapter 3 (docs/chapter-3-runhem.md, step 8) ----------------------
+// After the third night and its morning the road north is open, whatever
+// became of Runhem. The chapter ends when she takes it.
+
+export const chapterThreeCanEnd = (state: Readonly<GameState>): boolean => state.chapter === 3 && state.map === 'runhem' && nightsOver(state);
+
+const RUNHEM_QUESTS = ['one-more', 'boy', 'law'];
+const oneOf = <T extends string>(v: unknown, all: readonly T[]): T | null => all.find((a) => a === v) ?? null;
+
+export function summariseChapterThree(state: Readonly<GameState>): ChapterThreeRecord {
+  const s = state as GameState;
+  const { ylva, vidar } = s.npcs;
+  const quests: Record<string, string> = {};
+  for (const q of RUNHEM_QUESTS) {
+    const outcome = s.flags[`quest_${q}`];
+    if (typeof outcome === 'string') quests[q] = outcome;
+  }
+  return {
+    chapter: 3,
+    home: TELLERS.filter((id) => !s.npcs[id].gone && !s.npcs[id].hollowed),
+    gone: TELLERS.filter((id) => s.npcs[id].gone && !s.npcs[id].hollowed),
+    hollowed: [...TELLERS, 'vidar' as const].filter((id) => s.npcs[id].hollowed),
+    gave: [...TELLERS, 'vidar' as const].filter((id) => s.npcs[id].offered),
+    leaned: Object.keys(s.flags).filter((k) => k.startsWith('leaned_')).map((k) => k.slice(7)),
+    thought: ylva.hollowed ? 'taken' : ylva.offered ? (s.promises.some((p) => p.id === 'tell_tove') ? 'bargain' : 'asked') : 'none',
+    burned: KEEPSAKES.filter((k) => s.keepsakes[k.id].formed && s.keepsakes[k.id].status !== 'kept').map((k) => k.id),
+    quests,
+    vidar: vidar.hollowed ? 'hollow' : s.flags[FLAG_VIDAR_HOME] ? 'home' : vidar.gone ? 'left' : 'waits',
+    maren: oneOf(s.flags.maren_told, ['name', 'nothing', 'asked'] as const),
+    stay: oneOf(s.flags.ylva_stay, ['promised', 'refused', 'left', 'step'] as const),
+    villageKnew: seenInRunhem(s),
+  };
+}
+
+/** Ends chapter 3: its record is kept. Chapter 4, on the grey plain, is not written. */
+export function endChapterThree(state: GameState): ChapterThreeRecord {
+  const record = summariseChapterThree(state);
+  state.chapters.push(record);
+  state.chapter = 4;
   return record;
 }

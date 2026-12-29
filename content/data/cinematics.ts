@@ -1,4 +1,4 @@
-import type { ChapterOneRecord, ChapterRecord, ChapterTwoRecord } from '../../src/state/GameState';
+import type { ChapterOneRecord, ChapterRecord, ChapterThreeRecord, ChapterTwoRecord } from '../../src/state/GameState';
 import { KEEPSAKES } from './keepsakes';
 import { NPCS, type NpcId } from './npcs';
 
@@ -7,12 +7,23 @@ import { NPCS, type NpcId } from './npcs';
 // the magic away (Daniel); the end reflects what she did in chapter 1.
 // ALL TEXT IS A FIRST DRAFT by Claude, for Daniel to rewrite.
 
-export type Picture = 'nightLake' | 'village' | 'girlOnIce' | 'coatByDoor' | 'waking' | 'dawnRoad' | 'emptyBed' | 'ledger' | 'warmPoint' | 'northPass' | 'gorgeDam' | 'damHolds' | 'damGone' | 'moorHall';
+export type Picture = 'nightLake' | 'village' | 'girlOnIce' | 'coatByDoor' | 'waking' | 'dawnRoad' | 'emptyBed' | 'ledger' | 'warmPoint' | 'northPass' | 'gorgeDam' | 'damHolds' | 'damGone' | 'moorHall' | 'hallLeft' | 'polesGoing' | 'greyPlain';
 
 export interface Beat {
   picture: Picture;
   lines: string[];
   title?: string;
+  /** False if she has no red coat any more. */
+  coat?: boolean;
+  /** For `hallLeft`: who sits there, and where the bowl is. */
+  hall?: HallLeft;
+}
+
+export interface HallLeft {
+  bench: { who: 'ylva' | 'ragna' | 'eskil' | 'sten' | 'hedda' | 'nils'; hollow: boolean; gone: boolean }[];
+  bowl: 'end' | 'none';
+  door: 'vidar' | null;
+  guests: boolean;
 }
 
 export const INTRO: readonly Beat[] = [
@@ -174,7 +185,78 @@ export function chapterTwoEnding(r: ChapterTwoRecord): Beat[] {
   beats.push({
     picture: 'northPass',
     title: 'Chapter 3: Runhem',
-    lines: ['North of the gorge the Tithe road climbs on, toward Runhem of the storytellers, and Kronvall beyond.', 'You can go there, hear what its people tell in the evenings, and follow those who walk in the night. Two nights are written so far. Everything you did is kept.'],
+    lines: ['North of the gorge the Tithe road climbs on, toward Runhem of the storytellers, and Kronvall beyond.', 'You can go there, hear what its people tell in the evenings, and follow those who walk in the night. Everything you did is kept.'],
   });
   return beats;
+}
+
+/** The end of chapter 3: the hall as she leaves it, the bowl, her page, the poles, and what lies north of them (Claude's draft). */
+export function chapterThreeEnding(r: ChapterThreeRecord, guests = false): Beat[] {
+  const all = ['ylva', 'ragna', 'eskil', 'sten', 'hedda', 'nils'] as const;
+  const ylva = r.home.includes('ylva');
+  const hall: HallLeft = {
+    bench: all.map((who) => ({ who, hollow: r.hollowed.includes(who), gone: r.gone.includes(who) })),
+    bowl: r.stay === 'promised' || r.stay === 'left' ? 'end' : 'none',
+    door: r.vidar === 'home' ? 'vidar' : null,
+    guests,
+  };
+  const coat = !r.burned.includes('coat');
+  const sat = r.hollowed.filter((id) => id !== 'vidar');
+
+  const left: string[] =
+    r.home.length === all.length
+      ? ['The hall is full when you leave it.', "They are still asleep. Somebody has taken the end of somebody else's blanket."]
+      : r.home.length === 0
+        ? ['The hall is empty when you leave it.', 'The fire will be in until evening. Nobody has to see to it before then.']
+        : ['There is room on the bench when you leave it.', 'Those who are left have moved apart a little, so that it won\'t show.'];
+  if (r.gone.length) left.push(`${list(r.gone.map(name))} walked north.`);
+  if (sat.length) left.push(`${list(sat.map(name))} ${sat.length === 1 ? 'sits' : 'sit'} where somebody has put ${sat.length === 1 ? 'a blanket' : 'blankets'} for them.`);
+
+  const bowl: Record<NonNullable<ChapterThreeRecord['stay']>, string[]> = {
+    promised: ['At the end of the bench there is a bowl, washed, with a spoon in it.', 'It will stand there at noon, too, and in the evening.'],
+    refused: ['The bowl is up on the shelf, with the others.', 'The place at the end of the bench is only a place. Somebody will sit there, by and by.'],
+    left: ['At the end of the bench a bowl is laid, with the spoon beside it.', 'Ylva will look at it for a while when she gets up. Tomorrow she will lay it again.'],
+    step: ['You ate standing up, out on the step, and turned the bowl over so that the snow won\'t get in.', 'Nobody will ask who had it.'],
+  };
+
+  const page: string[] = [
+    {
+      asked: 'Ylva gave you Tove by the fire, laughing with her mouth full, and with it, Thought.',
+      bargain: 'Ylva gave you Tove by the fire, and with her, Thought. If you find Tove, you are to say that it was only a story. You promised.',
+      taken: 'You took Thought from Ylva, and everything else she was. Tove is with you now, laughing with her mouth full.',
+      none: 'You leave without Thought. Ylva kept what she had.',
+    }[r.thought],
+  ];
+  // Asked or leaned on: it looks the same from here.
+  const others = r.gave.filter((id) => id !== 'ylva');
+  if (others.length) page.push(`${list(others.map(name))} gave you something they could not get back.`);
+  const emptied = r.hollowed.filter((id) => id !== 'ylva');
+  if (emptied.length) page.push(`Here, you emptied ${list(emptied.map(name))}.`);
+  if (r.burned.length) page.push(`The pages are blank where ${list(r.burned.map((id) => KEEPSAKES.find((k) => k.id === id)!.title.toLowerCase()))} ${r.burned.length === 1 ? 'was' : 'were'}.`);
+  const vidar: Record<ChapterThreeRecord['vidar'], string | null> = {
+    home: 'Vidar sits at the very edge of the bench, in his grey coat.' + (r.home.includes('sten') ? ' Sten has one name less to say.' : ''),
+    left: 'Vidar went north without a lantern.',
+    waits: 'Vidar stands by the sled, and waits for the next ones.',
+    hollow: null,
+  };
+  if (vidar[r.vidar]) page.push(vidar[r.vidar]!);
+  if (r.maren) page.push({
+    name: 'Out on the road somebody asked what you are called, and you said it.',
+    nothing: 'Out on the road somebody asked what you are called, and you did not say.',
+    asked: 'Out on the road you asked somebody what she is called, and she did not know.',
+  }[r.maren]);
+  if (r.villageKnew) page.push('Nobody comes out to see you go. A door is shut, and then another.');
+
+  return [
+    { picture: 'hallLeft', hall, lines: left },
+    ...(ylva && r.stay ? [{ picture: 'hallLeft' as const, hall, lines: bowl[r.stay] }] : []),
+    { picture: 'ledger', lines: page },
+    { picture: 'polesGoing', coat, lines: ['You count the poles for a while.', 'Then they end, and there is nothing to count.'] },
+    {
+      picture: 'greyPlain',
+      coat,
+      title: 'Gråslätten',
+      lines: ['The road goes down onto a grey plain. There is no wind here.', 'There are rows of something on it, as far out as you can see. You take them for trees.', "They aren't trees."],
+    },
+  ];
 }

@@ -1,4 +1,5 @@
 import type { Beat, Picture } from '../../content/data/cinematics';
+import { Hall } from './hall';
 import { Pictures } from './pictures';
 
 // A film between play: one picture at a time, filling the screen, with its
@@ -14,6 +15,7 @@ export class Film {
   private readonly canvas = document.createElement('canvas');
   private readonly words = document.createElement('div');
   private readonly pictures = new Pictures();
+  private readonly hall = new Hall();
   private beats: readonly Beat[] = [];
   private at = 0;
   private t = 0;
@@ -111,7 +113,10 @@ export class Film {
     if (this.canvas.width !== w || this.canvas.height !== h) Object.assign(this.canvas, { width: w, height: h });
     const g = this.canvas.getContext('2d')!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.pictures.paint(g, picture, innerWidth, innerHeight, dt, this.t);
+    const { hall, coat } = this.beats[this.at]!;
+    this.pictures.coated = coat ?? true;
+    if (picture !== 'hallLeft') this.pictures.paint(g, picture, innerWidth, innerHeight, dt, this.t);
+    else if (hall) this.hall.draw(g, { ...hall, speaker: null, fire: 0.25, coat: false, shunned: false, left: true }, innerWidth, innerHeight, dt, this.t);
     const dark = 1 - Math.min(1, this.t / FADE);
     if (dark > 0) {
       g.fillStyle = `rgba(3,6,11,${dark})`;

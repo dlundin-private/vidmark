@@ -17,6 +17,7 @@ import { browserStorage } from '../state/save';
 import { DialogueRunner } from '../systems/dialogue';
 import { FLAG_EMPTY, seenInRunhem, TELLERS, tellingsLeft } from '../systems/evening';
 import { nightDue, nightsOver } from '../systems/night';
+import { poleSays } from '../systems/poles';
 import { FLAG_VIDAR_HOME, isDark } from '../systems/wardens';
 import { trackTiles } from '../systems/tracks';
 import { WeaveScreen } from '../screens/WeaveScreen';
@@ -165,7 +166,7 @@ function live(): void {
       hud.ask(title, text, choices);
     },
     arrived: () => life.open(),
-    chapterOver: (chapter) => (chapter === 1 ? northward() : theEnd()),
+    chapterOver: (chapter) => (chapter === 1 ? northward() : chapter === 2 ? theEnd() : overThePlain()),
     morning,
     hear: (knot) => {
       letGo();
@@ -237,6 +238,7 @@ function act(): void {
       ...(sit ? [{ label: 'Sit down for the evening', main: true, run: evening }] : []),
       { label: sit ? 'Go straight to bed' : store.state.map === 'runhem' ? 'Rest until morning' : 'Rest', main: !sit, run: () => life.rest() },
       ...(store.state.map === 'runhem' && !sit && !isNight(store.state) ? [{ label: 'Rest until it is dark', run: () => life.rest('night') }] : []),
+      ...(life.canGoNorth ? [{ label: 'Go north, over the plain', run: () => life.goNorth() }] : []),
       ...(store.state.map === 'jarnfors' && store.state.chapter > 2 ? [{ label: 'Go north to Runhem', run: () => life.travel('runhem') }] : []),
       ...(store.state.map === 'kallsjo' && store.state.chapter > 1 ? [{ label: 'Go north to Järnfors', run: () => life.travel('jarnfors') }] : []),
       ...(store.state.flags.weaves_taught ? [{ label: 'Shape and choose Weaves', run: () => weaves.open() }] : []),
@@ -306,16 +308,24 @@ function northward(): void {
 
 /** Chapter 2 is over: as far as the story is written, but not as far as she can walk. */
 function theEnd(): void {
-  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem. You can walk there, by day and by night, meet its people, sit with them in the evening, go out after those who walk north in the night, and find out what Ylva keeps that is her own. All three nights are written, up to the last morning. Your game is kept.', [
+  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem. You can walk there, by day and by night, meet its people, sit with them in the evening, go out after those who walk north in the night, and find out what Ylva keeps that is her own. Your game is kept.', [
     { label: 'Go north to Runhem', main: true, run: () => life.travel('runhem') },
     { label: 'Stay in Järnfors a while', run: () => undefined },
     { label: 'Start over', run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
   ]);
 }
 
-/** The last night in Runhem is over: as far as the third chapter is written. */
+/** The last night in Runhem is over, and the road north is open. */
 function lastMorning(): void {
-  hud.ask('The end, for now', 'That was the last morning in Runhem. The road goes on north, over a grey plain, toward Kronvall. How the chapter closes, and what comes after it, is not written yet. Your game is kept.', [
+  hud.ask('', 'That was the last night in Runhem. The road north is open. When you take it, the chapter is over.', [
+    { label: 'Go north', main: true, run: () => life.goNorth() },
+    { label: 'Stay in Runhem a while', run: () => hud.say('When you are ready, follow the poles north to the end of them, or ask for the road by the fire in the hall.', 7000) },
+  ]);
+}
+
+/** Chapter 3 is over: as far as the story is written. */
+function overThePlain(): void {
+  hud.ask('The end, for now', 'Chapter 3 is over. What stands out on the grey plain is not written yet. Everything you did is kept for it.', [
     { label: 'Stay in Runhem a while', main: true, run: () => undefined },
     { label: 'Start over', run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
   ]);
@@ -324,7 +334,8 @@ function lastMorning(): void {
 /** A game taken up again: its film if she has not seen it, or where the story stands. */
 function goOn(): void {
   const { chapter, map } = store.state;
-  if (chapter > 2 && map === 'jarnfors') theEnd();
+  if (chapter === 3 && map === 'jarnfors') theEnd();
+  else if (chapter > 3 && map === 'runhem') overThePlain();
   else if (chapter === 2 && map === 'kallsjo') northward();
   // The page was closed before the last morning had been told to its end.
   else if (map === 'runhem' && nightsOver(store.state) && !store.state.flags.last_morning) morning();
@@ -538,7 +549,7 @@ function frame(dt: number, whole = 0): void {
     aim: aiming(),
     tracks: life.walkers?.prints() ?? tracks.squares,
     dark: (id) => isDark(store.state, id),
-    effect: (id) => store.state.world.objects[id]?.effect?.kind ?? null,
+    effect: (id) => store.state.world.objects[id]?.effect?.kind ?? (poleSays(store.state, id) ? 'strengthened' : null),
   });
 }
 
@@ -579,7 +590,7 @@ addEventListener('pagehide', () => {
 });
 if (!store.hasSave() || loadError) {
   const old = hasOldSave(storage);
-  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Magic is memory. Every bit of it costs someone a piece of who they are.'}\nTwo chapters, Kallsjö and Järnfors, and most of a third, Runhem.`, [
+  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Magic is memory. Every bit of it costs someone a piece of who they are.'}\nThree chapters: Kallsjö, Järnfors and Runhem.`, [
     ...(old ? [{ label: 'Carry on from the first version', main: true, run: carryOn }] : []),
     { label: old ? 'Begin from the start' : 'Begin', main: !old, run: begin },
   ]);
