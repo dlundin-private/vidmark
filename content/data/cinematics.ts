@@ -1,4 +1,4 @@
-import type { ChapterOneRecord, ChapterRecord, ChapterThreeRecord, ChapterTwoRecord } from '../../src/state/GameState';
+import type { ChapterOneRecord, ChapterRecord, ChapterFourRecord, ChapterThreeRecord, ChapterTwoRecord } from '../../src/state/GameState';
 import { KEEPSAKES } from './keepsakes';
 import { NPCS, type NpcId } from './npcs';
 
@@ -7,7 +7,7 @@ import { NPCS, type NpcId } from './npcs';
 // the magic away (Daniel); the end reflects what she did in chapter 1.
 // ALL TEXT IS A FIRST DRAFT by Claude, for Daniel to rewrite.
 
-export type Picture = 'nightLake' | 'village' | 'girlOnIce' | 'coatByDoor' | 'waking' | 'dawnRoad' | 'emptyBed' | 'ledger' | 'warmPoint' | 'northPass' | 'gorgeDam' | 'damHolds' | 'damGone' | 'moorHall' | 'hallLeft' | 'polesGoing' | 'greyPlain';
+export type Picture = 'nightLake' | 'village' | 'girlOnIce' | 'coatByDoor' | 'waking' | 'dawnRoad' | 'emptyBed' | 'ledger' | 'warmPoint' | 'northPass' | 'gorgeDam' | 'damHolds' | 'damGone' | 'moorHall' | 'hallLeft' | 'polesGoing' | 'greyPlain' | 'theRows' | 'theField' | 'hutFire' | 'mitten' | 'kronvall';
 
 export interface Beat {
   picture: Picture;
@@ -17,6 +17,10 @@ export interface Beat {
   coat?: boolean;
   /** For `hallLeft`: who sits there, and where the bowl is. */
   hall?: HallLeft;
+  /** For `theField`: how she left it. */
+  field?: ChapterFourRecord['field'];
+  /** For `hutFire`: who sits there. */
+  fire?: { ansgar: 'himself' | 'hollow'; guest: boolean };
 }
 
 export interface HallLeft {
@@ -129,6 +133,13 @@ export const ARRIVALS: Record<string, (last: ChapterRecord | undefined) => Beat[
         'Poles with rags on them show the way. Somebody keeps them straight.',
         'At the end of them, smoke: one long roof, and a dozen low ones.',
       ],
+    },
+  ],
+  graslatten: () => [
+    {
+      picture: 'theRows',
+      title: 'Gråslätten',
+      lines: ['They are soldiers. They stopped where they stood, a hundred years ago.', 'Somebody has buttoned their coats.'],
     },
   ],
 };
@@ -260,3 +271,61 @@ export function chapterThreeEnding(r: ChapterThreeRecord, guests = false): Beat[
     },
   ];
 }
+
+/** What the record of chapter 4 doesn't hold. */
+export interface PlainContext {
+  lilja: 'sister' | 'stranger' | 'hollow';
+  /** She has looked at the mitten, or asked about the last sled. */
+  mitten: boolean;
+  /** Those in the rows she can name. */
+  names: string[];
+}
+
+/** The end of chapter 4: the field as Signe left it, the hut, her page, and a light in every window (Claude's draft). */
+export function chapterFourEnding(r: ChapterFourRecord, ctx: PlainContext): Beat[] {
+  const coat = !r.burned.includes('coat');
+  const field: Record<ChapterFourRecord['field'], string[]> = {
+    thankful: ['There is one village on Gråslätten now.', 'They wave to you, all of them, until you can no longer see them. They all stop at the same time.'],
+    shared: ['Somebody is shouting on the field, and somebody is shouting back.', 'Between them stands a man with a brass buckle, having his face washed.'],
+    east: ['On Östanrad\'s side there are lamps lit.', 'On the other side a gate is standing open, and nobody goes to shut it.'],
+    west: ['On Västanrad\'s side there are lamps lit.', 'On the other side a gate is standing open, and nobody goes to shut it.'],
+    held: ['There is nobody on the field.', 'Somebody has forgotten a scythe there, and half a loaf of bread.'],
+    stopped: ['They go about among the rows in twos, and lift.', 'One takes the shoulders, and one takes the feet. They don\'t ask which side the other one is from.'],
+    war: ['Nobody blames you. Nobody is looking your way.', 'One can\'t tell the new ones from the old, at this distance. Only that some of them are lying down.'],
+  };
+  const guest = r.guest !== null && r.guest.fate !== 'leaned';
+  const hut: string[] = [
+    r.ansgar === 'hollow'
+      ? 'Ansgar sits by the fire, where he has been put. Nobody has washed the other one today.'
+      : { said: 'By the hut somebody is doing up a top button. "There, now, Jon," he says. "That\'s better."', known: 'By the hut Ansgar is doing up a top button. You know whose it is. You haven\'t said so.', none: 'By the hut Ansgar is doing up somebody\'s top button.' }[r.jon ?? 'none'],
+  ];
+  if (guest) hut.push(r.guest!.fate === 'taken' ? 'The one who came to give you something has a blanket on, and is looking through their pockets.' : 'The one who came to give you something has a blanket on, and is watching the road.');
+  const mitten: Record<PlainContext['lilja'], string[]> = {
+    sister: ['A boy with drumsticks in his belt has one orange mitten on.', 'Lilja has the other.'],
+    stranger: ['A boy with drumsticks in his belt has one orange mitten on.', 'Somewhere on the road ahead there is a girl with one cold hand.'],
+    hollow: ['A sled stopped here, and a girl got off, and stood very still.', 'There is a gap in the row where they nearly gave her a place.'],
+  };
+
+  const page: string[] = [];
+  if (r.slow.length) page.push(`You went home with ${count(r.slow.length)} of them, and stayed until it was done.`);
+  if (r.quick.length) page.push(`You helped ${count(r.quick.length)} of them without getting up. It was no trouble.`);
+  if (r.left.length) page.push(`${count(r.left.length).replace(/^./, (l) => l.toUpperCase())} went home again.`);
+  if (ctx.names.length) page.push(`You know what ${list(ctx.names)} ${ctx.names.length === 1 ? 'is' : 'are'} called.`);
+  if (r.fallen) page.push(`${r.fallen === 1 ? 'One' : r.fallen} of those in the rows fell over.`);
+  if (r.kin === 'given' || r.kin === 'taken') page.push(r.kin === 'given' ? 'Märta gave you a boy who breathed again, and with him, Kin.' : 'You took Kin from Märta, and everything else she was.');
+  if (r.thought === 'given' || r.thought === 'taken') page.push(r.thought === 'given' ? 'Elof gave you three hundred names, and with them, Thought.' : 'You took Thought from Elof, and everything else he was.');
+  const emptied = r.hollowed.filter((id) => !(id === 'marta' && r.kin === 'taken') && !(id === 'elof' && r.thought === 'taken'));
+  if (emptied.length) page.push(`Here, you emptied ${list(emptied.map(name))}. ${emptied.length === 1 ? 'There is a new one' : 'There are new ones'} in the rows, with a coat on.`);
+  if (r.burned.length) page.push(`The pages are blank where ${list(r.burned.map((id) => KEEPSAKES.find((k) => k.id === id)!.title.toLowerCase()))} ${r.burned.length === 1 ? 'was' : 'were'}.`);
+  if (page.length === 0) page.push('There is nothing written here about Gråslätten.');
+
+  return [
+    { picture: 'theField', field: r.field, lines: field[r.field] },
+    { picture: 'hutFire', fire: { ansgar: r.ansgar, guest }, lines: hut },
+    ...(ctx.mitten ? [{ picture: 'mitten' as const, lines: mitten[ctx.lilja], coat: ctx.lilja !== 'hollow' }] : []),
+    { picture: 'ledger', lines: page },
+    { picture: 'kronvall', title: 'Kronvall', coat, lines: ['It is two days across the plain. You see it from a long way off.', 'There is a light in every window.', 'There is nobody at any of them.'] },
+  ];
+}
+
+const count = (n: number) => ['nobody', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen'][n]!;

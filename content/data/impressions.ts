@@ -288,6 +288,84 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'gave', text: 'He gave you the smoke from the hall. It was no trouble.' },
     ],
   },
+  ansgar: {
+    impressions: [
+      { key: 'met', text: "Ansgar, in among the rows, buttoning somebody up. He is older than anyone you have seen." },
+      { key: 'coat', text: "\"Was it warm enough?\" You knew the voice before you saw the face." },
+      { key: 'looked', text: "He looked at your shoulders for a long time, and then he understood something, and didn't say what." },
+      { key: 'him', text: "He washes a man who belongs to neither side. \"He'd a sister who was a head taller.\"" },
+      { key: 'jon', text: "You said the name aloud, and nothing happened. He had to sit down." },
+      { key: 'age', text: "What he gave her is still in her. As long as she has it, he doesn't get any further." },
+      { key: 'villages', text: "\"They know that somebody's theirs, and they don't know who.\"" },
+      { key: 'names', text: "\"One would have to look at them. People look at the buttons.\"" },
+      { key: 'spoon', text: "Half a spoon on the wall. Björn has the other half, and he was from the other army." },
+      { key: 'leaned', text: "You leaned, and it was shut. \"I know what that is. Have some soup.\"" },
+      { key: 'used_to_ask', text: "\"She used to ask, too.\"" },
+      { key: 'saw', text: "He didn't need to ask who had done it. \"You look well.\"" },
+    ],
+  },
+  jon: {
+    impressions: [
+      { key: 'met', text: "The Hollow by the hut. Somebody has cut his hair, not very well, and taken care over it." },
+      { key: 'hand', text: "A mason's mark on the inside of his wrist, pricked in with soot." },
+      { key: 'who', text: "He grew up after all. He would have reached her chin." },
+      { key: 'gerda', text: "Nobody in Kallsjö ever said that there were two of them." },
+    ],
+  },
+  marta: {
+    impressions: [
+      { key: 'met', text: "Märta, in a doorway with a basin, and her sleeves rolled up in the middle of winter." },
+      { key: 'warden', text: "One of the wardens lives in Östanrad now. He carries water, and asks before he puts it down." },
+      { key: 'keep', text: "\"Somebody has to be there who hasn't given up, and it can't always be the mother.\"" },
+      { key: 'sat', text: "You sat with a man who took you for a horse. \"You didn't do anything to him,\" she said." },
+      { key: 'gave', text: "She gave you a boy who breathed again, in the grey before morning." },
+      { key: 'saw', text: "\"I felt for a pulse, and there was one. That's what's so terrible about it.\"" },
+    ],
+  },
+  elof: {
+    impressions: [
+      { key: 'met', text: "Elof, beating time in front of an empty bench." },
+      { key: 'counts', text: "He says that you look at the rows as if you were counting." },
+      { key: 'rhyme', text: "Three hundred names in a rhyme. When one goes, it still scans." },
+      { key: 'madeup', text: "He couldn't say \"something\" to a child. So he makes them up." },
+      { key: 'sat', text: "Eighty-one of them are his own. He had told himself about twenty." },
+      { key: 'gave', text: "He gave you the whole of it, as he had it when he was nine, with no breath left for the last ones." },
+      { key: 'saw', text: "The children asked what the new one was called. For once he knew." },
+    ],
+  },
+  gunnel: {
+    impressions: [
+      { key: 'met', text: "Gunnel, counting coats. She speaks for Östanrad." },
+      { key: 'coat', text: "\"They put him out, whoever they were. One has to give them that.\"" },
+      { key: 'grandfather', text: "Erik, third from the field. She washed his face when she was seven, with her father's hand on top of hers." },
+      { key: 'peace', text: "\"We didn't make it quiet. It was just like that when we got here.\"" },
+      { key: 'same', text: "You told her about the buckle. \"Not until I've slept.\"" },
+      { key: 'gave', text: "She gave you her father's hand, and a wet sponge. It was no trouble." },
+      { key: 'saw', text: "She wants you to stand where she can see your hands." },
+    ],
+  },
+  birger: {
+    impressions: [
+      { key: 'met', text: "Birger, taking in the shoulders of a coat. He speaks for Västanrad." },
+      { key: 'coat', text: "He has looked at everybody's hands. \"It wasn't us. I think.\"" },
+      { key: 'grandfather', text: "Erik, third from the field. \"He left a boy behind him here.\"" },
+      { key: 'tending', text: "\"It's not for them that we do it.\"" },
+      { key: 'same', text: "\"So that's why he's always clean when I get there.\"" },
+      { key: 'gave', text: "He gave you the first coat he made, and how it was too big. It was no trouble." },
+      { key: 'saw', text: "He'd thank you not to go near those who have just been washed." },
+    ],
+  },
+  tyra: {
+    impressions: [
+      { key: 'met', text: "Tyra, who is seven, and got a Hollow of her own on her birthday. She calls him Drum." },
+      { key: 'mitten', text: "An orange mitten, with a hole in the thumb. Lilja has one cold hand now.", blurred: 'An orange mitten on a cold hand. Somebody was kind.', tiedTo: 'swim' },
+      { key: 'somebody', text: "A girl on the sled gave him her mitten. That was kind of her." },
+      { key: 'still', text: "A girl on the sled stood so still that they nearly gave her a place in the rows." },
+      { key: 'seven', text: "\"When I'm old he'll be just like this. Then I'll look like his granny.\"" },
+      { key: 'gave', text: "She gave you the morning when she got him. It was no trouble." },
+      { key: 'saw', text: "\"Are you going to do me as well?\"" },
+    ],
+  },
   torvald: {
     impressions: [
       { key: 'met', text: 'Your father, at his hole in the ice. "There\'s my girl."' },

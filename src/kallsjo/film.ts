@@ -115,6 +115,8 @@ export class Film {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const { hall, coat } = this.beats[this.at]!;
     this.pictures.coated = coat ?? true;
+    this.pictures.field = this.beats[this.at]!.field ?? 'held';
+    this.pictures.byFire = this.beats[this.at]!.fire ?? { ansgar: 'himself', guest: false };
     if (picture !== 'hallLeft') this.pictures.paint(g, picture, innerWidth, innerHeight, dt, this.t);
     else if (hall) this.hall.draw(g, { ...hall, speaker: null, fire: 0.25, coat: false, shunned: false, left: true }, innerWidth, innerHeight, dt, this.t);
     const dark = 1 - Math.min(1, this.t / FADE);

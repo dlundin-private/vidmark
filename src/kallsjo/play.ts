@@ -7,6 +7,7 @@ import type { SaveStorage } from '../state/save';
 import { DialogueRunner } from '../systems/dialogue';
 import { questStatuses } from '../systems/quests';
 import { Life, type Telling } from './life';
+import type { Folk } from './plain';
 import { makePlaces } from './place';
 import { nearStore } from './saves';
 
@@ -29,6 +30,8 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
   /** What she says on the last morning, and to whoever speaks through the last who walks. */
   const mornings: string[] = [];
   const replies: string[] = [];
+  /** What has been said to her without her asking. */
+  const heard: string[] = [];
   const tell: Telling = {
     say: (text) => void told.push(text),
     announce: (title) => void told.push(title),
@@ -51,7 +54,10 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     arrived: () => life.open(),
     chapterOver: () => void told.push('Chapter over'),
     morning: () => converse('morning', mornings.splice(0), undefined, ''),
-    hear: (knot) => converse(knot, replies.splice(0, 1), undefined, ''),
+    hear: (knot, then) => {
+      heard.push(knot);
+      converse(knot, knot === 'ansgar_evening' ? [] : replies.splice(0), then, knot === 'the_field' ? 'Wait' : '');
+    },
     died: () => void told.push('died'),
   };
   let seed = 11;
@@ -139,7 +145,24 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
   const outcome = (id: string) => questStatuses(store.state).find((q) => q.def.id === id)!.outcome?.id ?? null;
   return {
     get place() { return place; }, answers, mornings, replies, store, told, spoken, films, walkTo, wait, talk, converse, outcome,
+    heard,
     get life() { return life; },
+    /** Walks up to one of those with some trouble, or whoever walked here, and talks. */
+    folk(id: Folk['id'], picks: string[]): void {
+      for (let tries = 0; ; tries++) {
+        const f = life.plain!.folk.find((q) => q.id === id);
+        if (!f) throw new Error(`${id} is not here`);
+        while (f.way.length > 0) wait(1);
+        walkTo(f.x, f.y, tries % 2 ? 1.4 : 1);
+        wait(0.6);
+        const s = life.subject();
+        if (s?.kind === 'folk' && s.folk.id === id) {
+          const { knot, done } = life.talkFolk(s.folk);
+          return converse(knot, picks, done);
+        }
+        if (tries > 12) throw new Error(`Never reached ${id}: ${JSON.stringify(s?.name)}`);
+      }
+    },
     reload() {
       if (store.load() !== null) throw new Error('The save could not be read.');
     },
@@ -189,7 +212,7 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     },
     /** Walks to her bed for the district, and sleeps. */
     rest(): void {
-      const bed = place.things.find((o) => o.rest && !o.broken && (o.type === 'inn' || o.type === 'house' || o.type === 'longhall'))!.footprint;
+      const bed = place.things.find((o) => o.rest && !o.broken && (o.type === 'inn' || o.type === 'house' || o.type === 'longhall' || o.type === 'hut'))!.footprint;
       // Someone may be standing in the way: they move on.
       for (let tries = 0; !walkTo(bed.x + bed.w / 2, bed.y + bed.h + 0.6, 0.8); tries++) {
         if (tries > 20) throw new Error('No way to bed');

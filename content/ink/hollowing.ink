@@ -229,3 +229,52 @@ It would be yours. All of it, at once.
 === echo_torvald ===
 {~There's my girl.|Stay where the ice is white.|Tell it again? The old one?}
 -> END
+
+// Gråslätten.
+=== hunger_marta ===
+{~Märta is close. All those who lived, she has every one.|She sits still for hours. She wouldn't notice.}
+-> END
+
+=== echo_marta ===
+{~It was that grey time.|Wipe your feet.|Somebody has to sit there.}
+-> END
+
+=== hunger_elof ===
+{~Three hundred names. He'd thank you to be rid of them.|Elof is close. He has the whole of it, underneath.}
+-> END
+
+=== echo_elof ===
+{~Arne by the stone, and Sven at his side.|Eighty-one of them are mine.|Per with the something.}
+-> END
+
+=== hunger_gunnel ===
+{~She speaks for all of them. Take her, and it's quiet over there.|Gunnel is close, and counting.}
+-> END
+
+=== echo_gunnel ===
+{~Forty-one. There were forty-two.|Third from the field.|Not until I've slept.}
+-> END
+
+=== hunger_birger ===
+{~Birger is close. He wouldn't lift a hand.|He speaks for all of them. Take him, and it's quiet over there.}
+-> END
+
+=== echo_birger ===
+{~I always make them too big.|He'll grow into it.|It wasn't us. I think.}
+-> END
+
+=== hunger_tyra ===
+{~Seven winters. You'd hardly feel it.|She'd still have her friend. They'd be just alike.}
+-> END
+
+=== echo_tyra ===
+{~One washes behind the ears.|He's called Drum.|You can say good day to him.}
+-> END
+
+=== hunger_ansgar ===
+{~A hundred and twenty years. It would last you to Kronvall.|Ansgar is close. Somebody has already had a taste.}
+-> END
+
+=== echo_ansgar ===
+{~There, now. That's better.|She said good evening to him.|What was it I was called?}
+-> END

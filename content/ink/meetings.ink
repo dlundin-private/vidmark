@@ -102,3 +102,11 @@ Hedda: The brown one is limping.
 Nils: I'll have a look at it.
 Hedda: Good.
 -> END
+
+// Gråslätten.
+=== meet_birger_tyra ===
+{ is_hollowed("birger") or is_hollowed("tyra") or flag("gras_day") >= 5: -> END }
+Birger: Has he eaten?
+Tyra: He's had porridge. He got some on his chin, but I didn't laugh.
+Birger: Good girl.
+-> END

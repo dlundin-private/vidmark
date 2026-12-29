@@ -8,7 +8,7 @@ import type { Place } from './place';
 // rule): it is the ice under them and the things thrown at them that do.
 //
 // The wolves on the ice road, in Järnfors the cramp-thieves on the dam's
-// crest, and in Runhem Kronvall's wardens at the north mark: they move alike,
+// crest, in Runhem Kronvall's wardens at the north mark, and on Gråslätten both villages: they move alike,
 // but people have bars and staffs instead of teeth, and nobody drowns. No DOM and no game state in here: what happens is told through hooks.
 
 export type FoeState = 'prowl' | 'tell' | 'lunge' | 'rest' | 'stunned' | 'drown' | 'frozen' | 'flee' | 'blank' | 'calm' | 'yield';
@@ -73,7 +73,7 @@ export class Foes {
   private seen = 0;
 
   constructor(
-    readonly kind: 'wolf' | 'thief' | 'warden',
+    readonly kind: 'wolf' | 'thief' | 'warden' | 'villager',
     starts: readonly Point[],
     private readonly place: Place,
     private readonly hooks: FoeHooks,

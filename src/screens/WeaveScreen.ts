@@ -1,4 +1,4 @@
-import { CRAFT, svg, THOUGHT } from '../look/icons';
+import { CRAFT, KIN, svg, THOUGHT } from '../look/icons';
 import { ACTIONS, MODIFIERS, TARGETS, type CraftAction, type WeaveModifier, type WeaveTarget } from '../../content/data/craft';
 import { KEEPSAKES } from '../../content/data/keepsakes';
 import { NPCS } from '../../content/data/npcs';
@@ -7,7 +7,8 @@ import * as A from '../state/actions';
 import type { WeaveAnchor, SavedWeave } from '../state/GameState';
 import { heard } from '../systems/evening';
 import { canShapePole, heardDef } from '../systems/poles';
-import { allowedModifiers, allowedTargets, spellCost } from '../systems/craft';
+import { allowedModifiers, allowedTargets, spellCost, weaveSpell } from '../systems/craft';
+import { canReachInto } from '../systems/reach';
 
 /**
  * The Weave crafting screen (design: "Weaves are built and saved in a crafting
@@ -27,6 +28,8 @@ export class WeaveScreen {
   private anchor: WeaveAnchor | null = null;
   /** Shaping a pole that calls, and what it is to say. */
   private says: string | null = null;
+  /** Shaping what goes into a person. */
+  private wants = false;
   private name = '';
   /** The memory that was about to be consumed: the second press does it. */
   private confirming = '';
@@ -93,6 +96,7 @@ export class WeaveScreen {
     }
 
     if (this.says) return this.pole(panel, this.says);
+    if (this.wants && canReachInto(state)) return this.reach(panel);
     const actionDef = ACTIONS.find((a) => a.id === this.action)!;
     const targetDef = TARGETS.find((x) => x.id === this.target)!;
     const modifierDef = MODIFIERS.find((m) => m.id === this.modifier);
@@ -157,8 +161,9 @@ export class WeaveScreen {
   private first(explain: string): HTMLElement {
     const { state } = this.store;
     return group('1. What it does', [
-      ...ACTIONS.map((a) => choice(a.name, !this.says && this.action === a.id, () => { this.says = null; this.action = a.id; this.render(); }, CRAFT[a.id])),
-      ...(canShapePole(state) ? [choice('A pole that calls', this.says !== null, () => { this.says = heard(state)[0]!.id; this.render(); }, THOUGHT.send)] : []),
+      ...ACTIONS.map((a) => choice(a.name, !this.says && !this.wants && this.action === a.id, () => { this.says = null; this.wants = false; this.action = a.id; this.render(); }, CRAFT[a.id])),
+      ...(canShapePole(state) ? [choice('A pole that calls', this.says !== null, () => { this.says = heard(state)[0]!.id; this.wants = false; this.render(); }, THOUGHT.send)] : []),
+      ...(canReachInto(state) ? [choice('Reach into someone', this.wants, () => { this.wants = true; this.says = null; this.render(); }, KIN.calm)] : []),
     ], explain);
   }
 
@@ -175,6 +180,26 @@ export class WeaveScreen {
     const full = A.heldWeaves(state).length >= t.weaveSlots;
     const save = btn(known ? 'You know this one already' : `Save · ${t.callPoleCost} Power to cast${full ? ' (known, not carried: slots full)' : ''}`, () => {
       const weave: SavedWeave = { id: `w${Date.now().toString(36)}`, name: heardDef(says).says, action: 'strengthen', target: 'object', modifier: null, anchor: null, says };
+      this.store.update((s, tt) => A.saveWeave(s, weave, tt));
+      this.render();
+    });
+    save.className = 'weave-save';
+    save.disabled = known;
+    panel.append(el('div', 'weave-save-row', '', [save]));
+    this.show(panel);
+  }
+
+  /** Craft, Kin and Thought together. There is nothing to choose. */
+  private reach(panel: HTMLElement): void {
+    const { state, tuningValues: t } = this.store;
+    const known = state.weaves.some((w) => w.wants);
+    const full = A.heldWeaves(state).length >= t.weaveSlots;
+    panel.append(
+      el('div', 'weave-section', 'Shape a new Weave'),
+      this.first('Craft, Kin and Thought together. It makes somebody want what you want. It does not fail, and it does not fade.'),
+    );
+    const save = btn(known ? 'You know this one already' : `Save · ${t.reachCost} Power to cast${full ? ' (known, not carried: slots full)' : ''}`, () => {
+      const weave: SavedWeave = { id: `w${Date.now().toString(36)}`, name: 'Reach into someone', action: 'mend', target: 'object', modifier: null, anchor: null, wants: true };
       this.store.update((s, tt) => A.saveWeave(s, weave, tt));
       this.render();
     });
@@ -202,7 +227,7 @@ export class WeaveScreen {
     const row = (w: (typeof state.weaves)[number], actions: HTMLElement[]) =>
       el('div', 'weave-saved', '', [
         el('span', 'weave-name', w.name),
-        el('span', 'weave-dim', ` ${weaveTitle(w)} · ${spellCost(state, t, { action: w.action, target: w.target, modifier: w.modifier, anchored: !!w.anchor, ...(w.says ? { says: w.says } : {}) })} Power`),
+        el('span', 'weave-dim', ` ${weaveTitle(w)} · ${spellCost(state, t, weaveSpell(w))} Power`),
         ...actions,
       ]);
     const slots: HTMLElement[] = held.map((w) => row(w, home ? [btn('Set down', () => { this.store.update((s) => A.releaseWeave(s, w.id)); this.render(); })] : []));
@@ -221,6 +246,7 @@ export class WeaveScreen {
 
 function weaveTitle(w: SavedWeave): string {
   if (w.says) return 'a pole that calls';
+  if (w.wants) return 'somebody, close by';
   return [w.action, w.target, w.modifier].filter(Boolean).join(' + ') + (w.anchor ? ' (anchored: permanent)' : '');
 }
 

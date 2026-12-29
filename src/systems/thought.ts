@@ -27,6 +27,7 @@ const lost = (s: Readonly<GameState>, id: NpcId): boolean => s.npcs[id].offered 
 
 /** The knot a conversation begins at: with something read and not asked, she can ask it first. */
 export const talkKnot = (s: Readonly<GameState>, id: NpcId): string =>
+  s.npcs[id].wants && !s.npcs[id].hollowed ? `wants_you:${id}:${NPCS.find((n) => n.id === id)!.name}` :
   s.flags[readFlag(id)] && !s.flags[askedFlag(id)] && !s.npcs[id].hollowed ? `about_${id}` : id;
 
 /** Checks a Thought ability against its target. Changes nothing. */
@@ -38,6 +39,7 @@ export function planThought(s: Readonly<GameState>, t: Tuning, action: ThoughtAc
     const n = s.npcs[target.id];
     if (n.gone) return fail('They are not here.');
     if (n.hollowed) return fail('There is nobody in there to reach.');
+    if (n.wants) return fail('They want what you want already.');
     if (action === 'frighten' && s.flags[frightenedFlag(target.id)]) return fail('They are frightened enough.');
     if (action === 'read' && s.flags[readFlag(target.id)]) return fail('You know already. You could ask.');
     if (action === 'remind' && !lost(s, target.id)) return fail('Nothing you can reach is missing in them.');
@@ -64,7 +66,7 @@ export function castThought(s: GameState, plan: Extract<ThoughtPlan, { ok: true 
 
 /** She could ask them for something, and lean on it a little. */
 export const canLean = (s: Readonly<GameState>, t: Tuning, id: NpcId): boolean =>
-  hasThought(s) && A.availablePower(s as GameState) >= t.leanCost && !s.npcs[id].offered && !s.npcs[id].hollowed && offeringOf(id) !== undefined;
+  hasThought(s) && A.availablePower(s as GameState) >= t.leanCost && !s.npcs[id].offered && !s.npcs[id].hollowed && !s.npcs[id].wants && offeringOf(id) !== undefined;
 
 export const offeringOf = (id: NpcId): string | undefined => NPCS.find((n) => n.id === id)!.offering;
 

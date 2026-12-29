@@ -109,4 +109,12 @@ export const PLACES: Record<string, PlaceNote> = {
   tarn: { found: 'A tarn, frozen, with reeds round it.' },
   'moor-cairn': { found: 'A cairn by the old road. It has come down.' },
   'north-mark': { found: 'A tall stone where the poles end. A sled, and lanterns, lit.' },
+  // --- Gråslätten (chapter 4; scripts/generate-graslatten-near.mjs) ---
+  'gras-road': { found: 'The road down from Runhem. There is no wind here at all.' },
+  'the-rows': { found: 'People, in rows. They stopped where they stood. Somebody has done up their buttons.' },
+  'the-field': { found: 'Nobody stands here. It is where they would have met.' },
+  'ansgars-hut': { found: 'A hut among the rows, and a fire. Somebody lives here.' },
+  ostanrad: { found: 'Östanrad. Turf roofs, sheep, and a line of coats hung out.' },
+  vastanrad: { found: 'Västanrad. Turf roofs, sheep, and a line of coats hung out.' },
+  'gras-north': { found: 'The road goes on north. There is a light at the end of it, or a star.' },
 };

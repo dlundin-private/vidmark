@@ -4,7 +4,7 @@ import { NPCS, type NpcId } from '../../content/data/npcs';
 import type { Tile } from './tile';
 
 /** Bump when the shape changes, and add a migration in save.ts. */
-export const STATE_VERSION = 9;
+export const STATE_VERSION = 10;
 
 /**
  * kept: Signe still has it. burned: spent for Power; gone.
@@ -27,6 +27,8 @@ export interface NpcState {
   faithLost: boolean;
   /** No longer in the region (taken by the Tithe at the end of chapter 1). */
   gone?: boolean;
+  /** Signe has reached into them with all three domains (chapter 4). They want what she wants, and can never give her anything again. */
+  wants?: boolean;
 }
 
 export type SkillId = CraftAction;
@@ -52,6 +54,8 @@ export interface SavedWeave {
   modifier: WeaveModifier | null;
   /** A pole that calls (Craft and Thought): what it says, by the id of something heard in Runhem. */
   says?: string;
+  /** Reach into someone (all three domains): it makes them want. */
+  wants?: boolean;
   /** A memory consumed into the Weave: its effects become permanent. */
   anchor: WeaveAnchor | null;
 }
@@ -89,7 +93,7 @@ export interface MapMemory {
 }
 
 /** What a finished chapter decided, kept for the chapters after it (src/systems/chapters.ts). */
-export type ChapterRecord = ChapterOneRecord | ChapterTwoRecord | ChapterThreeRecord;
+export type ChapterRecord = ChapterOneRecord | ChapterTwoRecord | ChapterThreeRecord | ChapterFourRecord;
 
 /** Kallsjö. */
 export interface ChapterOneRecord {
@@ -152,6 +156,40 @@ export interface ChapterThreeRecord {
   maren: 'name' | 'nothing' | 'asked' | null;
   /** What she answered Ylva on the last morning. `step`: she was not asked. */
   stay: 'promised' | 'refused' | 'left' | 'step' | null;
+  villageKnew: boolean;
+}
+
+/** Gråslätten. */
+export interface ChapterFourRecord {
+  chapter: 4;
+  /**
+   * How the fifth morning ended. thankful: compelled. shared: the names. east and
+   * west: she gave the rows to one of them. held: she stood there until they had
+   * tired. stopped: she fought it. war: she went.
+   */
+  field: 'thankful' | 'shared' | 'east' | 'west' | 'held' | 'stopped' | 'war';
+  /** Those who had some trouble, by what she did. */
+  slow: string[];
+  quick: string[];
+  left: string[];
+  /** How many in the rows she could name, and how many of them fell on the fifth morning. */
+  names: number;
+  fallen: number;
+  gave: NpcId[];
+  leaned: NpcId[];
+  hollowed: NpcId[];
+  /** Everyone she has reached into, anywhere. The game says nothing of it here. */
+  wants: NpcId[];
+  kin: 'had' | 'given' | 'taken' | 'none';
+  thought: 'had' | 'given' | 'taken' | 'none';
+  /** Who walked here to give her more, and what she did. */
+  guest: { who: string; fate: 'taken' | 'sent' | 'leaned' | 'left' } | null;
+  ansgar: 'himself' | 'hollow';
+  /** She has worked out who Jon is; and has said his name to Ansgar. */
+  jon: 'said' | 'known' | null;
+  /** What she said when the whole field asked her name. */
+  maren: 'name' | 'nothing' | null;
+  burned: KeepsakeId[];
   villageKnew: boolean;
 }
 

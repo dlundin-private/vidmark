@@ -1,4 +1,4 @@
-import type { Picture } from '../../content/data/cinematics';
+import type { Beat, Picture } from '../../content/data/cinematics';
 import { TAU, type G, type RGB } from '../look/brush';
 import { Cast } from '../look/cast';
 import type { Fire, Point, Scene, Sky } from '../look/scene';
@@ -29,6 +29,9 @@ export class Pictures extends Cast {
   private fires: Fire[] = [];
   /** She still has the red coat. */
   coated = true;
+  /** How the field on Gråslätten was left, and who sits by the fire there. */
+  field: NonNullable<Beat['field']> = 'held';
+  byFire: NonNullable<Beat['fire']> = { ansgar: 'himself', guest: false };
   /** The size things are measured in: about a tenth of the screen's short side. */
   private u = 1;
 
@@ -806,6 +809,112 @@ export class Pictures extends Cast {
   }
 
   /** Gråslätten: a grey plain without wind, and rows of something on it. */
+  /** The plain itself: a sky, and a ground of nearly the same grey. */
+  private grey(dark = 0): number {
+    const { h, w, u } = this;
+    const k = (c: number) => c * (1 - dark);
+    this.sky = [0.8, 0.82, 0.86, 0.9 - dark];
+    const y = h * 0.3;
+    this.wash([k(118), k(122), k(130)], [k(168), k(171), k(176)], 0, y);
+    this.wash([k(150), k(153), k(159)], [k(120), k(123), k(130)], y, h * 1.05);
+    this.halo(w / 2, y, u * 5, [206, 208, 212], 0.3 * (1 - dark));
+    return y;
+  }
+
+  /** Rows of them, from far off to close by. `lying`: how many in a hundred have fallen. */
+  private rows(y: number, from: number, to: number, lying = 0): void {
+    const { u, w, h } = this;
+    const r = dice(41);
+    for (let row = from; row <= to; row++) {
+      const k = (row / 8) ** 1.7;
+      const size = 0.24 + k * 0.95;
+      const gap = u * size * 1.35;
+      for (let x = w / 2 + ((row % 2) * gap) / 2 - Math.ceil(w / gap / 2) * gap; x < w + gap; x += gap) {
+        const fallen = r() * 100 < lying;
+        const seed = Math.floor(r() * 50);
+        if (Math.abs(x - w / 2) < u * (0.35 + k * 1.3)) continue;
+        this.near(x, y + u * 0.25 + k * h * 0.24, size, (px, wy) => this.drawRanked(px, wy, seed, x < w / 2 ? 1 : -1, { fallen }));
+      }
+    }
+  }
+
+  protected theRows(): void {
+    const { w, h } = this;
+    this.rows(this.grey(), 0, 8);
+    this.near(w * 0.56, h * 0.6, 1.15, (x, wy) => this.villager('ansgar', this.facing(x, wy, 0), 0, false));
+    this.near(w * 0.56 + this.u * 0.95, h * 0.605, 1.1, (x, wy) => this.drawRanked(x, wy, 3, -1));
+  }
+
+  protected theField(): void {
+    const { w, h, u, field } = this;
+    this.rows(this.grey(), 0, 4, field === 'war' ? 45 : field === 'east' || field === 'west' || field === 'stopped' ? 14 : 0);
+    const at = (dx: number, dy: number, who: 'east-a' | 'east-b' | 'west-a' | 'west-b' | 'west-child' | 'gunnel' | 'birger', face: number) => this.near(w / 2 + dx * u, h * dy, 0.95, (x, wy) => this.villager(who, this.facing(x, wy, face), 0, false));
+    if (field === 'war') {
+      const r = dice(9);
+      for (let i = 0; i < 9; i++) this.near(w / 2 + (r() - 0.5) * u * 8, h * (0.47 + 0.013 * i), 1, (x, wy) => this.drawRanked(x, wy, i, i % 2 ? 1 : -1, { fallen: true }));
+      this.near(w / 2 + u * 2.2, h * 0.55, 1, (x, wy) => this.drawWeapons(x, wy, 2));
+    } else if (field === 'thankful') {
+      // All of them, side by side, and every one of them turned this way.
+      (['east-a', 'west-b', 'east-b', 'west-a', 'gunnel', 'birger', 'west-child'] as const).forEach((who, i) => at(-3 + i, 0.55 + (i % 2) * 0.012, who, Math.PI / 2));
+    } else if (field === 'shared' || field === 'stopped') {
+      at(-1.5, 0.55, 'birger', 0);
+      at(1.5, 0.55, 'gunnel', Math.PI);
+      this.near(w / 2, h * 0.552, 1, (x, wy) => this.drawRanked(x, wy, 3, 1, { mark: [206, 176, 92], fallen: field === 'stopped' }));
+      at(-3, 0.52, 'west-b', 0);
+      at(2.9, 0.52, 'east-a', Math.PI);
+    } else if (field === 'held') this.near(w / 2 + u, h * 0.56, 1, (x, wy) => this.drawWeapons(x, wy, 1));
+    else (field === 'east' ? (['east-a', 'gunnel', 'east-b'] as const) : (['west-a', 'birger', 'west-b'] as const)).forEach((who, i) => at((field === 'east' ? 1.2 : -3.2) + i, 0.55, who, field === 'east' ? Math.PI : 0));
+  }
+
+  protected hutFire(): void {
+    const { w, h, u, byFire } = this;
+    const y = this.grey(0.55);
+    this.rows(y, 1, 5);
+    this.near(w * 0.5 - u * 2.6, h * 0.5, 1.05, (x, wy) => this.drawHouse(x, wy, 2, true, [96, 72, 56]));
+    this.halo(w * 0.5 + u * 1.6, h * 0.57, u * 3.2, [255, 170, 80], 0.4);
+    this.near(w * 0.5 + u * 1.6, h * 0.59, 1, (x, wy) => this.drawFire(x, wy, 1));
+    this.near(w * 0.5 - u * 0.3, h * 0.57, 1.05, (x, wy) => this.villager('jon', this.facing(x, wy, Math.PI / 2), 0, true));
+    this.near(w * 0.5 + u * 0.55, h * 0.575, 1.05, (x, wy) => this.villager('ansgar', this.facing(x, wy, byFire.ansgar === 'hollow' ? Math.PI / 2 : Math.PI), 0, byFire.ansgar === 'hollow'));
+    if (byFire.guest) this.near(w * 0.5 + u * 2.9, h * 0.585, 1, (x, wy) => this.villager('east-b', this.facing(x, wy, Math.PI), 0, false));
+  }
+
+  /** `coated` here: whether there is a mitten. */
+  protected mitten(): void {
+    const { w, h, u } = this;
+    this.rows(this.grey(), 0, 4);
+    if (this.coated) this.near(w * 0.5, h * 0.57, 2.6, (x, wy) => this.drawRanked(x, wy, 4, 1, { child: true, mitten: true }));
+    for (const dx of [-2.3, 2.3]) this.near(w * 0.5 + dx * u, h * 0.57, 2.4, (x, wy) => this.drawRanked(x, wy, dx > 0 ? 2 : 3, 1));
+  }
+
+  /** A city of windows, and nobody at any of them. */
+  protected kronvall(): void {
+    const { g, w, h, u, t } = this;
+    this.sky = [0.6, 0.66, 0.82, 0.4];
+    const y = h * 0.44;
+    this.wash([22, 28, 46], [74, 82, 104], 0, y);
+    this.wash([96, 102, 118], [44, 49, 62], y, h * 1.05);
+    const r = dice(23);
+    for (let row = 0; row < 3; row++) {
+      for (let x = -u; x < w + u; ) {
+        const wide = u * (0.7 + r() * 0.9);
+        const mid = 1 - Math.min(1, Math.abs(x + wide / 2 - w / 2) / (w * 0.62));
+        const tall = u * (0.8 + mid * 3.6 + r() * 1.1) * (1 - row * 0.24);
+        const foot = y + row * u * 0.16;
+        const c = 40 - row * 10;
+        g.fillStyle = `rgb(${c},${c + 5},${c + 18})`;
+        g.fillRect(x, foot - tall, wide + 1, tall + u * 0.2);
+        for (let wy = foot - tall + u * 0.18; wy < foot - u * 0.12; wy += u * 0.3) for (let wx = x + u * 0.13; wx < x + wide - u * 0.12; wx += u * 0.25) {
+          g.fillStyle = `rgba(255,${206 + Math.round(r() * 20)},136,${0.78 + r() * 0.2})`;
+          g.fillRect(wx, wy, u * 0.09, u * 0.14);
+        }
+        x += wide;
+      }
+    }
+    this.halo(w / 2, y - u * 1.4, u * 5.5, [255, 206, 140], 0.2);
+    const walk = 1 - Math.exp(-t / 20);
+    this.near(w / 2, h * (0.6 - 0.04 * walk), 1.05 - 0.16 * walk, (x, wy) => this.signe(this.facing(x, wy, -Math.PI / 2, 0, -2), t * 5, { coat: this.coated, water: false, cold: false }));
+  }
+
   protected greyPlain(): void {
     const { g, w, h, u, t } = this;
     this.sky = [0.8, 0.82, 0.86, 0.9];

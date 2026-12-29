@@ -314,3 +314,63 @@ Then somebody seems to smooth it over, from the inside. He looks at the mallet, 
 He turns his head, and looks down over the moor at the smoke from the hall, the way one looks at a window one has a key to.
 Then the wind takes hold of the lanterns, and he goes and sees to them.
 -> END
+
+// Gråslätten.
+=== read_ansgar ===
+He is waiting for somebody to say a name. He has waited so long that he has begun to be afraid of it.
+-> END
+=== about_ansgar ===
++ [Ask what he is waiting for] Signe: What are you waiting for?
+    ~ set_flag("asked_about_ansgar", true)
+    Ansgar: At my age? Spring.
+    -> END
++ [Say nothing about it] -> ansgar
+=== read_marta ===
+When she sits by somebody who is dying, she thinks about what she will have for supper. She has never told anyone.
+-> END
+=== about_marta ===
++ [Ask what she thinks about, at night] Signe: What do you think about, when you sit there?
+    ~ set_flag("asked_about_marta", true)
+    Märta: Pancakes.
+    She looks at you. Then she laughs until she has to hold on to the doorpost.
+    -> END
++ [Say nothing about it] -> marta
+=== read_elof ===
+One of the names that he made up is his own father's. He wanted somebody to write to him.
+-> END
+=== about_elof ===
++ [Ask which name he likes best] Signe: Which one do you like best? Of yours.
+    ~ set_flag("asked_about_elof", true)
+    Elof: Karl. Fourth row, at the end.
+    Elof: A little girl writes to him. She tells him about her dog.
+    -> END
++ [Say nothing about it] -> elof
+=== read_gunnel ===
+She burned the coat herself. She saw the wrong buttons on it, and was so angry, and then she beat out the fire with her hands.
+-> END
+=== about_gunnel ===
++ [Ask to see her hands] Signe: Can I see your hands?
+    ~ set_flag("asked_about_gunnel", true)
+    Gunnel: No.
+    She puts them in her apron, and stands there with them in her apron.
+    -> END
++ [Say nothing about it] -> gunnel
+=== read_birger ===
+He has been to the east side at night, for years, to see if theirs are warm enough.
+-> END
+=== about_birger ===
++ [Ask where he goes at night] Signe: Where do you go, at night?
+    ~ set_flag("asked_about_birger", true)
+    Birger: Out.
+    Birger: They do their buttons up wrong over there. Somebody might catch cold.
+    -> END
++ [Say nothing about it] -> birger
+=== read_tyra ===
+She has asked Drum what he wants to be when he grows up. She thinks that he is thinking about it.
+-> END
+=== about_tyra ===
++ [Ask what Drum wants to be] Signe: What does he want to be?
+    ~ set_flag("asked_about_tyra", true)
+    Tyra: He hasn't decided.
+    -> END
++ [Say nothing about it] -> tyra

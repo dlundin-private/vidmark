@@ -115,3 +115,28 @@ You. Mostly you.
 === sense_torvald ===
 Two girls on the ice, and a woman he does not let himself think about.
 -> END
+
+// Gråslätten.
+=== sense_ansgar ===
+A hundred and twenty years, and somewhere in the middle of it a hole, with clean edges. It leads somewhere. You take your hand away.
+-> END
+
+=== sense_marta ===
+Tired hands, and a boy who breathes in. She goes there when somebody else has stopped.
+-> END
+
+=== sense_elof ===
+A child on a bench, talking fast. And all round him a grown man, listening for the place where it goes wrong.
+-> END
+
+=== sense_gunnel ===
+Her father's hand, over hers, warm and wet. She is afraid that it was the wrong face.
+-> END
+
+=== sense_birger ===
+Wool, and a needle, and somebody who never grows. He is fond of him. It is as simple as that.
+-> END
+
+=== sense_tyra ===
+She is happy. She is a little afraid of tomorrow, and not at all of him.
+-> END

@@ -55,6 +55,15 @@ describe('serialize / deserialize', () => {
     expect(deserialize(JSON.stringify(file))).toEqual(s);
   });
 
+  it('migrates a version 9 save: the people of Gråslätten have not met her', () => {
+    const s = createNewGame(2);
+    A.recordHollowing(s, 'edda', DEFAULT_TUNING);
+    const file = JSON.parse(serialize(s));
+    file.version = 9;
+    for (const id of ['ansgar', 'jon', 'marta', 'elof', 'gunnel', 'birger', 'tyra']) delete file.state.npcs[id];
+    expect(deserialize(JSON.stringify(file))).toEqual(s);
+  });
+
   it('rejects saves from a newer version', () => {
     const file = JSON.parse(serialize(createNewGame(2)));
     file.version = 99;

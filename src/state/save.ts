@@ -55,6 +55,8 @@ const MIGRATIONS: Record<number, (state: Record<string, unknown>) => Record<stri
     for (const key of ['runhem_evenings', 'tellings_left', 'bowl_moved']) delete flags[key];
     return { ...s, flags };
   },
+  // 10: the people of Gråslätten.
+  9: withEveryone,
 };
 
 export function serialize(state: GameState, now = new Date()): string {

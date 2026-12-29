@@ -5,8 +5,9 @@ import type { MapObject } from '../systems/tiledMap';
 import { CRAFT, KIN, THOUGHT } from '../look/icons';
 import type { Foe } from './foes';
 import type { Person, Posted } from './life';
+import type { Folk } from './plain';
 import type { Walker } from './walkers';
-import type { Aimed, KinAimed, ThoughtAimed, Magic } from './magic';
+import type { Aimed, KinAimed, ThoughtAimed, WantAimed, Magic } from './magic';
 import { BEYOND, footOf, hides, type Place, PLANKS, wildHides } from './place';
 
 // A district's things, from its map, and Signe and the others walking among them.
@@ -22,11 +23,11 @@ export interface Kept {
 export interface Stir {
   foes: readonly Foe[];
   /** What they are: wolves, or people with bars or staffs. */
-  kind: 'wolf' | 'thief' | 'warden';
+  kind: 'wolf' | 'thief' | 'warden' | 'villager';
   /** Seconds a foe crouches before it leaps. */
   tell: number;
   /** Where she is aiming, with what, and how far she reaches. */
-  aim: { spell: Magic; at: Aimed | KinAimed | ThoughtAimed; reach: number } | null;
+  aim: { spell: Magic; at: Aimed | KinAimed | ThoughtAimed | WantAimed; reach: number } | null;
   /** While she reads them: where those who prowl will leap, the next one first. */
   foreseen: readonly { f: Foe; x: number; y: number }[];
   /** Squares with the tracks of those that ran. */
@@ -38,7 +39,7 @@ export interface Stir {
 }
 
 /** The colour of what she is about to do. */
-const colourOf = (spell: Magic): string => ('kin' in spell ? KIN[spell.kin] : 'thought' in spell ? THOUGHT[spell.thought] : spell.says ? THOUGHT.send : CRAFT[spell.action]).colour;
+const colourOf = (spell: Magic): string => ('kin' in spell ? KIN[spell.kin] : 'thought' in spell ? THOUGHT[spell.thought] : spell.says ? THOUGHT.send : spell.wants ? KIN.calm : CRAFT[spell.action]).colour;
 
 /** '#82e1ff' as '130,225,255'. */
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
@@ -59,6 +60,12 @@ const STONE_HOUSES: Record<string, Parameters<Cast['drawStoneHouse']>[3]> = {
   inn: { hue: [142, 118, 98], lamp: true, smoke: true, sign: true },
   forge: { hue: [92, 88, 94], lamp: false, smoke: true, forge: true },
   'tithe-house': { hue: [84, 88, 106], lamp: false, bars: true },
+};
+
+/** What tells them apart, on Gråslätten: a belt, a cord, a hem (content/data/rows.ts). */
+const MARKS: Record<string, RGB> = {
+  rank_erik: [206, 176, 92], rank_anders: [170, 178, 190], rank_olof: [214, 206, 186], rank_jons: [190, 52, 44], rank_tore: [120, 74, 52], rank_germund: [96, 128, 92],
+  rank_hemming: [168, 124, 64], rank_sigrid: [92, 140, 170], rank_halvard: [160, 96, 120], rank_truls: [222, 214, 200], rank_rasmus: [128, 110, 170], rank_bjorn: [186, 142, 88],
 };
 
 export class KallsjoFigures extends Cast {
@@ -84,7 +91,7 @@ export class KallsjoFigures extends Cast {
     for (const q of this.planks) if (place.map.ground[q.y1 * w + q.x0] === 0) q.y1 += 0.4;
   }
 
-  draw(g: G, scene: Scene, signe: Body & { face: number }, people: readonly (Person | Posted | Walker)[], kept: Kept, v: View, w: number, h: number, dt: number, t: number, wind: number, stir: Stir): void {
+  draw(g: G, scene: Scene, signe: Body & { face: number }, people: readonly (Person | Posted | Walker | Folk)[], kept: Kept, v: View, w: number, h: number, dt: number, t: number, wind: number, stir: Stir): void {
     this.begin(g, scene, v, w, h, t);
     this.wind = wind;
     const moor = this.place.map.numbers.moor !== undefined;
@@ -104,7 +111,7 @@ export class KallsjoFigures extends Cast {
     const bottom = v.camY + h / 2 / (v.s * v.ys) + 5;
     for (const p of people) {
       if (p.x < left || p.x > right || p.y < top || p.y > bottom) continue;
-      list.push({ y: p.y, f: () => (p.id === 'lilja' ? this.lilja(p, p.stride, { known: kept.swim, hollow: p.hollow, water: false, cold: false }) : this.villager('look' in p ? p.look : (p.id as Villager), p, p.stride, p.hollow)) });
+      list.push({ y: p.y, f: () => (p.id === 'lilja' || ('look' in p && p.look === 'lilja') ? this.lilja(p, p.stride, { known: kept.swim, hollow: p.hollow, water: false, cold: false }) : this.villager('look' in p ? (p.look as Villager) : (p.id as Villager), p, p.stride, p.hollow)) });
     }
     for (const f of stir.foes) list.push({ y: f.y, f: () => this.drawFoe(f, stir.kind) });
     for (const o of this.place.things) {
@@ -160,7 +167,7 @@ export class KallsjoFigures extends Cast {
   }
 
   protected drawFoe(f: Foe, kind: Stir['kind']): void {
-    if (kind !== 'wolf') return this.thief(kind === 'thief' ? (f.id === 0 ? 'knut' : 'thief') : f.id === 0 ? 'vidar' : 'warden', f, f.stride, f.state, f.state === 'drown' ? Math.min(1, (2.6 - f.t) * 1.6) : 0);
+    if (kind !== 'wolf') return this.thief(kind === 'villager' ? (f.id % 2 ? 'west-armed' : 'east-armed') : kind === 'thief' ? (f.id === 0 ? 'knut' : 'thief') : f.id === 0 ? 'vidar' : 'warden', f, f.stride, f.state, f.state === 'drown' ? Math.min(1, (2.6 - f.t) * 1.6) : 0);
     this.drawWolf(f.state === 'yield' || f.state === 'calm' ? { ...f, state: 'rest' } : f);
   }
 
@@ -221,7 +228,7 @@ export class KallsjoFigures extends Cast {
     this.ringAt(x, y - (o.footprint.h > 1 ? o.footprint.h / 2 : 0), o.footprint.w / 2 + 0.2, effect === 'strengthened' ? 'rgba(130,225,255,0.55)' : 'rgba(255,120,95,0.55)');
   }
 
-  private drawAim(from: { x: number; y: number }, spell: Magic, at: Aimed | KinAimed | ThoughtAimed, reach: number): void {
+  private drawAim(from: { x: number; y: number }, spell: Magic, at: Aimed | KinAimed | ThoughtAimed | WantAimed, reach: number): void {
     const { g, v } = this;
     const u = v.s;
     const c = at.plan.ok ? channels(colourOf(spell)) : '176,180,190';
@@ -343,6 +350,10 @@ export class KallsjoFigures extends Cast {
       case 'fence': return this.drawFence(x, y, o.footprint.w / 2);
       case 'goat-shed': return this.drawGoatShed(x, y, o.footprint.w / 2);
       case 'goat': return this.drawGoat(x, y, o.id);
+      case 'ranked': return this.drawRanked(x, y, o.id, x < 40 ? 1 : -1, { fallen: o.broken, ...(MARKS[o.inspect ?? ''] ? { mark: MARKS[o.inspect!]! } : {}) });
+      case 'rank-child': return this.drawRanked(x, y, o.id, 1, { child: true, mitten: !o.changed });
+      case 'weapons': return this.drawWeapons(x, y, o.id);
+      case 'burnt-coat': return this.drawBurntCoat(x, y);
       case 'boulder': return this.drawBoulder(x, y, o.id);
       case 'heather': return this.drawHeather(x, y, o.id);
     }

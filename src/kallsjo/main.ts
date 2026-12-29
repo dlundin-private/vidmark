@@ -1,4 +1,3 @@
-import { KEEPSAKES } from '../../content/data/keepsakes';
 import { NPCS } from '../../content/data/npcs';
 import storyJson from '../../content/ink/main.ink';
 import { DEFAULT_TUNING } from '../../content/data/tuning';
@@ -30,10 +29,11 @@ import { firesOf, isNight, lightOf } from './light';
 import { reachOf, type Magic } from './magic';
 import { SpellBar } from './spellbar';
 import { footOf, makePlaces, PLANKS } from './place';
+import type { Folk } from './plain';
 import type { Walker } from './walkers';
 import { continueOldSave, hasOldSave, nearStore } from './saves';
 
-// The game: walk in Kallsjö, in Järnfors and on Runhem's moor, talk to those who
+// The game: walk in Kallsjö, in Järnfors, on Runhem's moor and on Gråslätten, talk to those who
 // live there, and remember it, with her magic at her fingertips (docs/new-look.md).
 
 const places = makePlaces();
@@ -107,10 +107,10 @@ function castAt(x: number, y: number): void {
 function outOfPower(): void {
   bar.clear();
   const foe = life.foes?.helpless(life.signe);
-  const kept = KEEPSAKES.some((k) => !k.hiddenUntilLate && A.hasKeepsake(store.state, k.id));
+  const kept = A.spendable(store.state).length > 0;
   if (!foe && !kept) return;
   hud.ask('', `You have ${A.availablePower(store.state)} Power, and that takes more.`, [
-    ...(foe ? [{ label: `Take everything from ${{ thief: 'Knut', warden: 'Vidar', wolf: 'the wolf' }[life.foes!.kind]}`, run: () => life.takeFrom(foe) }] : []),
+    ...(foe ? [{ label: `Take everything from ${{ thief: 'Knut', warden: 'Vidar', wolf: 'the wolf', villager: 'them' }[life.foes!.kind]}`, run: () => life.takeFrom(foe) }] : []),
     ...(kept ? [{ label: 'Burn a Keepsake…', run: () => journal.open('keepsakes') }] : []),
     { label: 'Not now', main: true, run: () => undefined },
   ]);
@@ -166,12 +166,12 @@ function live(): void {
       hud.ask(title, text, choices);
     },
     arrived: () => life.open(),
-    chapterOver: (chapter) => (chapter === 1 ? northward() : chapter === 2 ? theEnd() : overThePlain()),
+    chapterOver: (chapter) => (chapter === 1 ? northward() : chapter === 2 ? theEnd() : chapter === 3 ? life.travel('graslatten') : beforeKronvall()),
     morning,
-    hear: (knot) => {
+    hear: (knot, then) => {
       letGo();
       bar.clear();
-      dialogue.open(knot, () => life.save());
+      dialogue.open(knot, then ?? (() => life.save()));
     },
     died: (lines) => {
       letGo();
@@ -222,6 +222,7 @@ function act(): void {
     hud.ask('', {
       thief: "Knut can't get up. Forge, family, all of it: you could take everything he is, up here where the masons can see.",
       warden: "Vidar can't get up. There is not much left in there: a road, and some smoke. You could take that, too.",
+      villager: 'They can\'t get up. You could take everything they are.',
       wolf: "The wolf can't get away from you, all ribs and teeth. You could take everything it is.",
     }[life.foes!.kind], [
       { label: 'Take everything', run: () => life.takeFrom(it.foe) },
@@ -230,15 +231,19 @@ function act(): void {
   } else if (it.kind === 'call') dialogue.open(`walks_${it.walker.id}`, life.callTo(it.walker));
   else if (it.kind === 'ring') life.ring();
   else if (it.kind === 'talk') dialogue.open(life.talkOf(it.who), life.talkTo(it.who));
-  else if (it.kind === 'look') dialogue.open(it.thing.inspect!, life.lookAt());
+  else if (it.kind === 'folk') {
+    const { knot, done } = life.talkFolk(it.folk);
+    dialogue.open(knot, done);
+  } else if (it.kind === 'look') dialogue.open(it.thing.inspect!, life.lookAt());
   else if (life.hunted) hud.say(life.foes!.kind === 'wolf' ? 'Not with the wolves so close.' : 'Not with them so close.');
   else {
     const sit = life.canSit;
     hud.ask('', life.beforeRest, [
       ...(sit ? [{ label: 'Sit down for the evening', main: true, run: evening }] : []),
-      { label: sit ? 'Go straight to bed' : store.state.map === 'runhem' ? 'Rest until morning' : 'Rest', main: !sit, run: () => life.rest() },
+      { label: sit ? 'Go straight to bed' : store.state.map === 'runhem' || store.state.map === 'graslatten' ? 'Rest until morning' : 'Rest', main: !sit, run: () => life.rest() },
       ...(store.state.map === 'runhem' && !sit && !isNight(store.state) ? [{ label: 'Rest until it is dark', run: () => life.rest('night') }] : []),
       ...(life.canGoNorth ? [{ label: 'Go north, over the plain', run: () => life.goNorth() }] : []),
+      ...(store.state.map === 'runhem' && store.state.chapter > 3 ? [{ label: 'Go down to Gråslätten', run: () => life.travel('graslatten') }] : []),
       ...(store.state.map === 'jarnfors' && store.state.chapter > 2 ? [{ label: 'Go north to Runhem', run: () => life.travel('runhem') }] : []),
       ...(store.state.map === 'kallsjo' && store.state.chapter > 1 ? [{ label: 'Go north to Järnfors', run: () => life.travel('jarnfors') }] : []),
       ...(store.state.flags.weaves_taught ? [{ label: 'Shape and choose Weaves', run: () => weaves.open() }] : []),
@@ -323,10 +328,18 @@ function lastMorning(): void {
   ]);
 }
 
-/** Chapter 3 is over: as far as the story is written. */
+/** Chapter 3 is over, and she is still in Runhem. */
 function overThePlain(): void {
-  hud.ask('The end, for now', 'Chapter 3 is over. What stands out on the grey plain is not written yet. Everything you did is kept for it.', [
-    { label: 'Stay in Runhem a while', main: true, run: () => undefined },
+  hud.ask('Gråslätten', 'The poles have ended. The road goes on without them, down onto a grey plain where something stands in rows.', [
+    { label: 'Go down to Gråslätten', main: true, run: () => life.travel('graslatten') },
+    { label: 'Stay in Runhem a while', run: () => undefined },
+  ]);
+}
+
+/** Chapter 4 is over: as far as the story is written. */
+function beforeKronvall(): void {
+  hud.ask('The end, for now', 'Chapter 4 is over. What waits in Kronvall is not written yet. Everything you did is kept for it.', [
+    { label: 'Stay on the plain a while', main: true, run: () => undefined },
     { label: 'Start over', run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
   ]);
 }
@@ -335,7 +348,8 @@ function overThePlain(): void {
 function goOn(): void {
   const { chapter, map } = store.state;
   if (chapter === 3 && map === 'jarnfors') theEnd();
-  else if (chapter > 3 && map === 'runhem') overThePlain();
+  else if (chapter > 4 && map === 'graslatten') beforeKronvall();
+  else if (chapter === 4 && map === 'runhem') overThePlain();
   else if (chapter === 2 && map === 'kallsjo') northward();
   // The page was closed before the last morning had been told to its end.
   else if (map === 'runhem' && nightsOver(store.state) && !store.state.flags.last_morning) morning();
@@ -444,10 +458,10 @@ for (const type of ['pointerup', 'pointercancel'] as const) {
 function onSubject(px: number, py: number): boolean {
   const it = life.subject();
   if (!it) return false;
-  const p = it.kind === 'take' ? it.foe : it.kind === 'call' ? it.walker : it.kind === 'talk' ? life.people.find((q) => q.id === it.who)! : footOf(it.thing);
+  const p = it.kind === 'take' ? it.foe : it.kind === 'call' ? it.walker : it.kind === 'folk' ? it.folk : it.kind === 'talk' ? life.people.find((q) => q.id === it.who)! : footOf(it.thing);
   const v = cam.view(innerWidth, innerHeight);
   const { x, y } = onScreen(p.x, p.y);
-  return Math.abs(px - x) < v.s * (it.kind === 'talk' || it.kind === 'call' ? 0.8 : 1.5) && py < y + v.s * 0.6 && py > y - v.s * 2.2;
+  return Math.abs(px - x) < v.s * (it.kind === 'talk' || it.kind === 'call' || it.kind === 'folk' ? 0.8 : 1.5) && py < y + v.s * 0.6 && py > y - v.s * 2.2;
 }
 
 function wish(): [number, number] {
@@ -541,7 +555,7 @@ function frame(dt: number, whole = 0): void {
   const dpr = canvas.width / innerWidth;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const kept = { coat: A.hasKeepsake(store.state, 'coat'), swim: A.hasKeepsake(store.state, 'swim') };
-  figures.draw(g, scene, signe, place.people as (Life['people'][number] | Posted | Walker)[], kept, v, innerWidth, innerHeight, dt, clock, light.wind, {
+  figures.draw(g, scene, signe, place.people as (Life['people'][number] | Posted | Walker | Folk)[], kept, v, innerWidth, innerHeight, dt, clock, light.wind, {
     foes: life.foes?.all ?? [],
     kind: life.foes?.kind ?? 'wolf',
     tell: DEFAULT_TUNING.foeTell,
@@ -590,7 +604,7 @@ addEventListener('pagehide', () => {
 });
 if (!store.hasSave() || loadError) {
   const old = hasOldSave(storage);
-  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Magic is memory. Every bit of it costs someone a piece of who they are.'}\nThree chapters: Kallsjö, Järnfors and Runhem.`, [
+  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Magic is memory. Every bit of it costs someone a piece of who they are.'}\nFour chapters: Kallsjö, Järnfors, Runhem and Gråslätten.`, [
     ...(old ? [{ label: 'Carry on from the first version', main: true, run: carryOn }] : []),
     { label: old ? 'Begin from the start' : 'Begin', main: !old, run: begin },
   ]);

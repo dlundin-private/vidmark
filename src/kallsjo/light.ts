@@ -1,5 +1,6 @@
 import type { Fire, Sky } from '../look/scene';
 import type { GameState } from '../state/GameState';
+import { dayOf, LAST_DAY, lightLeft } from '../systems/days';
 import { FLAG_RUNHEM_NIGHT } from '../systems/night';
 import type { TiledMap } from '../systems/tiledMap';
 import { footOf } from './place';
@@ -19,6 +20,10 @@ export interface Light {
 const AFTERNOON: Light = { sky: [0.98, 0.95, 1.02, 0.86], wind: 0.14, sight: 16 };
 /** Nothing up there to take the light away. */
 const MOOR: Light = { sky: [0.96, 0.98, 1.05, 0.9], wind: 0.22, sight: 18 };
+/** No wind, and no shadows. It gets darker as the parts of the day go. */
+const plain = (left: number): Light => ({ sky: [0.86, 0.88, 0.92, 0.6 + 0.075 * left], wind: 0, sight: 15 + left });
+/** Before the sun, the fifth morning. */
+const DAWN: Light = { sky: [0.8, 0.84, 0.95, 0.74], wind: 0, sight: 17 };
 /** A moon behind cloud. The same dark as in One Night. */
 const MOOR_NIGHT: Light = { sky: [0.46, 0.57, 0.73, 0], wind: 0.32, sight: 9 };
 
@@ -27,6 +32,7 @@ export function isNight(state: Pick<GameState, 'map' | 'flags'>): boolean {
 }
 
 export function lightOf(state: Pick<GameState, 'map' | 'flags'>): Light {
+  if (state.map === 'graslatten') return dayOf(state as GameState) >= LAST_DAY ? DAWN : plain(lightLeft(state as GameState));
   return isNight(state) ? MOOR_NIGHT : state.map === 'runhem' ? MOOR : AFTERNOON;
 }
 

@@ -269,6 +269,46 @@ export const QUESTS: readonly QuestDef[] = [
   },
 
   {
+    id: 'middle-rows',
+    chapter: 4,
+    title: 'The middle rows',
+    giver: 'gunnel',
+    summary: 'Two villages wash the same men, and each of them says that they are theirs. Nobody knows any longer. They have begun to take the scythes down.',
+    starts: (v) => !!v.flag('met_gunnel') || !!v.flag('met_birger'),
+    steps: [
+      { text: () => 'Hear from both Gunnel and Birger why it matters', done: (v) => !!v.flag('told_erik_east') && !!v.flag('told_erik_west') },
+      { text: (v) => `Find out what some of them were called: look at them, and sit with people long enough (${Number(v.flag('names_found') ?? 0)} found, five would go a long way)`, done: (v) => Number(v.flag('names_found') ?? 0) >= 5 },
+      { text: () => 'The fifth morning, on the field', done: (v) => !!v.flag('field') },
+    ],
+    outcomes: [
+      { id: 'thankful', when: (v) => v.flag('field') === 'thankful', text: 'Nobody on Gråslätten wants the middle rows any more. They want what you want.' },
+      { id: 'shared', when: (v) => v.flag('field') === 'shared', text: 'You said what they were called. They have them on odd days and on even, and shout at each other about soap.' },
+      { id: 'east', when: (v) => v.flag('field') === 'east', text: 'The middle rows are Östanrad\'s. Birger has gone north with a coat over his arm.' },
+      { id: 'west', when: (v) => v.flag('field') === 'west', text: 'The middle rows are Västanrad\'s. Gunnel has gone north.' },
+      { id: 'held', when: (v) => v.flag('field') === 'held', text: 'You stood between them until they had tired. Nothing is decided, and nobody was hurt.' },
+      { id: 'stopped', when: (v) => v.flag('field') === 'stopped', text: 'You got in between them, and it stopped. Those who fell are being stood up again.' },
+      { id: 'war', when: (v) => v.flag('field') === 'war', text: 'It was decided without you. There is more room in the rows now, and more to fill it.' },
+    ],
+  },
+  {
+    id: 'washed',
+    chapter: 4,
+    title: 'The man by the hut',
+    giver: 'ansgar',
+    summary: 'Ansgar has washed the same man for a hundred years. He belongs to neither side.',
+    starts: (v) => v.remembers('ansgar', 'him'),
+    steps: [
+      { text: () => 'Find out who he is: a clever lad, with a sister who was a head taller', done: (v) => !!v.flag('knows_jon') },
+      { text: () => 'Or remember a doorpost on an island in Kallsjö, if you have looked at it', done: (v) => !!v.flag('read_doorpost'), alternative: true },
+      { text: () => 'Say his name', done: (v) => !!v.flag('said_jon') },
+    ],
+    outcomes: [
+      { id: 'said', when: (v) => !!v.flag('said_jon'), text: 'Jon. Nothing happened. There are three people alive who know it, and one of them has forgotten.' },
+      { id: 'hollowed', when: (v) => v.hollowed('ansgar') && !!v.flag('knows_jon'), text: 'You know that he is called Jon. Nobody is left on the plain to say it to.' },
+    ],
+  },
+
+  {
     id: 'flood-bell',
     chapter: 2,
     title: 'The flood-bell',

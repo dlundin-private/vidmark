@@ -8,6 +8,7 @@ import type { GameState } from '../state/GameState';
 import { planCast, planPole, spellCost, type CastPlan, type Spell } from '../systems/craft';
 import { planKin, type KinPlan, type KinTarget } from '../systems/kin';
 import { planThought, type ThoughtPlan } from '../systems/thought';
+import { cannotReach } from '../systems/reach';
 import type { MapObject } from '../systems/tiledMap';
 import type { WorldModel } from '../systems/world';
 import type { Foe } from './foes';
@@ -26,7 +27,7 @@ export interface Caster {
   t: Tuning;
   signe: Point;
   people: readonly (Point & { id: NpcId })[];
-  /** Those after her now are the wardens: they were somebody before. */
+  /** Those after her now are the wardens, or neighbours with scythes: they were somebody before. */
   wardens?: boolean;
 }
 
@@ -124,6 +125,22 @@ export function aimKin(c: Caster, action: KinAction, foes: readonly Foe[], tx: n
   if (who.walker && (action === 'heal' || action === 'bolster')) return { ...at, plan: no('There is nothing wrong with their body. It is only going the wrong way.') };
   const plan = planKin(c.state, t, action, who.target);
   return { ...at, plan: plan.ok ? { ok: true, kin: plan, ...(who.foe ? { foe: who.foe } : {}), ...(who.walker ? { walker: who.walker } : {}) } : plan };
+}
+
+/** All three in one: it goes into whoever is nearest where she points. */
+export interface WantAimed extends Point {
+  r: number;
+  plan: { ok: true; id: NpcId } | { ok: false; reason: string };
+}
+
+export function aimWant(c: Caster, tx: number, ty: number): WantAimed {
+  const who = whoAt(c, [], [], tx, ty);
+  if (!who || who.target.kind !== 'person') return { x: tx, y: ty, r: 0.6, plan: no('This goes into a person. Tap someone close.') };
+  const at = { x: who.x, y: who.y, r: 0.6 };
+  if (Math.hypot(who.x - c.signe.x, who.y - c.signe.y) > c.t.reach) return { ...at, plan: no('Too far. You have to be close.') };
+  const id = who.target.id as NpcId;
+  const why = cannotReach(c.state, id);
+  return { ...at, plan: why ? no(why) : { ok: true, id } };
 }
 
 export function aim(c: Caster, spell: Spell, tx: number, ty: number): Aimed {

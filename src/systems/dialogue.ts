@@ -6,6 +6,9 @@ import { canTell, eveningsSat, goToBed, hear, tellingsLeft } from './evening';
 import { canSay, nobodyLost, sayTo, tellAloud, walkerDef } from './night';
 import { canLean, canLeanHome, lean, leanHome, offeringOf, ylvaGives } from './thought';
 import { callVidar } from './wardens';
+import * as D from './days';
+import { canCompel, compel, endField, FLAG_FIGHT, holdWith, sayNames } from './field';
+import { TROUBLES, type TroubleId } from '../../content/data/troubles';
 import { knitCost, restsLeft, saveDam, type DamRoute } from './dam';
 import type { GameStore } from '../state/store';
 
@@ -31,14 +34,15 @@ export class DialogueRunner {
     private readonly store: GameStore,
   ) {}
 
-  /** Starts a conversation at a knot: a person's id (=== ebbe ===), or any other knot. */
+  /** Starts a conversation at a knot: a person's id (=== ebbe ===), or any other knot. `knot:a:b` plays a knot that takes words. */
   start(who: NpcId | string): void {
     const story = new Story(this.storyJson);
     story.onError = (message) => {
       throw new Error(`Ink error in "${who}": ${message}`);
     };
     this.bind(story);
-    story.ChoosePathString(who);
+    const [knot, ...words] = who.split(':');
+    story.ChoosePathString(knot!, true, words);
     this.story = story;
   }
 
@@ -117,7 +121,7 @@ export class DialogueRunner {
     story.BindExternalFunction('is_gone', (who: unknown) => !!s().npcs[npc(who)].gone, true);
     story.BindExternalFunction('can_say', (who: unknown, id: unknown) => canSay(s(), walkerDef(String(who)).id, String(id)), true);
     story.BindExternalFunction('can_empty', (who: unknown) => walkerDef(String(who)).npc !== undefined, true);
-    story.BindExternalFunction('can_tell_aloud', () => KEEPSAKES.some((k) => !k.hiddenUntilLate && A.hasKeepsake(s(), k.id)), true);
+    story.BindExternalFunction('can_tell_aloud', () => A.spendable(s()).some((id) => id !== 'name'), true);
     story.BindExternalFunction('nobody_walked_far', () => nobodyLost(s()), true);
     story.BindExternalFunction('ylva_gives', () => ylvaGives(s()) ?? '', true);
     story.BindExternalFunction('can_lean', (who: unknown) => canLean(s(), this.store.tuningValues, npc(who)), true);
@@ -133,6 +137,30 @@ export class DialogueRunner {
     story.BindExternalFunction('promise_kept', (id: unknown) => A.promiseKept(s(), String(id)), true);
     story.BindExternalFunction('power', () => A.availablePower(s()), true);
     story.BindExternalFunction('remembers', (who: unknown, key: unknown) => A.remembers(s(), npc(who), String(key)), true);
+
+    // Gråslätten (src/systems/days.ts and field.ts).
+    const trouble = (id: unknown) => checkId(id, TROUBLE_IDS, 'trouble') as TroubleId;
+    story.BindExternalFunction('can_touch', (id: unknown) => D.canTouch(s(), this.store.tuningValues, trouble(id)), true);
+    story.BindExternalFunction('can_go_with', (id: unknown) => D.canGoWith(s(), this.store.tuningValues, trouble(id)), true);
+    story.BindExternalFunction('helped_how', (id: unknown) => D.helpOf(s(), trouble(id)) ?? '', true);
+    story.BindExternalFunction('helped_count', (how: unknown) => D.helpedBy(s(), String(how) as D.Help).length, true);
+    story.BindExternalFunction('seen_here', () => D.seenHere(s()), true);
+    story.BindExternalFunction('follows_her', () => D.trust(s()), true);
+    story.BindExternalFunction('guest_name', () => D.guestOf(s())?.name ?? '', true);
+    story.BindExternalFunction('names_said', () => D.named(s()).map((r) => r.name).join('. '), true);
+    story.BindExternalFunction('somebody_called_home', () => D.calledHome(s()), true);
+    story.BindExternalFunction('leaned_on_someone', () => Object.keys(s().flags).some((k) => k.startsWith('leaned_')), true);
+    story.BindExternalFunction('can_compel', () => canCompel(s(), this.store.tuningValues), true);
+    story.BindExternalFunction('has_memory_left', () => A.spendable(s()).length > 0, true);
+    story.BindExternalFunction('touch', (id: unknown) => void this.store.update((st, t) => D.touch(st, t, trouble(id))), false);
+    story.BindExternalFunction('go_with', (id: unknown) => void this.store.update((st, t) => D.goWith(st, t, trouble(id))), false);
+    story.BindExternalFunction('helped', (id: unknown) => void this.store.update((st) => D.helped(st, trouble(id))), false);
+    story.BindExternalFunction('spend_light', (parts: unknown) => void this.store.update((st) => D.spendLight(st, Number(parts))), false);
+    story.BindExternalFunction('treat_guest', (how: unknown) => void this.store.update((st, t) => D.treatGuest(st, t, how as 'taken' | 'sent' | 'leaned')), false);
+    story.BindExternalFunction('compel_field', () => void this.store.update((st, t) => compel(st, t)), false);
+    story.BindExternalFunction('say_names', () => this.store.update((st, t) => sayNames(st, t)), false);
+    story.BindExternalFunction('hold_with', (id: unknown) => this.store.update((st, t) => holdWith(st, t, keepsake(id))), false);
+    story.BindExternalFunction('field_goes', (end: unknown) => void this.store.update((st) => (end === 'fight' ? A.setFlag(st, FLAG_FIGHT, true) : endField(st, end as 'east' | 'west' | 'war'))), false);
 
     // Changes must only happen when the line is really reached, not during lookahead.
     story.BindExternalFunction('set_flag', (name: unknown, value: unknown) => {
@@ -182,8 +210,9 @@ export class DialogueRunner {
   }
 }
 
-const SPEAKERS = new Set([SIGNE, ...NPCS.map((n) => n.name)]);
+const SPEAKERS = new Set([SIGNE, ...NPCS.map((n) => n.name), ...TROUBLES.map((q) => q.name), 'Maj', 'All of them']);
 const KEEPSAKE_IDS = new Set<string>(KEEPSAKES.map((k) => k.id));
+const TROUBLE_IDS = new Set<string>(TROUBLES.map((q) => q.id));
 const NPC_IDS = new Set<string>(NPCS.map((n) => n.id));
 
 /** Typos in Ink ids fail loudly instead of quietly reading as false. */

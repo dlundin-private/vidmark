@@ -18,6 +18,10 @@ INCLUDE people/lilja.ink
 INCLUDE people/torvald.ink
 INCLUDE people/jarnfors.ink
 INCLUDE people/runhem.ink
+INCLUDE people/graslatten.ink
+INCLUDE troubles.ink
+INCLUDE rows.ink
+INCLUDE field.ink
 INCLUDE evenings.ink
 INCLUDE nights.ink
 INCLUDE third-night.ink

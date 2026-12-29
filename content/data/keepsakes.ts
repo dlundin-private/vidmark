@@ -15,7 +15,7 @@ export interface KeepsakeDef {
   burnTuning: TuningKey;
   /** Formed during play rather than held from the start (design: "formed at the end of chapter 1"). */
   formedLater?: boolean;
-  /** Present but not shown in the journal until late (design: "hidden until late"). */
+  /** Present but not shown in the journal until late (design: "hidden until late"): the fourth evening on Gråslätten. */
   hiddenUntilLate?: boolean;
 }
 

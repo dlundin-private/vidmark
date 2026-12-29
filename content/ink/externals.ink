@@ -39,6 +39,20 @@ EXTERNAL can_lean_home()       // the same, for whoever she has hold of on the m
 EXTERNAL offering_of(who)      // the memory they give, or would (content/data/npcs.ts)
 EXTERNAL thing_mended(id)      // a thing on this map, by its id there, was broken and is whole
 
+// Gråslätten (src/systems/days.ts, field.ts). The day is flag("gras_day"), what is left of it flag("light_left").
+EXTERNAL can_touch(id)         // she has the domain and the Power for the quick way out of a trouble
+EXTERNAL can_go_with(id)       // there is light enough for the slow way
+EXTERNAL helped_how(id)        // "", "going", "slow", "quick" or "left"
+EXTERNAL helped_count(how)
+EXTERNAL seen_here()           // somebody on the plain saw her empty a person
+EXTERNAL follows_her()         // how far they would trust what she says
+EXTERNAL guest_name()          // whoever walked here to give her more
+EXTERNAL names_said()          // the names from the rows, one after the other
+EXTERNAL somebody_called_home() // in Runhem, one night
+EXTERNAL leaned_on_someone()
+EXTERNAL can_compel()          // she can reach into the whole field
+EXTERNAL has_memory_left()     // a Keepsake she knows of, her name among them once she has thought of it
+
 // --- Changing ----------------------------------------------------------------
 EXTERNAL set_flag(name, value)
 EXTERNAL make_promise(id, who)
@@ -53,3 +67,13 @@ EXTERNAL lean(who)             // asks, and leans on it: Power, and an Offering 
 EXTERNAL lean_on_walker(who)   // the same to someone on their way north: they go home
 EXTERNAL keep_promise(id)      // Signe kept a promise
 EXTERNAL remember(who, key)    // Signe forms an impression of someone (texts: content/data/impressions.ts)
+
+EXTERNAL touch(id)             // the quick way: Power, and it works
+EXTERNAL go_with(id)           // the slow way: light, and they go ahead
+EXTERNAL helped(id)            // she has been there
+EXTERNAL spend_light(parts)
+EXTERNAL treat_guest(how)      // "taken", "sent" or "leaned"
+EXTERNAL compel_field()
+EXTERNAL say_names()           // true if it holds
+EXTERNAL hold_with(id)         // burns a Keepsake to stand between them; true when it is enough
+EXTERNAL field_goes(end)       // "east", "west", "war" or "fight"

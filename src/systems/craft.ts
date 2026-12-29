@@ -17,12 +17,14 @@ export interface Spell {
   anchored: boolean;
   /** A pole that calls: what it says. */
   says?: string;
+  /** All three domains in one (src/systems/reach.ts): it goes into a person, and makes them want. */
+  wants?: boolean;
 }
 
 export const plainSpell = (action: CraftAction, target: WeaveTarget): Spell => ({ action, target, modifier: null, anchored: false });
 
 export function weaveSpell(w: SavedWeave): Spell {
-  return { action: w.action, target: w.target, modifier: w.modifier, anchored: w.anchor !== null, ...(w.says ? { says: w.says } : {}) };
+  return { action: w.action, target: w.target, modifier: w.modifier, anchored: w.anchor !== null, ...(w.says ? { says: w.says } : {}), ...(w.wants ? { wants: true } : {}) };
 }
 
 /** Where Signe aims: an object, or a tile (for surfaces and areas, and Push's destination). */
@@ -65,6 +67,7 @@ export function allowedTargets(action: CraftAction): WeaveTarget[] {
 /** Power a spell costs (Push: for this many tiles). */
 export function spellCost(state: GameState, t: Tuning, spell: Spell, pushTiles = 1): number {
   if (spell.says) return t.callPoleCost;
+  if (spell.wants) return t.reachCost;
   let cost =
     spell.action === 'push'
       ? Math.max(1, Math.ceil(pushTiles / t.pushTilesPerPower))

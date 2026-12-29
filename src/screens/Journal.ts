@@ -240,7 +240,7 @@ export class Journal {
 
   private keepsakes(): HTMLElement {
     const s = this.store.state;
-    const items = KEEPSAKES.filter((k) => !k.hiddenUntilLate && s.keepsakes[k.id].formed).map((k) => {
+    const items = A.knownKeepsakes(s).map((k) => {
       const status = s.keepsakes[k.id].status;
       // "Why you left" reads the way it formed at the end of chapter 1.
       const formedFor = s.flags.why_you_left_for;

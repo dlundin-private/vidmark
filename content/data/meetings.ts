@@ -20,4 +20,6 @@ export const MEETINGS: readonly { a: NpcId; b: NpcId; knot: string }[] = [
   { a: 'ylva', b: 'eskil', knot: 'meet_ylva_eskil' },
   { a: 'ylva', b: 'ragna', knot: 'meet_ylva_ragna' },
   { a: 'hedda', b: 'nils', knot: 'meet_hedda_nils' },
+  // Gråslätten: the villages don't speak, but two do.
+  { a: 'birger', b: 'tyra', knot: 'meet_birger_tyra' },
 ];

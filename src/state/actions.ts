@@ -1,5 +1,5 @@
 import { NPCS, type NpcId } from '../../content/data/npcs';
-import { keepsakeDef, type KeepsakeId } from '../../content/data/keepsakes';
+import { KEEPSAKES, keepsakeDef, type KeepsakeDef, type KeepsakeId } from '../../content/data/keepsakes';
 import type { Tuning } from '../../content/data/tuning';
 import type { Tile } from './tile';
 import { ExploredMap } from './explored';
@@ -10,11 +10,11 @@ import type { CraftEffect, FlagValue, GameState, SavedWeave, SkillId, WeaveAncho
 
 // --- Hearth and Power -------------------------------------------------------
 
-/** People in Signe's Hearth: they offered, and are neither hollowed nor faithless. */
+/** People in Signe's Hearth: they offered, are neither hollowed nor faithless, and there is still somebody there who chose it. */
 export function hearth(state: GameState): NpcId[] {
   return NPCS.map((n) => n.id).filter((id) => {
     const n = state.npcs[id];
-    return n.offered && !n.hollowed && !n.faithLost;
+    return n.offered && !n.hollowed && !n.faithLost && !n.wants;
   });
 }
 
@@ -84,7 +84,7 @@ export function addReserve(state: GameState, amount: number): void {
  */
 export function recordOffering(state: GameState, npc: NpcId, t: Tuning): void {
   const n = state.npcs[npc];
-  if (n.hollowed || n.offered) return;
+  if (n.hollowed || n.offered || n.wants) return;
   n.offered = true;
   state.power = Math.min(state.power + t.powerPerOffering, maxPower(state, t));
   teach(state, npc, 1);
@@ -129,6 +129,11 @@ const HOLLOWING_KNOWLEDGE: Partial<Record<NpcId, { flags?: string[]; memories?: 
   eskil: { flags: ['eskil_recited'] },
   hedda: { flags: ['knows_call'] },
   nils: { flags: ['knows_call'] },
+  // What he would have told her on the fourth evening, and whom he tends.
+  ansgar: { flags: ['knows_marens_way', 'told_bjorn', 'knows_jon', 'name_shown'] },
+  elof: { flags: ['told_rasmus'] },
+  gunnel: { flags: ['told_erik_east'] },
+  birger: { flags: ['told_erik_west'] },
 };
 
 function teach(state: GameState, npc: NpcId, levels: number): void {
@@ -195,6 +200,15 @@ export function hasKeepsake(state: GameState, id: KeepsakeId): boolean {
   return k.formed && k.status === 'kept';
 }
 
+/** Ansgar has told her that Maren burned her name last: from then on Signe knows that her own can be spent. */
+export const FLAG_NAME_SHOWN = 'name_shown';
+
+/** The Keepsakes she knows that she has, or has had: all that have formed, and her name once she has thought of it. */
+export const knownKeepsakes = (state: GameState): KeepsakeDef[] => KEEPSAKES.filter((k) => state.keepsakes[k.id].formed && (!k.hiddenUntilLate || !!state.flags[FLAG_NAME_SHOWN]));
+
+/** Those she could spend now. */
+export const spendable = (state: GameState): KeepsakeId[] => knownKeepsakes(state).filter((k) => hasKeepsake(state, k.id)).map((k) => k.id);
+
 /** Burns a Keepsake for a one-time reserve. Returns the Power gained, or 0 if it can't be burned. */
 export function burnKeepsake(state: GameState, id: KeepsakeId, t: Tuning): number {
   if (!hasKeepsake(state, id)) return 0;
@@ -256,10 +270,8 @@ export function availableAnchors(state: GameState): WeaveAnchor[] {
   const taken = (a: WeaveAnchor) =>
     state.weaves.some((w) => w.anchor && w.anchor.kind === a.kind && JSON.stringify(w.anchor) === JSON.stringify(a));
   const anchors: WeaveAnchor[] = [];
-  // "Your name" stays hidden until late (docs/decisions.md): it is never offered here.
-  for (const k of ['swim', 'coat', 'story', 'shame', 'whyYouLeft'] as const) {
-    if (hasKeepsake(state, k)) anchors.push({ kind: 'keepsake', id: k });
-  }
+  // "Your name" is not among them until she has thought of it (docs/decisions.md).
+  for (const id of spendable(state)) anchors.push({ kind: 'keepsake', id });
   for (const id of hearth(state)) anchors.push({ kind: 'offering', npc: id });
   for (const id of echoes(state)) anchors.push({ kind: 'echo', npc: id });
   return anchors.filter((a) => !taken(a));

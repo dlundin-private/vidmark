@@ -7,6 +7,10 @@ import { TAU, type RGB } from './brush';
 const POLE = 2.05;
 const RAG = 1.82;
 
+/** The coats of the rows: what Östanrad's sheep give, and Västanrad's. */
+const EASTERN: readonly RGB[] = [[134, 116, 92], [118, 104, 88], [146, 130, 106], [112, 92, 78], [126, 120, 108]];
+const WESTERN: readonly RGB[] = [[96, 106, 124], [84, 92, 108], [112, 120, 134], [90, 100, 106], [104, 104, 120]];
+
 export class Moor extends Props {
   /** A turf roof sunk under snow, from eave to ridge. `lift` is how far up the ridge is. */
   private turfRoof(x: number, eave: number, w: number, lift: number, wx: number, wy: number, seed: number): void {
@@ -440,6 +444,99 @@ export class Moor extends Props {
     const snow = this.lit([208, 218, 232], wx, wy);
     const n = Math.round(width * 2);
     for (let i = 0; i <= n; i++) this.blob(x - w + (w * 2 * i) / n, y - u * (0.64 + ((i + seed) % 3) * 0.04), u * 0.62, u * 0.17, snow);
+  }
+
+  /**
+   * Someone who stopped where they stood, a hundred years ago. There are hundreds,
+   * so they are drawn with as little as will do. `side`: which way they were
+   * facing. `mark`: a colour on them that one would notice from close by.
+   */
+  protected drawRanked(wx: number, wy: number, seed: number, side: 1 | -1, o: { fallen?: boolean; child?: boolean; mark?: RGB; mitten?: boolean } = {}): void {
+    const { g } = this;
+    const u = this.v.s * (o.child ? 0.72 : 0.96 + (seed % 5) * 0.03);
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    // Coats from two villages, mended with whatever there was.
+    const coat = (side > 0 ? WESTERN : EASTERN)[(seed * 7) % 5]!;
+    const snow = this.lit([206, 211, 218], wx, wy);
+    const skin = this.lit([176, 172, 172], wx, wy);
+    this.blob(x + u * 0.08, y + u * 0.02, u * 0.32, u * 0.12, 'rgba(8,10,16,0.36)');
+    if (o.fallen) {
+      this.blob(x, y - u * 0.12, u * 0.6, u * 0.2, this.lit(coat, wx, wy));
+      this.blob(x + side * u * 0.62, y - u * 0.14, u * 0.18, u * 0.17, skin);
+      return;
+    }
+    g.fillStyle = this.lit([44, 42, 46], wx, wy);
+    g.fillRect(x - u * 0.13, y - u * 0.34, u * 0.1, u * 0.34);
+    g.fillRect(x + u * 0.04, y - u * 0.34, u * 0.1, u * 0.34);
+    g.fillStyle = this.lit(coat, wx, wy);
+    g.beginPath();
+    g.moveTo(x - u * 0.16, y - u);
+    g.lineTo(x + u * 0.16, y - u);
+    g.lineTo(x + u * 0.29, y - u * 0.2);
+    g.lineTo(x - u * 0.29, y - u * 0.2);
+    g.fill();
+    g.fillStyle = 'rgba(10,12,20,0.22)';
+    g.beginPath();
+    g.moveTo(x + u * 0.03, y - u);
+    g.lineTo(x + u * 0.16, y - u);
+    g.lineTo(x + u * 0.29, y - u * 0.2);
+    g.lineTo(x + u * 0.07, y - u * 0.2);
+    g.fill();
+    if (o.mark) {
+      g.fillStyle = this.lit(o.mark, wx, wy);
+      g.fillRect(x - u * 0.16, y - u * 0.62, u * 0.32, u * 0.09);
+      this.blob(x, y - u * 0.57, u * 0.075, u * 0.075, this.lit([238, 226, 180], wx, wy));
+    }
+    if (o.mitten) this.blob(x + side * u * 0.27, y - u * 0.42, u * 0.12, u * 0.14, this.lit([240, 138, 40], wx, wy));
+    this.blob(x, y - u * 1.13, u * 0.19, u * 0.21, this.lit([coat[0] * 0.8, coat[1] * 0.8, coat[2] * 0.82], wx, wy));
+    this.blob(x + side * u * 0.07, y - u * 1.1, u * 0.11, u * 0.13, skin);
+    // Snow lies where nothing has moved.
+    this.blob(x - side * u * 0.02, y - u * 1.31, u * 0.15, u * 0.06, snow);
+    for (const s of [-1, 1]) this.blob(x + s * u * 0.14, y - u * 0.97, u * 0.09, u * 0.045, snow);
+  }
+
+  /** Scythes, forks and what else there was, against a trestle. */
+  protected drawWeapons(wx: number, wy: number, seed: number): void {
+    const { g } = this;
+    const u = this.v.s;
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    this.blob(x, y, u * 1.0, u * 0.2, 'rgba(8,10,16,0.35)');
+    g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      const bx = x + (i - 2.5) * u * 0.3;
+      const tip = y - u * (1.35 + ((i * 3 + seed) % 4) * 0.12);
+      g.strokeStyle = this.lit([118, 92, 66], wx, wy);
+      g.lineWidth = u * 0.06;
+      g.beginPath();
+      g.moveTo(bx, y - u * 0.04);
+      g.lineTo(bx + u * 0.12, tip);
+      g.stroke();
+      g.strokeStyle = this.lit([176, 184, 198], wx, wy);
+      g.lineWidth = u * 0.075;
+      g.beginPath();
+      g.moveTo(bx + u * 0.12, tip);
+      if (i % 2) g.quadraticCurveTo(bx + u * 0.34, tip - u * 0.12, bx + u * 0.5, tip + u * 0.14);
+      else g.lineTo(bx + u * 0.15, tip - u * 0.3);
+      g.stroke();
+    }
+    g.strokeStyle = this.lit([92, 70, 52], wx, wy);
+    g.lineWidth = u * 0.09;
+    g.beginPath();
+    g.moveTo(x - u * 0.95, y - u * 0.62);
+    g.lineTo(x + u * 0.95, y - u * 0.62);
+    g.stroke();
+  }
+
+  /** A black place in the snow, and a sleeve. */
+  protected drawBurntCoat(wx: number, wy: number): void {
+    const u = this.v.s;
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    this.blob(x, y, u * 0.62, u * 0.3, 'rgba(24,20,20,0.75)');
+    this.blob(x - u * 0.1, y - u * 0.05, u * 0.34, u * 0.15, 'rgba(8,7,8,0.9)');
+    this.blob(x + u * 0.4, y - u * 0.04, u * 0.24, u * 0.09, this.lit([96, 104, 122], wx, wy));
   }
 
   protected drawFence(wx: number, wy: number, width: number): void {

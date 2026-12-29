@@ -2,9 +2,11 @@ import { KEEPSAKES } from '../../content/data/keepsakes';
 import { NPCS } from '../../content/data/npcs';
 import { QUESTS } from '../../content/data/quests';
 import * as A from '../state/actions';
-import type { ChapterOneRecord, ChapterThreeRecord, ChapterTwoRecord, GameState } from '../state/GameState';
+import type { ChapterFourRecord, ChapterOneRecord, ChapterThreeRecord, ChapterTwoRecord, GameState } from '../state/GameState';
+import { FLAG_GUEST, FLAG_GUEST_FATE, helpedBy, named, seenHere } from './days';
 import { damOutcome } from './dam';
 import { seenInRunhem, TELLERS } from './evening';
+import { fieldEnd } from './field';
 import { nightsOver } from './night';
 import { FLAG_VIDAR_HOME } from './wardens';
 
@@ -169,10 +171,55 @@ export function summariseChapterThree(state: Readonly<GameState>): ChapterThreeR
   };
 }
 
-/** Ends chapter 3: its record is kept. Chapter 4, on the grey plain, is not written. */
+/** Ends chapter 3: its record is kept, and the road goes down onto the grey plain. */
 export function endChapterThree(state: GameState): ChapterThreeRecord {
   const record = summariseChapterThree(state);
   state.chapters.push(record);
   state.chapter = 4;
+  return record;
+}
+
+// --- The end of chapter 4 (docs/chapter-4-graslatten.md, step 8) --------------------
+// Once the fifth morning has gone one way or another the road to Kronvall is
+// open, and the chapter ends when she takes it.
+
+export const chapterFourCanEnd = (state: Readonly<GameState>): boolean => state.chapter === 4 && state.map === 'graslatten' && fieldEnd(state) !== null;
+
+/** Things in the rows, by their ids on the map (scripts/generate-graslatten-near.mjs). */
+export const inRows = (id: number): boolean => (id >= 100 && id < 130) || (id >= 1000 && id < 2000);
+
+export function summariseChapterFour(state: Readonly<GameState>): ChapterFourRecord {
+  const s = state as GameState;
+  const here = NPCS.filter((n) => n.map === 'graslatten' && !n.startsHollow).map((n) => n.id);
+  const cameBy = (id: 'marta' | 'elof', had: unknown) => (had ? 'had' : s.npcs[id].hollowed ? 'taken' : s.npcs[id].offered ? 'given' : 'none');
+  const guest = s.flags[FLAG_GUEST];
+  return {
+    chapter: 4,
+    field: fieldEnd(s)!,
+    slow: helpedBy(s, 'slow'),
+    quick: helpedBy(s, 'quick'),
+    left: helpedBy(s, 'left'),
+    names: named(s).length,
+    fallen: Object.entries(s.world.objects).filter(([id, o]) => inRows(Number(id)) && o.broken).length,
+    gave: here.filter((id) => s.npcs[id].offered),
+    leaned: here.filter((id) => s.flags[`leaned_${id}`]),
+    hollowed: here.filter((id) => s.npcs[id].hollowed),
+    wants: NPCS.filter((n) => s.npcs[n.id].wants).map((n) => n.id),
+    kin: cameBy('marta', s.flags.gras_had_kin),
+    thought: cameBy('elof', s.flags.gras_had_thought),
+    guest: typeof guest === 'string' ? { who: guest, fate: oneOf(s.flags[FLAG_GUEST_FATE], ['taken', 'sent', 'leaned'] as const) ?? 'left' } : null,
+    ansgar: s.npcs.ansgar.hollowed ? 'hollow' : 'himself',
+    jon: s.flags.said_jon ? 'said' : s.flags.knows_jon ? 'known' : null,
+    maren: oneOf(s.flags.field_told, ['name', 'nothing'] as const),
+    burned: KEEPSAKES.filter((k) => s.keepsakes[k.id].formed && s.keepsakes[k.id].status !== 'kept').map((k) => k.id),
+    villageKnew: seenHere(s),
+  };
+}
+
+/** Ends chapter 4: its record is kept. Chapter 5, in Kronvall, is not written. */
+export function endChapterFour(state: GameState): ChapterFourRecord {
+  const record = summariseChapterFour(state);
+  state.chapters.push(record);
+  state.chapter = 5;
   return record;
 }

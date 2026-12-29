@@ -1,3 +1,4 @@
+import graslatten from '../../assets/maps/graslatten-near.json';
 import jarnfors from '../../assets/maps/jarnfors-near.json';
 import near from '../../assets/maps/kallsjo-near.json';
 import runhem from '../../assets/maps/runhem-near.json';
@@ -5,7 +6,7 @@ import { ICE, LAND, OPEN, ROCK, SOLID, THIN, type Body, type Point } from '../lo
 import { type TiledMap, type MapObject, parseTiledMap, type TiledJson } from '../systems/tiledMap';
 import { showing, type WorldModel } from '../systems/world';
 
-// A district (Kallsjö, Järnfors, Runhem): the Tiled map as ground to draw and to walk on.
+// A district (Kallsjö, Järnfors, Runhem, Gråslätten): the Tiled map as ground to draw and to walk on.
 // No DOM and no pictures in here, so it can be tested.
 
 /** Ground frames (tileset order, as in assets/maps/tiles.png). */
@@ -32,8 +33,9 @@ export const WALK = 4.3;
 const ROUND: Record<string, number> = {
   'tree-birch': 0.16, 'tree-spruce': 0.24, statue: 0.42, crate: 0.4, cairn: 0.5, firepit: 0.42, 'sluice-cart': 0.42, 'windlass-cart': 0.42, 'tally-chest': 0.4, lantern: 0.14,
   'road-pole': 0.1, 'hall-bell': 0.5, well: 0.6, grave: 0.24, gatepost: 0.2, 'mark-stone': 0.5, goat: 0.36, boulder: 0.36,
+  ranked: 0.2, 'rank-child': 0.18,
 };
-const FLAT = new Set(['ice-marker', 'reeds', 'net-ice', 'torch-burnt', 'npc', 'dam-crack', 'cramp', 'heather']);
+const FLAT = new Set(['ice-marker', 'reeds', 'net-ice', 'torch-burnt', 'npc', 'dam-crack', 'cramp', 'heather', 'burnt-coat']);
 
 /**
  * How tall things are drawn, in squares: used to see through what she stands
@@ -181,6 +183,7 @@ export class Place {
     this.round = [];
     this.blocks = [];
     for (const o of this.things) {
+      if (o.type === 'ranked' && o.broken) continue; // fallen: one steps over
       const r = ROUND[o.type];
       if (r !== undefined) this.round.push({ ...footOf(o), r });
       else if (!FLAT.has(o.type)) this.blocks.push(o.footprint);
@@ -381,5 +384,5 @@ export type Places = Record<string, Place>;
 
 /** Every district there is, by its map's name. */
 export function makePlaces(): Places {
-  return { kallsjo: new Place(), jarnfors: new Place(jarnfors as unknown as TiledJson), runhem: new Place(runhem as unknown as TiledJson) };
+  return { kallsjo: new Place(), jarnfors: new Place(jarnfors as unknown as TiledJson), runhem: new Place(runhem as unknown as TiledJson), graslatten: new Place(graslatten as unknown as TiledJson) };
 }

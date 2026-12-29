@@ -17,7 +17,7 @@ export const DEFAULT_TUNING = {
   burnStory: 3,
   burnShame: 6,
   burnWhyYouLeft: 5,
-  burnName: 6,
+  burnName: 8,
 
   /** Anyone this close (tiles) when Signe hollows someone sees it, and then the village knows. */
   seenRange: 6,
@@ -141,6 +141,25 @@ export const DEFAULT_TUNING = {
   /** The wardens: how far from the mark they go, and how near a walker she must be for them to step in. */
   wardenGround: 7,
   wardenSees: 4.5,
+
+  // --- Four days on Gråslätten (chapter 4; drafts) ---
+  /** Parts a day has, and how many of them the slow way takes. */
+  lightParts: 4,
+  slowLight: 2,
+  /** Power for the quick way out of somebody's trouble. */
+  troubleCost: 1,
+  /** One-time reserve from whoever has walked here to give her more. */
+  guestGives: 2,
+  /** Names from the rows that are enough on the fifth morning, and how much they must trust whoever says them. */
+  namesNeeded: 5,
+  trustNeeded: 4,
+  /** Power out of her own memories to stand between them until they have tired. */
+  fieldHold: 6,
+  /** Reach into someone: all three domains in one. It never fails. */
+  reachCost: 1,
+  /** How many raise what they have in their hands, before those are taken off whom she took her time with, and the fewest. */
+  fieldFighters: 8,
+  fieldFewest: 3,
 
   // --- Magic aimed by hand, and fights as they happen (docs/new-look.md, step 4) ---
   /** How far she reaches with Craft, in squares, and with the Range modifier. */

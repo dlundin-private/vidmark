@@ -7,7 +7,9 @@ export type NpcId =
   // Järnfors (chapter 2, docs/chapter-2-jarnfors.md).
   | 'edda' | 'brita' | 'halvar' | 'gudmund' | 'clerk' | 'arn' | 'knut'
   // Runhem (chapter 3, docs/chapter-3-runhem.md).
-  | 'ylva' | 'ragna' | 'eskil' | 'sten' | 'hedda' | 'nils' | 'vidar';
+  | 'ylva' | 'ragna' | 'eskil' | 'sten' | 'hedda' | 'nils' | 'vidar'
+  // Gråslätten (chapter 4, docs/chapter-4-graslatten.md).
+  | 'ansgar' | 'jon' | 'marta' | 'elof' | 'gunnel' | 'birger' | 'tyra';
 
 export interface NpcDef {
   id: NpcId;
@@ -23,7 +25,8 @@ export interface NpcDef {
   offering?: string;
   /**
    * A Keystone (design): someone holding a domain Signe lacks. Their Offering,
-   * or hollowing them, gives Signe that domain. Edda in Järnfors, Ylva in Runhem.
+   * or hollowing them, gives Signe that domain. Edda in Järnfors, Ylva in Runhem, and
+   * Märta and Elof on Gråslätten for whoever comes there without.
    */
   keystone?: boolean;
   /** The map they live on; Kallsjö if not given. */
@@ -37,10 +40,15 @@ export interface NpcDef {
 }
 
 /** Named spots on the map that people move to; the scene finds them from the map's numbers. */
-export type SpotName = 'village-fire' | 'ice-road-near' | 'ice-road-far' | 'brita-crest' | 'halvar-crest' | 'arn-safe' | 'refugees' | 'hall-door';
+export type SpotName = 'village-fire' | 'ice-road-near' | 'ice-road-far' | 'brita-crest' | 'halvar-crest' | 'arn-safe' | 'refugees' | 'hall-door'
+  | 'gunnel-field' | 'birger-field' | 'row0' | 'row1' | 'row2' | 'row3' | 'row4';
 
 const roadOpen = (v: QuestView) => !!v.flag('ice_road_open');
 /** The dam broke: everyone in Järnfors goes up above the flood. */
+/** On the fifth morning on Gråslätten both villages stand on the field, until it has gone one way or another. */
+const onTheField = (v: QuestView) => Number(v.flag('gras_day') ?? 0) >= 5 && !v.flag('field');
+/** And whoever has been emptied has been given a place in the rows, and a coat. */
+const inTheRows = (id: NpcId, to: SpotName) => ({ when: (v: QuestView) => v.hollowed(id) && Number(v.flag('gras_day') ?? 0) >= 5, to, radius: 0 });
 const damBroke = (v: QuestView) => v.flag('dam_outcome') === 'broken';
 const fleeFlood = { when: damBroke, to: 'refugees' as const, radius: 3 };
 
@@ -93,6 +101,15 @@ export const NPCS: readonly NpcDef[] = [
   { id: 'vidar', map: 'runhem', name: 'Vidar', role: 'Waits at the north mark, with a sled', domain: 'craft', offering: 'The smoke from the hall, which he looks for every evening and has never told anyone about', wander: { radius: 1 },
     // Called by the name Sten says every evening, he went in.
     moves: [{ when: (v) => !!v.flag('vidar_home'), to: 'hall-door', radius: 1 }] },
+
+  // People on Gråslätten (chapter 4). Drafts from docs/chapter-4-graslatten.md. Ansgar has no Offering: he has given it once.
+  { id: 'ansgar', map: 'graslatten', name: 'Ansgar', role: 'About 120. Lives among the rows, and tends one of them', domain: 'kin', wander: { radius: 2 } },
+  { id: 'jon', map: 'graslatten', name: 'The Hollow by the hut', role: 'Nobody but Ansgar knows who he was', domain: 'craft', startsHollow: true, wander: { radius: 0 } },
+  { id: 'marta', map: 'graslatten', name: 'Märta', role: 'Keeps the sick of Östanrad alive', domain: 'kin', keystone: true, offering: 'A boy who breathed again, in the grey before morning, and what his mother said', wander: { radius: 3 }, moves: [inTheRows('marta', 'row0')] },
+  { id: 'elof', map: 'graslatten', name: 'Elof', role: 'Teaches the children of Västanrad the names of the rows', domain: 'thought', keystone: true, offering: 'The whole of the rhyme, all three hundred of them, as he had it when he was nine', wander: { radius: 3 }, moves: [inTheRows('elof', 'row1')] },
+  { id: 'gunnel', map: 'graslatten', name: 'Gunnel', role: 'Speaks for Östanrad', domain: 'craft', offering: "Her father's hand over hers, on a wet sponge, on a stranger's face", wander: { radius: 2 }, moves: [inTheRows('gunnel', 'row2'), { when: onTheField, to: 'gunnel-field', radius: 0 }] },
+  { id: 'birger', map: 'graslatten', name: 'Birger', role: 'Speaks for Västanrad', domain: 'craft', offering: 'The first winter coat he sewed for the man in the middle row, and how it was too big', wander: { radius: 2 }, moves: [inTheRows('birger', 'row3'), { when: onTheField, to: 'birger-field', radius: 0 }] },
+  { id: 'tyra', map: 'graslatten', name: 'Tyra', role: 'Seven, and has just been given a Hollow of her own', domain: 'kin', offering: 'The morning she was given him, and that he was exactly as tall as she was', wander: { radius: 1 }, moves: [inTheRows('tyra', 'row4')] },
 ];
 
 /** The people who live on a map. */
