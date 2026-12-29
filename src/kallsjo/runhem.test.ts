@@ -232,7 +232,7 @@ describe('days and nights in Runhem', () => {
     }
     expect(heard(g.store.state).map((h) => h.id)).toEqual(['saint', 'tove', 'line', 'mother', 'count', 'names', 'goat_call', 'feet'].sort((a, b) => order(a) - order(b)));
     expect(g.life.canSit).toBe(false);
-    expect(g.life.beforeRest).toContain('not written yet');
+    expect(g.life.beforeRest).toContain('the road north is open');
   });
 
   it('cannot be sat down in at night, and a reload in the middle of an evening begins the evening again', () => {
@@ -331,8 +331,9 @@ describe('the nights on the moor', () => {
     const g = wake(['Ragna', 'Eskil', 'Nils'], undefined, 'Go back');
     g.evening(['Ragna', 'Sten']);
     g.life.rest('night');
-    g.call('eskil', ['comes after seven']);
+    // Ragna first: she is the nearest to the mark, and from there on the wardens are in the way.
     g.call('ragna', ['stands where it stood']);
+    g.call('eskil', ['comes after seven']);
     g.call('sten', ['And one more']);
     expect(fates(g, 'ragna', 'eskil', 'sten')).toEqual(['home', 'home', null]);
     g.answers.push('sleep until morning');

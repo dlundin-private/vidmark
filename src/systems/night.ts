@@ -16,8 +16,10 @@ const FLAG_NIGHTS = 'runhem_nights';
 const FLAG_ALOUD = 'told_aloud';
 const FLAG_RUNG = 'bell_rung';
 const FLAG_GATE = 'gate_held';
-/** How many nights are written so far. The third is step 7. */
-const NIGHTS = 2;
+/** The lanterns at the mark were out, and the sled's runners weak, when the night began (src/systems/wardens.ts). */
+export const FLAG_DARK = 'lanterns_out';
+export const FLAG_RUNNERS = 'runners_gone';
+export const NIGHTS = 3;
 /** The posts of the north gate, and the hall-bell, on the map. */
 const GATEPOSTS = [4, 5];
 export const HALL_BELL = 2;
@@ -38,6 +40,9 @@ export const walkerDef = (id: string): WalkerDef => {
 export const nightsHad = (s: Readonly<GameState>): number => Number(s.flags[FLAG_NIGHTS] ?? 0);
 
 /** She has sat an evening through, and has not seen the night that follows it. */
+/** All three nights are over: there is only the road north left. */
+export const nightsOver = (s: Readonly<GameState>): boolean => nightsHad(s) >= NIGHTS && !s.flags[FLAG_RUNHEM_NIGHT];
+
 export const nightDue = (s: Readonly<GameState>): boolean => s.map === 'runhem' && nightsHad(s) < Math.min(NIGHTS, eveningsSat(s));
 
 /** How far along they are, or null if they are not walking. */
@@ -58,6 +63,9 @@ export const nobodyLost = (s: Readonly<GameState>): boolean =>
 /** Everyone who is out there now, on their way north. */
 export const walking = (s: Readonly<GameState>): WalkerDef[] => WALKERS.filter((w) => walkedTo(s, w.id) !== null);
 
+/** The last of them, on the third night: Maren speaks through whoever it is, once. */
+export const lastToWalk = (s: Readonly<GameState>): WalkerDef | undefined => walking(s).find((w) => w.last);
+
 /** They get up and go. `length`: of each road, in squares. Before the rest that takes the gate's Craft with it, see `gateHeld`. */
 export function beginNight(s: GameState, length: (road: WalkerDef['road']) => number, held: number): void {
   const night = nightsHad(s) + 1;
@@ -67,6 +75,7 @@ export function beginNight(s: GameState, length: (road: WalkerDef['road']) => nu
     if (w.night !== night) continue;
     if (w.npc && (s.npcs[w.npc].hollowed || s.npcs[w.npc].gone)) continue; // a Hollow walks nowhere
     if (w.gorge && s.flags.dam_outcome !== 'broken') continue;
+    if (w.insteadOf && !s.npcs[w.insteadOf].hollowed) continue;
     s.flags[walkFlag(w.id)] = Math.max(0, w.from * length(w.road) - held);
   }
 }
@@ -147,6 +156,6 @@ export function endNight(s: GameState): boolean {
   const was = !!s.flags[FLAG_RUNHEM_NIGHT] && FLAG_GATE in s.flags;
   for (const w of walking(s)) reached(s, w.id);
   for (const key of Object.keys(s.flags)) if (/^(tried|hurry)_/.test(key)) delete s.flags[key];
-  for (const key of [FLAG_RUNG, FLAG_GATE, FLAG_ALOUD, FLAG_RUNHEM_NIGHT]) delete s.flags[key];
+  for (const key of [FLAG_RUNG, FLAG_GATE, FLAG_ALOUD, FLAG_RUNHEM_NIGHT, FLAG_DARK, FLAG_RUNNERS]) delete s.flags[key];
   return was;
 }

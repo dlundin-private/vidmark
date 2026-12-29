@@ -5,6 +5,7 @@ import * as A from '../state/actions';
 import { canTell, eveningsSat, goToBed, hear, tellingsLeft } from './evening';
 import { canSay, nobodyLost, sayTo, tellAloud, walkerDef } from './night';
 import { canLean, canLeanHome, lean, leanHome, offeringOf, ylvaGives } from './thought';
+import { callVidar } from './wardens';
 import { knitCost, restsLeft, saveDam, type DamRoute } from './dam';
 import type { GameStore } from '../state/store';
 
@@ -158,6 +159,9 @@ export class DialogueRunner {
     }, false);
     story.BindExternalFunction('hear', (id: unknown) => {
       this.store.update((st) => hear(st, String(id)));
+    }, false);
+    story.BindExternalFunction('call_vidar', () => {
+      this.store.update((st) => callVidar(st));
     }, false);
     story.BindExternalFunction('go_to_bed', () => {
       this.store.update((st) => goToBed(st));

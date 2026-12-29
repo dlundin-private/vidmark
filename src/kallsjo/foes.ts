@@ -7,9 +7,9 @@ import type { Place } from './place';
 // over, into or onto decides how it goes. Craft never touches them (the domain
 // rule): it is the ice under them and the things thrown at them that do.
 //
-// The wolves on the ice road, and in Järnfors the cramp-thieves on the dam's
-// crest: they move alike, but thieves have bars instead of teeth, and nobody
-// drowns. No DOM and no game state in here: what happens is told through hooks.
+// The wolves on the ice road, in Järnfors the cramp-thieves on the dam's
+// crest, and in Runhem Kronvall's wardens at the north mark: they move alike,
+// but people have bars and staffs instead of teeth, and nobody drowns. No DOM and no game state in here: what happens is told through hooks.
 
 export type FoeState = 'prowl' | 'tell' | 'lunge' | 'rest' | 'stunned' | 'drown' | 'frozen' | 'flee' | 'blank' | 'calm' | 'yield';
 
@@ -73,7 +73,7 @@ export class Foes {
   private seen = 0;
 
   constructor(
-    readonly kind: 'wolf' | 'thief',
+    readonly kind: 'wolf' | 'thief' | 'warden',
     starts: readonly Point[],
     private readonly place: Place,
     private readonly hooks: FoeHooks,
@@ -81,7 +81,7 @@ export class Foes {
     private readonly random: () => number,
     /** How many there were from the start, if some are already down (a reload in the middle of it). */
     count = starts.length,
-    /** One who yields instead of running: Knut. */
+    /** One who yields instead of running: Knut, or Vidar. */
     readonly leader: number | null = null,
     /** Where they won't go by choice. */
     private readonly keepOff: (x: number, y: number) => boolean = () => false,
@@ -120,7 +120,7 @@ export class Foes {
     let best: Foe | null = null;
     let near = reach;
     for (const f of this.all) {
-      if (this.kind === 'thief' && f.id !== this.leader) continue;
+      if (this.kind !== 'wolf' && f.id !== this.leader) continue;
       if (!['stunned', 'rest', 'frozen', 'calm', 'yield'].includes(f.state)) continue;
       const d = len(f.x - at.x, f.y - at.y);
       if (d < near) [best, near] = [f, d];
@@ -202,6 +202,21 @@ export class Foes {
   /** One who yielded gets up and goes. */
   release(f: Foe): void {
     this.set(f, 'flee', this.leaves);
+  }
+
+  /** This one leaves the fight of its own accord. */
+  quit(f: Foe): void {
+    f.vx = f.vy = 0;
+    this.giveUp(f);
+    this.check();
+  }
+
+  /** Thought: he was somebody before, and stands there with it. */
+  halt(f: Foe): void {
+    f.vx = f.vy = 0;
+    f.down = true;
+    this.set(f, 'yield', Infinity);
+    this.check();
   }
 
   /** It ends without them: they lose interest and go. */

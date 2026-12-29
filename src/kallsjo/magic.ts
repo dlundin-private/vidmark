@@ -26,6 +26,8 @@ export interface Caster {
   t: Tuning;
   signe: Point;
   people: readonly (Point & { id: NpcId })[];
+  /** Those after her now are the wardens: they were somebody before. */
+  wardens?: boolean;
 }
 
 /** Kin, waiting for someone to use it on. */
@@ -108,7 +110,7 @@ export function aimThought(c: Caster, action: ThoughtAction, foes: readonly Foe[
   const at = { x: who.x, y: who.y, r: 0.6 };
   if (Math.hypot(who.x - c.signe.x, who.y - c.signe.y) > c.t.reach) return { ...at, plan: no('Too far. You can only just hear them from here.') };
   const { target, foe, walker } = who;
-  const plan = planThought(c.state, c.t, action, walker ? { kind: 'walker', id: walker.id } : target);
+  const plan = planThought(c.state, c.t, action, walker ? { kind: 'walker', id: walker.id } : foe && c.wardens ? { kind: 'warden' } : target);
   return { ...at, plan: plan.ok ? { ok: true, thought: plan, ...(foe ? { foe } : {}), ...(walker ? { walker } : {}) } : plan };
 }
 

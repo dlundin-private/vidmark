@@ -93,6 +93,9 @@ You ask them to come home. And you lean on it, no more than one leans on a door 
 - "ragna": Ragna: It's no trouble.
 - "eskil": Eskil: It's no trouble.
 - "sten": Sten: It's no trouble.
+- "ylva": Ylva: It's no trouble.
+- "hedda": Hedda: It's no trouble.
+- "eskil_last": Eskil: It's no trouble.
 - else: "It's no trouble," they say.
 }
 They turn round, and go down along the poles with the same step as they went up.

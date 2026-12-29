@@ -26,6 +26,9 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
   const films: Beat[] = [];
   /** What to answer when she is asked, in order; the first choice if nothing is given. */
   const answers: string[] = [];
+  /** What she says on the last morning, and to whoever speaks through the last who walks. */
+  const mornings: string[] = [];
+  const replies: string[] = [];
   const tell: Telling = {
     say: (text) => void told.push(text),
     announce: (title) => void told.push(title),
@@ -47,7 +50,8 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     },
     arrived: () => life.open(),
     chapterOver: () => void told.push('Chapter over'),
-    morning: () => converse('morning', []),
+    morning: () => converse('morning', mornings.splice(0), undefined, ''),
+    hear: (knot) => converse(knot, replies.splice(0, 1), undefined, ''),
     died: () => void told.push('died'),
   };
   let seed = 11;
@@ -118,13 +122,13 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     }
     converse(life.talkOf(who), picks, life.talkTo(who));
   }
-  function converse(knot: string, picks: string[], done: () => void = () => life.save()): void {
+  function converse(knot: string, picks: string[], done: () => void = () => life.save(), otherwise = 'Leave'): void {
     const runner = new DialogueRunner(storyJson, store);
     const queue = [...picks];
     runner.start(knot);
     for (let step = runner.next(); step.kind !== 'end'; step = runner.next()) {
       if (step.kind !== 'choices') continue;
-      const want = queue.shift() ?? 'Leave';
+      const want = queue.shift() ?? otherwise;
       const i = step.options.findIndex((o) => o.includes(want));
       if (i < 0) throw new Error(`No "${want}" in ${step.options.join(' | ')}`);
       runner.choose(i);
@@ -134,7 +138,7 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
   }
   const outcome = (id: string) => questStatuses(store.state).find((q) => q.def.id === id)!.outcome?.id ?? null;
   return {
-    get place() { return place; }, answers, store, told, spoken, films, walkTo, wait, talk, converse, outcome,
+    get place() { return place; }, answers, mornings, replies, store, told, spoken, films, walkTo, wait, talk, converse, outcome,
     get life() { return life; },
     reload() {
       if (store.load() !== null) throw new Error('The save could not be read.');

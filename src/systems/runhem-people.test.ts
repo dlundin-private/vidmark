@@ -21,7 +21,7 @@ import { rememberedPeople } from './impressions';
 
 const PEOPLE = peopleOf('runhem').map((n) => n.id);
 type Change = (s: GameState) => void;
-const LATER = ['gave', 'bargain', 'forgot', 'given', 'disa', 'plot', 'said', 'east', 'handed', 'recited', 'teller', 'named', 'madeup', 'silence', 'truth', 'lie', 'leave'];
+const LATER = ['gave', 'bargain', 'forgot', 'given', 'disa', 'plot', 'said', 'east', 'handed', 'recited', 'teller', 'named', 'madeup', 'silence', 'truth', 'lie', 'leave', 'maren', 'stay', 'refused', 'left', 'called', 'moved_up'];
 /** What is told in the evenings; the rest she finds out by day. */
 const TOLD = HEARD.filter((h) => !h.found);
 
@@ -311,8 +311,8 @@ describe('the words of the night', () => {
     return lines;
   };
 
-  it('has an answer to everything she could say, from everyone who walks', () => {
-    for (const w of WALKERS) for (const h of HEARD) {
+  it.each(WALKERS)('has an answer to everything she could say, from $id', (w) => {
+    for (const h of HEARD) {
       const g = arrive();
       g.store.update((s) => { s.flags[`heard_${h.id}`] = true; s.flags[`walk_${w.id}`] = 10; });
       const lines = play(g, `walks_${w.id}`, () => 0);
@@ -337,12 +337,13 @@ describe('the words of the night', () => {
     }
   });
 
-  it.each([1, 2] as const)('has a morning for every way night %i can end, and never counts them', (night) => {
-    const out = WALKERS.filter((w) => w.night === night);
+  it.each([1, 2, 3] as const)('has a morning for every way night %i can end, and never counts them', (night) => {
+    const all = WALKERS.filter((w) => w.night === night);
     const seen = new Set<string>();
     for (const fate of ['home', 'gone', 'hollow'] as const) for (const ylva of [false, true]) for (const odd of [false, true]) {
       const g = arrive(undefined, 'broken');
       if (ylva) g.take('ylva');
+      const out = all.filter((w) => !w.last || (w.id === 'ylva') !== ylva);
       g.store.update((s) => {
         s.flags.runhem_nights = night;
         out.forEach((w, i) => {
@@ -354,7 +355,7 @@ describe('the words of the night', () => {
       });
       const lines = play(g, 'morning', () => 0);
       clean(lines, `${night} ${fate}`);
-      expect(lines.join(' ').includes('as full as it was')).toBe(fate === 'home');
+      expect(/as full as it was|count them twice/.test(lines.join(' '))).toBe(fate === 'home');
       seen.add(lines.join('\n'));
       // The day after, and the evening after that, with some of them not there.
       clean(g.hear(...PEOPLE.filter((id) => !g.store.state.npcs[id].gone)).split('\n'), 'day');
@@ -429,7 +430,7 @@ describe('leaning on people', () => {
   };
 
   it('works on everyone with anything to give, at once, and they all say the same', () => {
-    expect(SPEAKERS.length).toBe(13);
+    expect(SPEAKERS.length).toBe(14);
     for (const n of SPEAKERS) {
       const g = arrive(thought);
       const lines = lean(g, n.id);

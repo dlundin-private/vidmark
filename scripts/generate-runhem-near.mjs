@@ -167,6 +167,9 @@ for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
 put(210, 'milk-pail', 47, 38, 1, 1, { inspect: 'tarn_pail' });
 put(211, 'goat-bell', 62, 32, 1, 1, { inspect: 'goat_bell', show: '!found_goat_bell' });
 put(212, 'fence', 47, 61, 6, 1, { show: 'quest_law=east' });
+// What the sled has brought, up at the mark (step 7): something to push.
+put(213, 'crate', 34, 12);
+put(214, 'crate', 39, 12);
 
 // --- Checks -----------------------------------------------------------------------
 
@@ -190,7 +193,7 @@ const map = {
   type: 'map', version: '1.10', tiledversion: '1.11.0', orientation: 'orthogonal', renderorder: 'right-down',
   infinite: false, width: W, height: H, tilewidth: T, tileheight: T, nextlayerid: 6, nextobjectid: 9999,
   // moor: no forest and no mountains round it, only drifts and distance.
-  properties: Object.entries({ spawnX: spawn.x, spawnY: spawn.y, moor: 1, gateX0: 34, gateX1: 37, gateY: 47, markX: 37, markY: 9 }).map(([k, v]) => prop(k, v)),
+  properties: Object.entries({ spawnX: spawn.x, spawnY: spawn.y, moor: 1, gateX0: 34, gateX1: 37, gateY: 47, markX: 37, markY: 9, warden1X: 39, warden1Y: 9, warden2X: 33, warden2Y: 10, hallDoorX: 38, hallDoorY: 64 }).map(([k, v]) => prop(k, v)),
   tilesets: [{ firstgid: 1, name: 'tiles', image: 'tiles.png', imagewidth: 576, imageheight: 16, tilewidth: 32, tileheight: 16, tilecount: 18, columns: 18, margin: 0, spacing: 0 }],
   layers: [
     tiles(1, 'ground', kind.map((k) => GID[k])),

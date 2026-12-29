@@ -27,7 +27,8 @@ import { encodeTrackStarts } from '../systems/tracks';
 import { Foes, type Foe } from './foes';
 import type { GameState } from '../state/GameState';
 import { canSit, goToBed, present, sitDown, TELLERS, tellingsLeft } from '../systems/evening';
-import { beginNight, canRing, emptied, endNight, fateOf, FLAG_RUNHEM_NIGHT, gateHeld, HALL_BELL, keepWalk, nightDue, reached, ringBell, turned, walking, wasAloud, wasHeld } from '../systems/night';
+import { beginNight, canRing, emptied, endNight, fateOf, FLAG_RUNHEM_NIGHT, gateHeld, HALL_BELL, keepWalk, nightDue, reached, lastToWalk, nightsOver, ringBell, turned, walking, wasAloud, wasHeld } from '../systems/night';
+import { afterVidar, FLAG_VIDAR_HOME, FLAG_WARDENS, keepDark, lanternsOut, manned, runnersGone, SLED, takesThem, wardensBeaten, wardensStand } from '../systems/wardens';
 import { isNight } from './light';
 import { aim, aimKin, aimThought, type Aimed, type Caster, type KinAimed, type ThoughtAimed, type Magic } from './magic';
 import { onRoute, PLANKS, type Place } from './place';
@@ -62,6 +63,8 @@ export interface Telling {
   chapterOver(chapter: 1 | 2): void;
   /** The morning after a night on the moor: who comes in to the hall, and who doesn't. */
   morning(): void;
+  /** Somebody speaks to her without being asked: a knot to play. */
+  hear(knot: string): void;
   died(lines: string[]): void;
 }
 
@@ -73,6 +76,15 @@ export interface Answer {
 
 export interface Person extends Body {
   id: NpcId;
+  face: number;
+  stride: number;
+  hollow: boolean;
+}
+
+/** One of Vidar's two, by the sled. */
+export interface Posted extends Body {
+  id: 'warden1' | 'warden2';
+  look: 'warden';
   face: number;
   stride: number;
   hollow: boolean;
@@ -103,8 +115,8 @@ const PUSH_SPEED = 13;
 const TOO_CLOSE = 14;
 /** The thieves are up on the crest (saved, so a reload brings them back). */
 const FLAG_THIEVES_FIGHTING = 'thieves_fighting';
-/** Knut leads them. */
-const KNUT = 0;
+/** Knut leads them, and Vidar the wardens. */
+const LEADER = 0;
 
 /** What became of a spell. `short`: not enough Power; nothing was spent, and nothing happened. */
 export type CastResult = 'done' | 'nothing' | 'short';
@@ -142,6 +154,10 @@ export class Life {
   private warned = 0;
   /** Who is out on the moor tonight, on their way north. */
   walkers: Walkers | null = null;
+  /** The two who stand with Vidar at the mark. */
+  private readonly posted: Posted[];
+  /** She has been told that nobody comes for them up there. */
+  private stranded = false;
   /** Seconds until she sees that there is nobody left on the road; null if she has, or nobody was. */
   private quietIn: number | null = null;
   /** Where Thought has sent someone, and for how long yet; the frightened stay there until she has rested. */
@@ -176,6 +192,8 @@ export class Life {
       const f = home.get(n.id)!.footprint;
       return { id: n.id, x: f.x + 0.5, y: f.y + 0.5, vx: 0, vy: 0, face: Math.PI / 2, stride: 0, hollow: store.state.npcs[n.id].hollowed };
     });
+    const n = map.numbers;
+    this.posted = n.warden1X === undefined ? [] : ([1, 2] as const).map((i) => ({ id: `warden${i}` as const, look: 'warden', x: n[`warden${i}X`]! + 0.5, y: n[`warden${i}Y`]! + 0.5, vx: 0, vy: 0, face: Math.PI / 2, stride: 0, hollow: false }));
     const met = (id: NpcId) => home.has(id);
     this.sim = new PeopleSim(
       {
@@ -211,6 +229,8 @@ export class Life {
     store.update((s, t) => A.sketchSeen(s, [start], t.sightRadius, map, map.places));
     if (walking(store.state).length > 0) this.theyWalk();
     this.applyMoves();
+    // From the mark to the hall is a long way, and he went there days ago.
+    if (store.state.map === 'runhem' && store.state.flags[FLAG_VIDAR_HOME]) this.sim.settle('vidar');
     // Frightened before a reload: they still keep away.
     for (const p of this.people) if (store.state.flags[frightenedFlag(p.id)]) this.drive(p.id, store.tuningValues.frightensAway, Infinity);
     this.followPeople(0);
@@ -218,6 +238,9 @@ export class Life {
     // Kept in the middle of it: those that were left are still out there.
     this.wolvesWait();
     if (store.state.flags[FLAG_THIEVES_FIGHTING] && !store.state.flags[FLAG_THIEVES] && !this.fallen) this.thievesCome();
+    // Beaten, and she never said what was to become of him.
+    const { vidar } = store.state.npcs;
+    if (store.state.map === 'runhem' && store.state.flags[FLAG_WARDENS] === 'beaten' && !vidar.gone && !vidar.hollowed) this.beaten = 'vidar';
   }
 
   /** Stops listening: another Life takes over. */
@@ -232,7 +255,7 @@ export class Life {
   /** One moment. `mx`, `my`: where she wants to go. `busy`: a conversation, the journal or a question is up. */
   update(dt: number, mx: number, my: number, busy = false): void {
     if (this.fallen) return;
-    const { store, signe: s } = this;
+    const { store, tell, signe: s } = this;
     if (busy) mx = my = 0;
     if (Math.hypot(mx, my) > 0.1) s.face = Math.atan2(my, mx);
     this.place.move(s, mx, my, dt);
@@ -258,7 +281,11 @@ export class Life {
     if (this.fallen) return;
     if (this.foes?.hunting && this.foes.kind === 'wolf' && store.state.flags[FLAG_ICE_ROAD_OPEN]) this.roadWithoutThem();
     this.wolvesWait();
-    if (this.knutWaits) return this.askKnut();
+    if (this.foes?.kind === 'warden' && this.foes.hunting && this.toMark(this.signe) > store.tuningValues.wardenGround + 3) {
+      this.foes = null;
+      tell.say('They let you go. They pick up their lanterns, and walk back to the sled.', 4000);
+    }
+    if (this.beaten) return this.beaten === 'knut' ? this.askKnut() : this.askVidar();
     this.edge(my);
     if (!busy) this.night(dt);
     this.updatePeople(dt, busy);
@@ -268,8 +295,9 @@ export class Life {
   subject(): Subject | null {
     const s = this.signe;
     const foe = this.foes?.helpless(s);
-    if (foe) return { kind: 'take', foe, name: this.foes!.kind === 'thief' ? 'Take everything from Knut' : 'Take everything' };
-    const walker = this.walkers?.near(s, this.store.tuningValues.callReach)[0];
+    if (foe) return { kind: 'take', foe, name: `Take everything${this.leaderName ? ` from ${this.leaderName}` : ''}` };
+    // With staffs between them there is nobody to take by the sleeve.
+    const walker = this.foes?.hunting ? undefined : this.walkers?.near(s, this.store.tuningValues.callReach)[0];
     if (walker) return { kind: 'call', walker, name: `Call to ${walker.def.called}` };
     let who: Person | null = null;
     let near = TALK;
@@ -309,8 +337,13 @@ export class Life {
     const knew = store.state.impressions[who]?.length ?? 0;
     const wasHollow = store.state.npcs[who].hollowed;
     const domains = store.state.domains.length;
+    const stood = wardensStand(store.state);
+    const called = !!store.state.flags[FLAG_VIDAR_HOME];
     return () => {
       this.talking = null;
+      if (!called && store.state.flags[FLAG_VIDAR_HOME]) this.goHome(p);
+      // The two others don't stay by a sled that nobody leads.
+      if (stood && !manned(store.state)) for (const q of this.posted) this.moor().leaves(q.id, q);
       this.newDomain(domains);
       if (!wasHollow && store.state.npcs[who].hollowed) {
         // Not the Hearth: a one-time reserve, so tell the player where the Power went.
@@ -396,7 +429,7 @@ export class Life {
     const { state } = this.store;
     if (chapterOneCanEnd(state)) return 'Rest at home? The road across the ice is open now. Anything could come over it by morning.';
     if (chapterTwoCanEnd(state)) return 'Rest at the inn? Whatever the dam is now, there is nothing left here that needs you. In the morning the road north is open.';
-    if (state.map === 'runhem') return `${walking(state).length > 0 ? 'The fire is still in. There are people out on the road, and by morning they will have got where they are going.' : isNight(state) ? 'Everyone is asleep in there. The fire is still in.' : this.canSit ? `${this.bench} In the evening they tell each other things, for as long as there is wood.` : `${this.bench} What comes after the third evening is not written yet.`} Power refills when you rest, a wound heals, and what your magic has done fades.`;
+    if (state.map === 'runhem') return `${walking(state).length > 0 ? 'The fire is still in. There are people out on the road, and by morning they will have got where they are going.' : isNight(state) ? 'Everyone is asleep in there. The fire is still in.' : this.canSit ? `${this.bench} In the evening they tell each other things, for as long as there is wood.` : `${this.bench} ${nightsOver(state) ? 'The three evenings are over, and the road north is open.' : 'There is one night left.'}`} Power refills when you rest, a wound heals, and what your magic has done fades.`;
     return `Rest ${state.map === 'kallsjo' ? 'by the fire' : 'at the inn'}? Power refills, a wound heals, and what your magic has done fades.`;
   }
 
@@ -419,6 +452,7 @@ export class Life {
     if (store.state.map === 'runhem') {
       store.update((s, t) => {
         const held = gateHeld(s) ? t.gateHolds : 0;
+        if (due) keepDark(s);
         A.restAtHome(s, t);
         // Up and out while she sleeps, whether she wakes for it or not.
         if (due) {
@@ -470,7 +504,7 @@ export class Life {
       store.update((s) => reached(s, w.id));
       if (Math.hypot(w.x - this.signe.x, w.y - this.signe.y) < 9) tell.say('Up by the lanterns someone is helped onto the sled, and a blanket is laid over their knees.', 6000);
       this.save();
-    });
+    }, () => takesThem(store.state));
   }
 
   /** An open door, and footprints. Nobody makes her go. */
@@ -483,11 +517,34 @@ export class Life {
     ]);
   }
 
+  /** How far something is from the north mark. */
+  private toMark(p: { x: number; y: number }): number {
+    const { markX, markY } = this.place.map.numbers;
+    return Math.hypot(p.x - markX!, p.y - markY!);
+  }
+
   /** The road, while there is anyone on it. */
   private night(dt: number): void {
-    const { walkers, tell, store } = this;
+    const { walkers, tell, store, signe: s } = this;
     if (!walkers) return;
     walkers.update(dt);
+    const t = store.tuningValues;
+    if (!this.foes) {
+      const last = lastToWalk(store.state);
+      const voice = last && !store.state.flags.maren_spoke ? walkers.near(s, t.voiceReach).find((w) => w.id === last.id) : undefined;
+      if (voice) {
+        this.stop();
+        s.face = Math.atan2(voice.y - s.y, voice.x - s.x);
+        voice.face = Math.atan2(s.y - voice.y, s.x - voice.x);
+        Object.assign(voice, { vx: 0, vy: 0, hold: 1.5 });
+        return tell.hear('maren_speaks');
+      }
+      if (wardensStand(store.state) && this.toMark(s) < t.wardenGround && walkers.near(s, t.wardenSees).some((w) => this.toMark(w) < t.wardenGround)) return this.wardensCome();
+    }
+    if (!this.stranded && !takesThem(store.state) && walkers.all.some((w) => w.state === 'north' && this.toMark(w) < 2) && this.toMark(s) < 14) {
+      this.stranded = true;
+      tell.say(lanternsOut(store.state) ? 'They have come to where the lanterns should be. They stand there in the dark, and wait for somebody to say where to go.' : 'They have come up to the sled, and there is nobody by it. They stand there, and look north.', 7000);
+    }
     if (this.quietIn === null || walking(store.state).length > 0) return;
     this.quietIn -= dt;
     if (this.quietIn > 0) return;
@@ -675,12 +732,12 @@ export class Life {
       through: (f) => {
         tell.sound('crack');
         tell.splash(f.x, f.y);
-        tell.say(`The plank goes under ${f.id === KNUT ? 'Knut' : 'him'}. He drops to the ledge below, hurt, and stays there.`, 3500);
+        tell.say(`The plank goes under ${f.id === LEADER ? 'Knut' : 'him'}. He drops to the ledge below, hurt, and stays there.`, 3500);
       },
       fled: () => tell.say('A thief throws down his bar and runs for the stairs.', 2500),
       breaks: (f) => this.breaksUnder(f),
       over: () => this.thievesGone(),
-    }, () => store.tuningValues, random, starts.length, KNUT, (_x, y) => y < n.crestY0! || y > n.crestY1! + 1, { x: n.stairEX! + 1.5, y: n.crestY1! + 3 });
+    }, () => store.tuningValues, random, starts.length, LEADER, (_x, y) => y < n.crestY0! || y > n.crestY1! + 1, { x: n.stairEX! + 1.5, y: n.crestY1! + 3 });
     store.update((s) => A.setFlag(s, FLAG_THIEVES_FIGHTING, true));
     tell.announce('Up on the crest', 'Three of them, with bars, and Knut in front. They mean to have the iron. They swing where you are going: be somewhere else, or let a plank go under them.');
   }
@@ -695,15 +752,15 @@ export class Life {
     tell.announce('The thieves are gone', 'The cramps stay in the stone tonight. The crack slows: the masons give it one more night.');
     if (store.state.npcs.knut.hollowed) return;
     // Out of the middle of the moment that ended it.
-    this.knutWaits = true;
+    this.beaten = 'knut';
   }
-  private knutWaits = false;
+  private beaten: 'knut' | 'vidar' | null = null;
 
   /** Knut, beaten: what now is hers to say. */
   private askKnut(): void {
     const { store, tell } = this;
-    this.knutWaits = false;
-    const knut = this.foes?.all.find((f) => f.id === KNUT);
+    this.beaten = null;
+    const knut = this.foes?.all.find((f) => f.id === LEADER);
     const choose = (what: 'spare' | 'offer' | 'hollow') => () => {
       store.update((s, t) => afterKnut(s, t, what));
       if (knut && what === 'hollow') this.foes?.empty(knut);
@@ -723,21 +780,102 @@ export class Life {
     ]);
   }
 
+  // --- The wardens ------------------------------------------------------------------------------------
+
+  /** She is about to turn somebody back, a few steps from the sled: they come out from the lanterns. */
+  private wardensCome(): void {
+    const { store, tell, place, random, people } = this;
+    const vidar = people.find((p) => p.id === 'vidar')!;
+    // One of them has his hands full with the sled, if she has been at it.
+    const starts = [vidar, ...this.posted].slice(0, runnersGone(store.state) ? 2 : 3).map((p) => ({ x: p.x, y: p.y }));
+    const again = this.met;
+    this.met = true;
+    this.foes = new Foes('warden', starts, place, {
+      bite: (f) => this.bitten(f),
+      thud: (f) => {
+        tell.sound('hit');
+        tell.blow(f.x, f.y, false);
+      },
+      through: () => undefined,
+      fled: () => tell.say('One of them lets go of his staff, and walks off north. He has had enough of this for a long time.', 3500),
+      breaks: () => false,
+      over: () => this.wardensGone(),
+    }, () => store.tuningValues, random, 3, LEADER, (x, y) => this.toMark({ x, y }) > store.tuningValues.wardenGround, { x: 37.5, y: 1.5 });
+    tell.announce(again ? 'The wardens' : 'Kronvall\'s wardens', again
+      ? 'They step in between you again.'
+      : `They come out from the lanterns and stand between you${starts.length < 3 ? ', two of them: the third is down on his knees by the sled' : ', three of them, with staffs'}. They won't come after you if you leave. A staff raised is a blow coming.`);
+  }
+  private met = false;
+
+  private wardensGone(): void {
+    const { store, tell } = this;
+    store.update(wardensBeaten);
+    this.save();
+    tell.announce('Nobody by the sled', 'Whoever comes up here now will stand by the lanterns until morning, unless somebody tells them where they live.');
+    if (store.state.npcs.vidar.hollowed) store.update((s) => void (s.npcs.vidar.gone = true));
+    else this.beaten = 'vidar';
+  }
+
+  /** Vidar, beaten: what now is hers to say. */
+  private askVidar(): void {
+    const { store, tell } = this;
+    this.beaten = null;
+    const vidar = this.foes?.all.find((f) => f.id === LEADER);
+    const choose = (what: 'spare' | 'offer' | 'hollow' | 'call') => () => {
+      store.update((s, t) => afterVidar(s, t, what));
+      if (vidar && what === 'hollow') this.foes?.empty(vidar);
+      else if (what === 'call') {
+        if (vidar) this.foes!.all.splice(this.foes!.all.indexOf(vidar), 1);
+        this.goHome(vidar ?? this.people.find((p) => p.id === 'vidar')!);
+      } else if (vidar) this.foes?.release(vidar);
+      tell.sound(what === 'hollow' ? 'hollow' : 'chime');
+      tell.say({
+        spare: 'He gets up, and brushes the snow off his knees. He leaves the staff. He goes north, without a lantern.',
+        offer: 'He gives you the smoke from the hall. He looked for it every evening, and never knew why. Then he goes north, and doesn\'t look round.',
+        hollow: `The two others have stopped a little way off. They come back for him, and lead him with them by the sleeves. +${store.tuningValues.hollowingReserve} Power, once. Your Hearth will refill less from now on.`,
+        call: 'He says it after you, once, as if it belonged to somebody else. Then he goes past you, down along the poles, towards the smoke.',
+      }[what], 8000);
+      this.save();
+    };
+    tell.ask('', 'Vidar is on his knees in the snow. The staff lies beside him. “They were nearly there,” he says. “It stops hurting, when they get there. I ought to know.”', [
+      { label: 'Let him go', main: true, run: choose('spare') },
+      { label: 'Ask him for something', run: choose('offer') },
+      ...(store.state.flags.heard_names ? [{ label: '“And Vidar, who has no stone.”', run: choose('call') }] : []),
+      { label: 'Take everything', run: choose('hollow') },
+    ]);
+  }
+
+  /** The roads over the moor, with nobody on them if nobody walks. */
+  private moor(): Walkers {
+    const { store } = this;
+    return (this.walkers ??= new Walkers(this.place, () => store.state, () => store.tuningValues, () => undefined, () => false));
+  }
+
+  /** Vidar goes down the road the others came up. */
+  private goHome(at: { x: number; y: number }): void {
+    this.moor().leaves('vidar', { x: at.x, y: at.y });
+  }
+
+  private get leaderName(): string | null {
+    return this.foes?.kind === 'thief' ? 'Knut' : this.foes?.kind === 'warden' ? 'Vidar' : null;
+  }
+
   /** Indoors, by night. */
   private asleep(id: NpcId): boolean {
-    return isNight(this.store.state) && !!NPCS.find((n) => n.id === id)!.sleeps;
+    const { state } = this.store;
+    return isNight(state) && (!!NPCS.find((n) => n.id === id)!.sleeps || (id === 'vidar' && !!state.flags[FLAG_VIDAR_HOME]));
   }
 
   /** Not to be met where they usually are: gone, asleep, or Knut while he is up on the crest. */
   private away(id: NpcId): boolean {
-    return !!this.store.state.npcs[id].gone || this.asleep(id) || (id === 'knut' && this.foes?.kind === 'thief');
+    return !!this.store.state.npcs[id].gone || this.asleep(id) || (id === 'knut' && this.foes?.kind === 'thief') || (id === 'vidar' && this.foes?.kind === 'warden');
   }
 
   // --- Magic ------------------------------------------------------------------------------------------
 
   private get caster(): Caster {
     const { place, world, signe, store } = this;
-    return { place, world, signe, state: store.state, t: store.tuningValues, people: this.people.filter((p) => !this.away(p.id)) };
+    return { place, world, signe, state: store.state, t: store.tuningValues, people: this.people.filter((p) => !this.away(p.id)), wardens: this.foes?.kind === 'warden' };
   }
 
   /** Where a spell would land if she aimed it there, and what it would do. */
@@ -786,6 +924,7 @@ export class Life {
     }
     // The rules speak of wolves; these are men, and frightened ones.
     if (foe && this.foes!.kind === 'thief') message = kin.action === 'calm' ? 'His bar comes down. For a moment he only stands there.' : 'He is thinking of a cart, and who has to fit on it.';
+    if (foe && this.foes!.kind === 'warden') message = kin.action === 'calm' ? 'He lowers his staff, and stands there, and breathes.' : 'His body is tired, and well fed, and nothing hurts in it. Somebody has seen to that.';
     if (at.x !== this.signe.x || at.y !== this.signe.y) this.signe.face = Math.atan2(at.y - this.signe.y, at.x - this.signe.x);
     tell.spell(spell, at);
     tell.sound(kin.action === 'sense' ? 'echo' : 'mend');
@@ -829,13 +968,17 @@ export class Life {
       else {
         this.walkers!.turn(walker);
         const given = store.state.npcs[walker.def.npc!].offered;
-        message = given ? 'You put it back where it was. They stop, and look about them, and turn round. By morning it will be yours again.' : 'You find the place where it has been smoothed over, and open it. He stops. "He was here," he says, and turns round to look.';
+        message = walker.def.id === 'ylva' ? words('remind_walk_ylva') : given ? 'You put it back where it was. They stop, and look about them, and turn round. By morning it will be yours again.' : 'You find the place where it has been smoothed over, and open it. He stops. "He was here," he says, and turns round to look.';
       }
     } else if (foe) {
-      const thief = this.foes!.kind === 'thief';
-      if (action === 'send') {
+      const thief = this.foes!.kind !== 'wolf';
+      if (action === 'remind') {
+        const vidar = foe.id === LEADER;
+        this.foes!.halt(foe);
+        message = vidar ? 'He looks down over the moor at the smoke from the hall. The staff goes down into the snow, slowly, until he is on his knees beside it.' : 'He was somebody before. You see it reach him. He sits down in the snow, and looks at his own hands.';
+      } else if (action === 'send') {
         this.foes!.fool(foe, s);
-        message = thief ? 'He hears you behind him.' : 'It hears you behind it.';
+        message = this.foes!.kind === 'warden' ? 'He sees a lantern, out in the dark, where there is none.' : thief ? 'He hears you behind him.' : 'It hears you behind it.';
       } else if (action === 'frighten') {
         this.foes!.frighten(s, t.frightenReach, t.frightenSeconds);
         message = 'They see something where you stand, and it is not you. They back off.';
@@ -920,6 +1063,12 @@ export class Life {
       this.sliding.push({ id: plan.object!.id, dx: dx / whole, dy: dy / whole, left: whole, whole, hit: false });
       place.drift.set(plan.object!.id, { x: -dx, y: -dy });
     }
+    if (this.foes?.kind === 'warden' && this.foes.hunting && spell.action === 'weaken' && plan.object?.id === SLED) {
+      const one = this.foes.all.find((f) => !f.down && f.id !== LEADER);
+      if (one) this.foes.quit(one);
+      message = 'The runners give, and the sled sits down in the snow. One of them leaves you, and goes to it.';
+    }
+    if (plan.object?.type === 'lantern' && spell.action === 'weaken') message = lanternsOut(store.state) ? 'The last lantern goes out. Nobody can see that there is anything up here.' : 'The flame draws in, and goes out.';
     tell.say(message, 3500);
     store.save();
     return 'done';
@@ -944,7 +1093,7 @@ export class Life {
       if (!struck) continue;
       m.hit = true;
       this.foes.strike(struck, m.dx * 9, m.dy * 9);
-      this.tell.say(this.foes?.kind === 'thief' ? 'It takes the legs from under him.' : 'It slams into the wolf.', 2200);
+      this.tell.say(this.foes?.kind !== 'wolf' ? 'It takes the legs from under him.' : 'It slams into the wolf.', 2200);
       // It stops there: on the last square it has room on.
       const to = { x: Math.round(o.footprint.x - m.dx * m.left), y: Math.round(o.footprint.y - m.dy * m.left) };
       const free = !this.world.isBlocked(to.x, to.y) || this.world.objectAt(to.x, to.y)?.id === o.id;
@@ -1027,13 +1176,13 @@ export class Life {
     this.grace = store.tuningValues.biteGrace;
     s.vx += f.vx * 0.7;
     s.vy += f.vy * 0.7;
-    const thief = this.foes?.kind === 'thief';
+    const thief = this.foes?.kind !== 'wolf';
     tell.sound(thief ? 'hit' : 'bite');
     tell.blow(s.x, s.y, true);
     store.update((st, t) => {
       for (let i = 0; i < (thief ? 1 : t.wolfBiteWounds); i++) A.addWound(st, t);
     });
-    if (!this.fallen) tell.say(thief ? 'A pry-bar catches your shoulder.' : 'Teeth in your arm. You tear free.', 2500);
+    if (!this.fallen) tell.say(thief ? (this.foes?.kind === 'warden' ? 'The staff takes you across the ribs.' : 'A pry-bar catches your shoulder.') : 'Teeth in your arm. You tear free.', 2500);
   }
 
   /** One of them is out of it: a reload brings back only the others. */
@@ -1064,6 +1213,14 @@ export class Life {
     const { store, tell } = this;
     if (this.foes?.helpless(this.signe, 2.2) !== f) {
       tell.say('It is on its feet again.', 2500);
+      return;
+    }
+    if (this.foes.kind === 'warden') {
+      store.update((s, t) => afterVidar(s, t, 'hollow'));
+      tell.sound('hollow');
+      tell.say(`The two others have seen it. +${store.tuningValues.hollowingReserve} Power, once. Your Hearth will refill less from now on.`, 6000);
+      this.foes.empty(f);
+      this.save();
       return;
     }
     if (this.foes.kind === 'thief') {
@@ -1162,7 +1319,7 @@ export class Life {
     if (!south && !north) return;
     this.warned = 6;
     if (state.map === 'runhem') {
-      if (north) return tell.say('The poles end here. The road goes on, down toward a grey plain. Not yet.');
+      if (north) return tell.say(nightsOver(state) ? 'The road goes on, down toward a grey plain, and there is nothing to stop you. What comes after it is not written yet.' : 'The poles end here. The road goes on, down toward a grey plain. Not yet.');
       this.stop();
       return tell.ask('', 'The road south: two days down to Järnfors, and two days back.', [
         { label: 'Stay in Runhem', main: true, run: () => undefined },
@@ -1297,7 +1454,8 @@ export class Life {
       if (speed > 0.4) p.face = Math.atan2(p.vy, p.vx);
       else if (!p.hollow && close < 4) p.face = Math.atan2(s.y - p.y, s.x - p.x);
     }
-    this.place.people = [...this.people.filter((p) => !this.away(p.id)), ...(this.walkers?.all ?? [])];
+    const posted = !this.foes && wardensStand(state) && manned(state) ? this.posted : [];
+    this.place.people = [...this.people.filter((p) => !this.away(p.id)), ...posted, ...(this.walkers?.all ?? [])];
   }
 
   /** The world changed: people whose spot moves with it (the hermit to the fire, Lilja and Olle onto the open road). */

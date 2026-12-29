@@ -16,14 +16,15 @@ import * as A from '../state/actions';
 import { browserStorage } from '../state/save';
 import { DialogueRunner } from '../systems/dialogue';
 import { FLAG_EMPTY, seenInRunhem, TELLERS, tellingsLeft } from '../systems/evening';
-import { nightDue } from '../systems/night';
+import { nightDue, nightsOver } from '../systems/night';
+import { FLAG_VIDAR_HOME, isDark } from '../systems/wardens';
 import { trackTiles } from '../systems/tracks';
 import { WeaveScreen } from '../screens/WeaveScreen';
 import { KallsjoFigures, type Stir } from './figures';
 import { Film } from './film';
 import { Hall } from './hall';
 import { Hud } from './hud';
-import { FLAG_WOLF_TRACKS, Life } from './life';
+import { FLAG_WOLF_TRACKS, Life, type Posted } from './life';
 import { firesOf, isNight, lightOf } from './light';
 import { reachOf, type Magic } from './magic';
 import { SpellBar } from './spellbar';
@@ -95,6 +96,8 @@ function castAt(x: number, y: number): void {
   pointer = { x, y };
   const at = cam.toGround(x, y, innerWidth, innerHeight);
   const result = life.cast(spell, at.x, at.y);
+  // What she did may have put a light out.
+  square = '';
   if (result === 'done') bar.clear();
   else if (result === 'short') outOfPower();
 }
@@ -106,7 +109,7 @@ function outOfPower(): void {
   const kept = KEEPSAKES.some((k) => !k.hiddenUntilLate && A.hasKeepsake(store.state, k.id));
   if (!foe && !kept) return;
   hud.ask('', `You have ${A.availablePower(store.state)} Power, and that takes more.`, [
-    ...(foe ? [{ label: life.foes!.kind === 'thief' ? 'Take everything from Knut' : 'Take everything from the wolf', run: () => life.takeFrom(foe) }] : []),
+    ...(foe ? [{ label: `Take everything from ${{ thief: 'Knut', warden: 'Vidar', wolf: 'the wolf' }[life.foes!.kind]}`, run: () => life.takeFrom(foe) }] : []),
     ...(kept ? [{ label: 'Burn a Keepsake…', run: () => journal.open('keepsakes') }] : []),
     { label: 'Not now', main: true, run: () => undefined },
   ]);
@@ -164,6 +167,11 @@ function live(): void {
     arrived: () => life.open(),
     chapterOver: (chapter) => (chapter === 1 ? northward() : theEnd()),
     morning,
+    hear: (knot) => {
+      letGo();
+      bar.clear();
+      dialogue.open(knot, () => life.save());
+    },
     died: (lines) => {
       letGo();
       bar.clear();
@@ -210,7 +218,11 @@ function act(): void {
   bar.clear();
   life.stop();
   if (it.kind === 'take') {
-    hud.ask('', life.foes!.kind === 'thief' ? "Knut can't get up. Forge, family, all of it: you could take everything he is, up here where the masons can see." : "The wolf can't get away from you, all ribs and teeth. You could take everything it is.", [
+    hud.ask('', {
+      thief: "Knut can't get up. Forge, family, all of it: you could take everything he is, up here where the masons can see.",
+      warden: "Vidar can't get up. There is not much left in there: a road, and some smoke. You could take that, too.",
+      wolf: "The wolf can't get away from you, all ribs and teeth. You could take everything it is.",
+    }[life.foes!.kind], [
       { label: 'Take everything', run: () => life.takeFrom(it.foe) },
       { label: 'Let it be', run: () => undefined },
     ]);
@@ -218,7 +230,7 @@ function act(): void {
   else if (it.kind === 'ring') life.ring();
   else if (it.kind === 'talk') dialogue.open(life.talkOf(it.who), life.talkTo(it.who));
   else if (it.kind === 'look') dialogue.open(it.thing.inspect!, life.lookAt());
-  else if (life.hunted) hud.say(life.foes!.kind === 'thief' ? 'Not with them so close.' : 'Not with the wolves so close.');
+  else if (life.hunted) hud.say(life.foes!.kind === 'wolf' ? 'Not with the wolves so close.' : 'Not with them so close.');
   else {
     const sit = life.canSit;
     hud.ask('', life.beforeRest, [
@@ -260,6 +272,8 @@ function morning(): void {
   inHall = morningHall = true;
   dialogue.open('morning', () => {
     inHall = morningHall = false;
+    life.save();
+    if (nightsOver(store.state)) lastMorning();
   });
 }
 
@@ -292,9 +306,17 @@ function northward(): void {
 
 /** Chapter 2 is over: as far as the story is written, but not as far as she can walk. */
 function theEnd(): void {
-  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem. You can walk there, by day and by night, meet its people, sit with them in the evening, go out after those who walk north in the night, and find out what Ylva keeps that is her own. Two nights are written so far. Your game is kept.', [
+  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem. You can walk there, by day and by night, meet its people, sit with them in the evening, go out after those who walk north in the night, and find out what Ylva keeps that is her own. All three nights are written, up to the last morning. Your game is kept.', [
     { label: 'Go north to Runhem', main: true, run: () => life.travel('runhem') },
     { label: 'Stay in Järnfors a while', run: () => undefined },
+    { label: 'Start over', run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
+  ]);
+}
+
+/** The last night in Runhem is over: as far as the third chapter is written. */
+function lastMorning(): void {
+  hud.ask('The end, for now', 'That was the last morning in Runhem. The road goes on north, over a grey plain, toward Kronvall. How the chapter closes, and what comes after it, is not written yet. Your game is kept.', [
+    { label: 'Stay in Runhem a while', main: true, run: () => undefined },
     { label: 'Start over', run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
   ]);
 }
@@ -304,6 +326,8 @@ function goOn(): void {
   const { chapter, map } = store.state;
   if (chapter > 2 && map === 'jarnfors') theEnd();
   else if (chapter === 2 && map === 'kallsjo') northward();
+  // The page was closed before the last morning had been told to its end.
+  else if (map === 'runhem' && nightsOver(store.state) && !store.state.flags.last_morning) morning();
   else life.open();
 }
 
@@ -451,7 +475,7 @@ function whereabouts(): void {
   sound.step(place.map.ground[i] === PLANKS ? 'wood' : onIce ? 'ice' : 'snow');
   sound.setExposure(onIce ? 1 : 0.25);
   const near6 = (f: Fire) => Math.hypot(f.x - signe.x, f.y - signe.y);
-  const lit = [...fires, ...place.things.filter((o) => o.type === 'lantern').map((o): Fire => ({ ...footOf(o), r: 1.6 }))].filter((f) => !place.flooded(f.x, f.y - 1.5)).sort((a, b) => near6(a) - near6(b));
+  const lit = [...fires, ...place.things.filter((o) => o.type === 'lantern' && !isDark(store.state, o.id)).map((o): Fire => ({ ...footOf(o), r: 1.6 }))].filter((f) => !place.flooded(f.x, f.y - 1.5)).sort((a, b) => near6(a) - near6(b));
   closest = lit.slice(0, 6);
   sound.setFireNearness(lit.length ? Math.max(0, 1 - near6(lit[0]!) / 7) : 0);
 }
@@ -506,13 +530,14 @@ function frame(dt: number, whole = 0): void {
   const dpr = canvas.width / innerWidth;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const kept = { coat: A.hasKeepsake(store.state, 'coat'), swim: A.hasKeepsake(store.state, 'swim') };
-  figures.draw(g, scene, signe, place.people as (Life['people'][number] | Walker)[], kept, v, innerWidth, innerHeight, dt, clock, light.wind, {
+  figures.draw(g, scene, signe, place.people as (Life['people'][number] | Posted | Walker)[], kept, v, innerWidth, innerHeight, dt, clock, light.wind, {
     foes: life.foes?.all ?? [],
-    thieves: life.foes?.kind === 'thief',
+    kind: life.foes?.kind ?? 'wolf',
     tell: DEFAULT_TUNING.foeTell,
     foreseen: life.foes?.foresee(signe) ?? [],
     aim: aiming(),
     tracks: life.walkers?.prints() ?? tracks.squares,
+    dark: (id) => isDark(store.state, id),
     effect: (id) => store.state.world.objects[id]?.effect?.kind ?? null,
   });
 }
@@ -529,11 +554,12 @@ function drawHall(dt: number): void {
   hall.draw(g, {
     bench: TELLERS.map((who) => ({ who: who as Villager, hollow: s.npcs[who].hollowed, gone: !!s.npcs[who].gone || (evenings && !!s.flags[FLAG_EMPTY] && who !== 'ylva') })),
     speaker: NPCS.find((n) => n.name === dialogue.speaker)?.id ?? null,
-    // In the morning somebody has just lit it.
-    fire: evenings ? Math.min(1, left / DEFAULT_TUNING.tellings) : 0.7,
+    // In the morning somebody has just lit it; on the last one she is up before them.
+    fire: evenings ? Math.min(1, left / DEFAULT_TUNING.tellings) : nightsOver(s) ? 0.3 : 0.7,
     coat: A.hasKeepsake(s, 'coat'),
     bowl,
     shunned: seenInRunhem(s),
+    door: s.flags[FLAG_VIDAR_HOME] && !s.npcs.vidar.hollowed && !s.flags[FLAG_EMPTY] ? 'vidar' : null,
     guests: s.flags.dam_outcome === 'broken',
   }, innerWidth, innerHeight, dt, clock);
 }
@@ -553,7 +579,7 @@ addEventListener('pagehide', () => {
 });
 if (!store.hasSave() || loadError) {
   const old = hasOldSave(storage);
-  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Magic is memory. Every bit of it costs someone a piece of who they are.'}\nTwo chapters, Kallsjö and Järnfors, and the start of a third.`, [
+  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Magic is memory. Every bit of it costs someone a piece of who they are.'}\nTwo chapters, Kallsjö and Järnfors, and most of a third, Runhem.`, [
     ...(old ? [{ label: 'Carry on from the first version', main: true, run: carryOn }] : []),
     { label: old ? 'Begin from the start' : 'Begin', main: !old, run: begin },
   ]);

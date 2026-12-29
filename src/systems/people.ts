@@ -130,7 +130,8 @@ export class PeopleSim {
   /** Someone has a new spot (the world changed): they walk there and wander around it from now on. */
   moveTo(id: NpcId, home: Tile, radius: number, onIce: boolean): void {
     const p = this.person(id);
-    if (p.gone) return;
+    // Indoors, or away: that is where they are when they are seen again.
+    if (p.gone) return void Object.assign(p, { home: { ...home }, radius, onIce });
     if (p.home.x === home.x && p.home.y === home.y && p.radius === radius) return;
     if (p.meeting) this.endMeeting(p.meeting);
     p.home = { ...home };
@@ -141,6 +142,11 @@ export class PeopleSim {
     // No way to walk there (across the lake, say), or a Hollow, who is carried: they are simply there.
     const at = p.walker.tile;
     if ((p.route.length === 0 || p.hollow) && distance(at, home) > p.radius) this.placeNear(p);
+  }
+
+  /** They have been there a while: no need to see them walk it. */
+  settle(id: NpcId): void {
+    this.placeNear(this.person(id));
   }
 
   /** Puts someone on the free tile nearest their spot, out of sight of how they got there. */

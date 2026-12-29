@@ -5,7 +5,7 @@ import type { Body } from './scene';
 // The people of Vidmark, the same whichever page they are on: Signe, Lilja,
 // and those who live in Kallsjö, Järnfors and Runhem. Where they are and why is up to the game.
 
-export type Villager = 'torvald' | 'ebbe' | 'hermit' | 'gerda' | 'olle' | 'hollow' | 'edda' | 'brita' | 'halvar' | 'gudmund' | 'clerk' | 'arn' | 'knut' | 'thief' | 'ylva' | 'ragna' | 'eskil' | 'sten' | 'hedda' | 'nils' | 'vidar' | 'neighbour-a' | 'neighbour-b' | 'gorge-a' | 'gorge-b';
+export type Villager = 'torvald' | 'ebbe' | 'hermit' | 'gerda' | 'olle' | 'hollow' | 'edda' | 'brita' | 'halvar' | 'gudmund' | 'clerk' | 'arn' | 'knut' | 'thief' | 'ylva' | 'ragna' | 'eskil' | 'sten' | 'hedda' | 'nils' | 'vidar' | 'warden' | 'neighbour-a' | 'neighbour-b' | 'gorge-a' | 'gorge-b';
 type Turned = Body & { face: number };
 
 const VILLAGERS: Record<Villager, { size: number; coat: RGB; hood: RGB; wide: number }> = {
@@ -29,6 +29,7 @@ const VILLAGERS: Record<Villager, { size: number; coat: RGB; hood: RGB; wide: nu
   hedda: { size: 1, coat: [122, 106, 62], hood: [96, 128, 110], wide: 0.09 },
   nils: { size: 1.1, coat: [146, 122, 88], hood: [150, 92, 62], wide: 0.06 },
   vidar: { size: 1.14, coat: [112, 118, 130], hood: [74, 80, 94], wide: 0.02 },
+  warden: { size: 1.08, coat: [92, 98, 112], hood: [58, 62, 76], wide: 0.03 },
   'neighbour-a': { size: 1, coat: [128, 74, 82], hood: [206, 186, 150], wide: 0.09 },
   'neighbour-b': { size: 1.08, coat: [82, 96, 72], hood: [112, 82, 60], wide: 0.04 },
   'gorge-a': { size: 0.98, coat: [92, 100, 122], hood: [168, 156, 150], wide: 0.07 },
@@ -48,13 +49,13 @@ export class Cast extends Moor {
     this.person(b, stride, { size: 0.74, coat: hollow ? [120, 120, 126] : known ? [240, 138, 40] : [124, 116, 112], hood: hollow ? [150, 150, 156] : known ? [250, 208, 80] : [146, 140, 130], skin: [240, 205, 180], wide: 0.1, water: o.water, shiver: o.cold ? 1 : 0, blank: hollow || !known });
   }
 
-  /** `blank`: nobody left inside. */
-  protected villager(who: Villager, b: Turned, stride: number, blank: boolean): void {
+  /** `blank`: nobody left inside. `bare`: with nothing in their hands. */
+  protected villager(who: Villager, b: Turned, stride: number, blank: boolean, bare = false): void {
     const k = VILLAGERS[who];
     const { x, y } = b;
     const grey = (c: RGB): RGB => (blank ? [c[0] * 0.3 + 78, c[1] * 0.3 + 80, c[2] * 0.3 + 86] : c);
     this.person(b, stride, { size: k.size, coat: grey(k.coat), hood: grey(k.hood), skin: blank ? [186, 180, 178] : [232, 196, 170], wide: k.wide, water: false, shiver: 0, blank });
-    if (blank) return;
+    if (blank || bare) return;
     const { g } = this;
     const u = this.v.s * k.size;
     const px = this.sx(x);
@@ -112,7 +113,7 @@ export class Cast extends Moor {
       g.fillStyle = this.lit([232, 222, 200], x, y);
       g.fillRect(px - u * 0.14, py - u * 0.75, u * 0.28, u * 0.07);
     }
-    if (who === 'torvald' || who === 'hermit' || who === 'ragna' || who === 'vidar') {
+    if (who === 'torvald' || who === 'hermit' || who === 'ragna' || who === 'vidar' || who === 'warden') {
       g.strokeStyle = this.lit([110, 80, 50], x, y);
       g.lineWidth = u * 0.055;
       g.beginPath();
@@ -123,11 +124,11 @@ export class Cast extends Moor {
   }
 
   /**
-   * Someone with a pry-bar, who will use it. `state` as a wolf's: 'tell' lifts
+   * Someone with a pry-bar or a staff, who will use it. `state` as a wolf's: 'tell' lifts
    * the bar, 'lunge' swings it, 'rest', 'stunned' and 'yield' have it down.
    * `fall` 0..1: gone through what was under them.
    */
-  protected thief(who: 'knut' | 'thief', b: Turned, stride: number, state: string, fall: number): void {
+  protected thief(who: 'knut' | 'thief' | 'vidar' | 'warden', b: Turned, stride: number, state: string, fall: number): void {
     const { g } = this;
     const u = this.v.s * VILLAGERS[who].size;
     const down = state === 'stunned' || state === 'yield';
@@ -145,7 +146,7 @@ export class Cast extends Moor {
       g.clip();
       g.translate(0, u * 0.34);
     }
-    this.villager(who, b, stride, state === 'blank');
+    this.villager(who, b, stride, state === 'blank', true);
     g.restore();
     if (fall > 0) return;
     const x = this.sx(b.x);
@@ -154,12 +155,15 @@ export class Cast extends Moor {
     // The bar: over the shoulder, lifted, swung, or dropped.
     const [ax, ay, bx, by] = down || state === 'blank' || state === 'flee' ? [0.3, 0.02, 0.98, 0.1] : state === 'tell' ? [0.16, -0.95, 0.02, -1.95] : state === 'lunge' ? [0.2, -0.72, 1.12, -0.5] : [0.26, -0.5, 0.42, -1.4];
     if (state === 'flee') return;
-    g.strokeStyle = this.lit([128, 134, 148], b.x, b.y);
+    const staff = who === 'vidar' || who === 'warden';
+    // A staff is longer, and held nearer the middle.
+    const k = staff ? 0.4 : 0;
+    g.strokeStyle = this.lit(staff ? [150, 112, 70] : [128, 134, 148], b.x, b.y);
     g.lineCap = 'round';
     g.lineWidth = u * 0.075;
     g.beginPath();
-    g.moveTo(x + side * u * ax, y + u * ay);
-    g.lineTo(x + side * u * bx, y + u * by);
+    g.moveTo(x + side * u * (ax - (bx - ax) * k), y + u * (ay - (by - ay) * k));
+    g.lineTo(x + side * u * (bx + (bx - ax) * k * 0.6), y + u * (by + (by - ay) * k * 0.6));
     g.stroke();
   }
 }

@@ -4,7 +4,7 @@ import type { Body, Scene, View } from '../look/scene';
 import type { MapObject } from '../systems/tiledMap';
 import { CRAFT, KIN, THOUGHT } from '../look/icons';
 import type { Foe } from './foes';
-import type { Person } from './life';
+import type { Person, Posted } from './life';
 import type { Walker } from './walkers';
 import type { Aimed, KinAimed, ThoughtAimed, Magic } from './magic';
 import { BEYOND, footOf, hides, type Place, PLANKS, wildHides } from './place';
@@ -21,8 +21,8 @@ export interface Kept {
 /** What magic and its troubles add to the picture. */
 export interface Stir {
   foes: readonly Foe[];
-  /** They are people with bars, not wolves. */
-  thieves: boolean;
+  /** What they are: wolves, or people with bars or staffs. */
+  kind: 'wolf' | 'thief' | 'warden';
   /** Seconds a foe crouches before it leaps. */
   tell: number;
   /** Where she is aiming, with what, and how far she reaches. */
@@ -33,6 +33,8 @@ export interface Stir {
   tracks: ReadonlySet<string>;
   /** Things with Craft in them, by id. */
   effect(id: number): 'strengthened' | 'weakened' | null;
+  /** Lanterns that have gone out, by id. */
+  dark(id: number): boolean;
 }
 
 /** The colour of what she is about to do. */
@@ -82,7 +84,7 @@ export class KallsjoFigures extends Cast {
     for (const q of this.planks) if (place.map.ground[q.y1 * w + q.x0] === 0) q.y1 += 0.4;
   }
 
-  draw(g: G, scene: Scene, signe: Body & { face: number }, people: readonly (Person | Walker)[], kept: Kept, v: View, w: number, h: number, dt: number, t: number, wind: number, stir: Stir): void {
+  draw(g: G, scene: Scene, signe: Body & { face: number }, people: readonly (Person | Posted | Walker)[], kept: Kept, v: View, w: number, h: number, dt: number, t: number, wind: number, stir: Stir): void {
     this.begin(g, scene, v, w, h, t);
     this.wind = wind;
     const moor = this.place.map.numbers.moor !== undefined;
@@ -104,7 +106,7 @@ export class KallsjoFigures extends Cast {
       if (p.x < left || p.x > right || p.y < top || p.y > bottom) continue;
       list.push({ y: p.y, f: () => (p.id === 'lilja' ? this.lilja(p, p.stride, { known: kept.swim, hollow: p.hollow, water: false, cold: false }) : this.villager('look' in p ? p.look : (p.id as Villager), p, p.stride, p.hollow)) });
     }
-    for (const f of stir.foes) list.push({ y: f.y, f: () => this.drawFoe(f, stir.thieves) });
+    for (const f of stir.foes) list.push({ y: f.y, f: () => this.drawFoe(f, stir.kind) });
     for (const o of this.place.things) {
       const rest = footOf(o);
       const drift = this.place.drift.get(o.id);
@@ -117,7 +119,8 @@ export class KallsjoFigures extends Cast {
           const effect = stir.effect(o.id);
           if (effect) this.drawWorked(o, foot.x, foot.y, effect);
           g.globalAlpha = a;
-          this.drawThing(o, foot.x, foot.y);
+          if (o.type === 'lantern' && stir.dark(o.id)) this.drawLantern(foot.x, foot.y, true);
+          else this.drawThing(o, foot.x, foot.y);
           g.globalAlpha = 1;
         },
       });
@@ -156,8 +159,8 @@ export class KallsjoFigures extends Cast {
     else this.spray(x, y, 14, [214, 226, 238], { up: 3.4, out: 2.6, size: 0.07 });
   }
 
-  protected drawFoe(f: Foe, thief: boolean): void {
-    if (thief) return this.thief(f.id === 0 ? 'knut' : 'thief', f, f.stride, f.state, f.state === 'drown' ? Math.min(1, (2.6 - f.t) * 1.6) : 0);
+  protected drawFoe(f: Foe, kind: Stir['kind']): void {
+    if (kind !== 'wolf') return this.thief(kind === 'thief' ? (f.id === 0 ? 'knut' : 'thief') : f.id === 0 ? 'vidar' : 'warden', f, f.stride, f.state, f.state === 'drown' ? Math.min(1, (2.6 - f.t) * 1.6) : 0);
     this.drawWolf(f.state === 'yield' || f.state === 'calm' ? { ...f, state: 'rest' } : f);
   }
 

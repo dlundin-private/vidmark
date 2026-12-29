@@ -20,6 +20,7 @@ INCLUDE people/jarnfors.ink
 INCLUDE people/runhem.ink
 INCLUDE evenings.ink
 INCLUDE nights.ink
+INCLUDE third-night.ink
 INCLUDE thought.ink
 INCLUDE runhem-quests.ink
 INCLUDE meetings.ink

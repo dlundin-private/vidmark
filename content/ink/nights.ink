@@ -1,4 +1,4 @@
-// The nights on Runhem's moor (chapter 3, build step 4). The rules are in
+// The nights on Runhem's moor (chapter 3, build steps 4 and 7). The rules are in
 // src/systems/night.ts: what someone has told Signe in the hall can turn them
 // round; anything else, and they smile and walk on a little faster.
 // ALL TEXT IS A FIRST DRAFT by Claude, for Daniel to rewrite.
@@ -51,6 +51,58 @@
 }
 -> call_to("sten")
 
+=== walks_ylva ===
+{ not has_flag("walked_with_ylva"):
+    ~ set_flag("walked_with_ylva", true)
+    { has_offered("ylva"):
+        Ylva walks with her apron on and her sleeves rolled up, as if she had only gone out for wood.
+        Ylva: I'm going up to look for somebody. I can't think who. I'll know her when I see her, she laughs so.
+        Signe: Who laughs, Ylva?
+        Ylva: Well, that's it. That's what I'm going to ask.
+    - else:
+        Ylva has a bowl with a cloth over it. She holds it close, to keep it warm.
+        Ylva: I'm only going up with this. She went without her supper.
+    }
+- else:
+    { has_offered("ylva"):
+        Ylva: You ought to be in bed, love. I'll be back before you're up. I'm nearly sure I will.
+    - else:
+        Ylva: Don't hold on to me, love. It's getting cold.
+    }
+}
+-> call_to("ylva")
+
+=== walks_eskil_last ===
+{ not has_flag("walked_with_eskil_last"):
+    ~ set_flag("walked_with_eskil_last", true)
+    Eskil is walking in the middle of the road with a bowl in his hands. There is snow in it.
+    { flag("walk_eskil") == "home":
+        Eskil: I'm not lost this time. Somebody has to take it up, and Ylva doesn't.
+    - else:
+        Eskil: Somebody has to take it up. Ylva used to. She doesn't, now.
+    }
+    Signe: Who is it for?
+    Eskil: One isn't supposed to ask.
+- else:
+    Eskil: I'm not to spill it.
+}
+-> call_to("eskil_last")
+
+=== walks_hedda ===
+{ not has_flag("walked_with_hedda"):
+    ~ set_flag("walked_with_hedda", true)
+    Hedda has the goats' ropes over her arm. There is nothing at the other end of them.
+    Hedda: I've opened the pen. They'll manage. They're only goats.
+    { is_gone("nils"): Hedda: He was so glad when he went. I'd like to see that. | Hedda: It's quiet up there, they say. You wouldn't think there was that much quiet. }
+- else:
+    Hedda: You're holding my sleeve.
+}
+-> call_to("hedda")
+
+=== walks_neighbour3 ===
+-> a_neighbour("neighbour3")
+=== walks_gorge5 ===
+-> a_gorge("gorge5")
 === walks_neighbour1 ===
 -> a_neighbour("neighbour1")
 === walks_neighbour2 ===
@@ -87,6 +139,7 @@ Someone from the gorge, in a coat that was dried by the wrong fire and has shrun
 = asking(who)
 + {can_say(who, "saint")} ["It ends there."] -> said(who, "saint")
 + {can_say(who, "tove")} ["Eat your supper."] -> said(who, "tove")
++ {who == "ylva" and remembers("eskil", "tove") and not has_flag("heard_tove") and not has_flag("tried_ylva_tove")} ["Tove."] -> said(who, "tove")
 + {can_say(who, "mother")} ["Whose house is this?"] -> said(who, "mother")
 + {can_say(who, "line")} ["A wall stands where it stood."] -> said(who, "line")
 + {can_say(who, "count")} ["What comes after seven?"] -> said(who, "count")
@@ -112,6 +165,9 @@ You let go of the sleeve. It wasn't pulling.
 - "nils": -> take_everything("nils", "Nils")
 - "ragna": -> take_everything("ragna", "Ragna")
 - "eskil": -> take_everything("eskil", "Eskil")
+- "eskil_last": -> take_everything("eskil", "Eskil")
+- "ylva": -> take_everything("ylva", "Ylva")
+- "hedda": -> take_everything("hedda", "Hedda")
 - else: -> take_everything("sten", "Sten")
 }
 
@@ -121,10 +177,32 @@ You let go of the sleeve. It wasn't pulling.
     - "nils": -> home_nils
     - "ragna": -> home_ragna
     - "sten": -> home_sten
+    - "ylva": -> home_ylva
+    - "hedda": -> home_hedda
     - else: -> home_eskil
     }
 }
 {
+- who == "ylva" and what == "tove":
+    { has_flag("heard_tove"): Ylva: I have, love. Have you? | Ylva: Tove. That's a nice name. Is that who it is? }
+    She thinks about it for a step or two. Then she smiles, and walks on, a little faster.
+- who == "ylva" and what == "saint":
+    Ylva: It does. But it goes so well, up to there.
+    She walks on, a little faster.
+- who == "ylva" and what == "disa":
+    She stops smiling. She doesn't stop walking.
+    Ylva: That one, too. I'll give her that one, too.
+- who == "hedda" and what == "goat_call":
+    Hedda turns her head, and listens to it to the end.
+    Hedda: That's pretty. What's it for?
+    She walks on, a little faster.
+- who == "hedda" and what == "called":
+    Hedda: He did. He does. I'd like not to hear it for a while.
+    She walks on, a little faster.
+- who == "hedda" and what == "feet":
+    Hedda stands still. For a moment you think that it is enough.
+    Hedda: So he did say something to you.
+    She walks on, a little faster.
 - who == "ragna" and what == "line":
     Ragna: That's a good one, child. It ought to be in the law. Who made it?
     You could tell her. She walks on, a little faster.
@@ -155,7 +233,13 @@ You let go of the sleeve. It wasn't pulling.
 - who == "ragna":
     Ragna: That isn't mine, child. That's somebody else's.
     She walks on, a little faster.
-- who == "eskil":
+- who == "ylva":
+    Ylva: That's how it goes. You tell it well.
+    She walks on, a little faster.
+- who == "hedda":
+    Hedda: That's one of theirs, from in there. I never listen to them.
+    She walks on, a little faster.
+- who == "eskil" or who == "eskil_last":
     Eskil: You say it nicely.
     He walks on, a little faster.
 - who == "sten":
@@ -182,6 +266,34 @@ Sten: I can't give anyone that. Somebody has to say her.
 He looks north, at the lanterns, and then at the road he has come.
 Sten: It's this road. It was this road she was on.
 He turns round, and goes the way that she was going.
+-> END
+
+= home_ylva
+{ has_flag("heard_tove"):
+    Signe: Eat your supper.
+- else:
+    Signe: Tove.
+}
+Ylva stands still. She lifts the cloth, and looks under it.
+{ has_flag("heard_tove"):
+    Ylva: That's what I said to her. I had all evening to say something else.
+- else:
+    Ylva: She let it go cold, that evening. She sat there with it in her lap, and I told her to eat.
+}
+Ylva: They tell me how happy she was. It was I who told them.
+She looks up at the lanterns for a long time. You think that she is going to ask if Tove is there. She doesn't ask.
+Ylva: Well. We can't stand here. It's cold right through.
+She turns round, and holds the bowl level all the way down.
+-> END
+
+= home_hedda
+You do it the way she did: two notes, the second one higher.
+Hedda has turned round before you have finished.
+Far down in the dark, behind you both, a goat answers.
+Hedda: They're out. Who's let them out?
+She looks at the ropes on her arm.
+Hedda: It isn't them it's for, you know. It never was.
+She goes down past you, and she is nearly running. You hear her do it herself, all the way to the gate.
 -> END
 
 = home_ragna
@@ -222,6 +334,13 @@ You could tell them one of yours. It would have to be all of it, as it was. And 
 - else: Signe: They took my sister. She is called Lilja. I'm going to bring her home. That's all it is. That's why I'm here.
 }
 ~ tell_aloud(what)
+{ who == "ylva" and what == "coat": Ylva: And he never said what he wanted for it? | -> goes_out }
+Signe: No.
+Ylva: Then she doesn't owe anybody anything. She could just come home.
+You don't know who she means. You are not sure that she does.
+-> goes_out
+
+= goes_out
 You tell it to the end, and louder than you meant to. It goes out over the snow.
 Along the road they stop, all of them who can hear you. They stand with their heads a little to one side. Then they look down at their feet.
 You try to remember what it was you said.
@@ -244,6 +363,7 @@ The hinges have given, so nobody can shut it any more. If they were made to hold
 
 // What she sees in the morning. Nobody counts it for her.
 === morning ===
+{ flag("runhem_nights") == 3: -> last_morning }
 { is_hollowed("ylva"): Somebody has lit the fire. It isn't Ylva. | It is light. Ylva has lit the fire, and they come in one by one and stamp the snow off. }
 { flag("runhem_nights") == 1: -> after_one | -> after_two }
 

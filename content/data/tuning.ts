@@ -133,6 +133,11 @@ export const DEFAULT_TUNING = {
   walkerCalmSeconds: 10,
   /** How much further back the held gate keeps them, in squares. */
   gateHolds: 9,
+  /** From how far off she hears who is speaking through the last of them, in squares. */
+  voiceReach: 4.5,
+  /** The wardens: how far from the mark they go, and how near a walker she must be for them to step in. */
+  wardenGround: 7,
+  wardenSees: 4.5,
 
   // --- Magic aimed by hand, and fights as they happen (docs/new-look.md, step 4) ---
   /** How far she reaches with Craft, in squares, and with the Range modifier. */

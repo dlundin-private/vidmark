@@ -379,8 +379,8 @@ export class Props extends Figures {
     }
   }
 
-  /** A lantern on a post. */
-  protected drawLantern(wx: number, wy: number): void {
+  /** A lantern on a post, lit or not. */
+  protected drawLantern(wx: number, wy: number, dark = false): void {
     const { g } = this;
     const u = this.v.s;
     const x = this.sx(wx);
@@ -391,6 +391,7 @@ export class Props extends Figures {
     g.moveTo(x, y);
     g.lineTo(x, y - u * 1.15);
     g.stroke();
+    if (dark) return this.blob(x, y - u * 1.24, u * 0.12, u * 0.15, this.lit([70, 74, 86], wx, wy));
     g.shadowColor = '#ff9a30';
     g.shadowBlur = u * 0.8;
     this.blob(x, y - u * 1.24, u * 0.12, u * 0.15, `rgba(255,206,112,${0.9 + 0.08 * Math.sin(this.t * 6 + wx)})`);

@@ -347,6 +347,42 @@ Drafts by Claude, open to change:
 
 New on the map: a milk pail (210), a goat-bell (211) and a fence (212). A thing can now look different once something has happened (`changes` on the map): the stone with a name, and the dark house.
 
+### Step 7, done 29 December 2026
+
+The chapter can be played to its last morning. The wardens' rules are in `src/systems/wardens.ts`, the third night's words in `content/ink/third-night.ink` and `nights.ink`, and `src/kallsjo/third-night.test.ts` plays the ways through. The ending film, the mixed Weave and the change to chapter 4 are step 8.
+
+Drafts by Claude, open to change:
+
+**The third night**
+
+- **Who walks:** "everyone not yet called home" became Hedda, who has not walked before, one neighbour, one more from Järnfors if the dam broke, and Ylva. Those who came home on an earlier night stay home; those who are gone are gone.
+- **Hedda** comes home to her own goat-call.
+- **Ylva** comes home to "Eat your supper", or to Tove's name alone if Eskil has said it by day.
+- **If Ylva is empty,** Eskil walks in her place, even if he came home the night before. If he is gone too, nobody walks for her, and Maren never speaks.
+- **Any memory told aloud** turns Ylva, as it turns everyone. The coat has words of its own.
+
+**Maren**
+
+- She speaks when Signe comes close to the last walker, before anything can be said or cast. The three answers are remembered (`maren_told`) for later chapters and change nothing now. If Signe carries people, Maren can hear them.
+- A bell or a memory told from far off can turn Ylva before Signe gets close. Then Maren doesn't speak.
+
+**The wardens**
+
+- **When:** from the second night, within seven squares of the mark, and only when Signe is close to someone who walks. They don't follow her further than that. Every walker can be reached before that ground by going straight to them, with about two seconds to spare; not all of them on the same night.
+- **Ragna starts a little further back** on the second night than before. Otherwise the fight could not have been avoided for her.
+- **The sled:** weaken its runners and one of the three leaves the fight, or never joins it if it was done by day. There are two crates to push.
+- **Remind** (2 Power) puts any one of them out of the fight.
+- **The lanterns:** with all three weakened, by day or in the night, there is no fight. Those who walk come up and stand in the dark. Signe can still call them, without hurry. Whoever is left there at dawn is gone. The same goes for a sled with nobody by it. So neither saves anyone by itself.
+- **Calling Vidar** needs Sten's list of names. It can be said to him at night before a blow is struck, or when he is on his knees. The two others go north. He stands by the hall from then on, and can give the smoke from the hall.
+- **After a fight:** let him go, ask, say his name, or take everything. In all but the third he goes north, and is not seen again in this chapter.
+
+**The last morning**
+
+- Signe wakes first and sees who is there. Then she can wait for Ylva or go. Ylva asks her to stay, and she can promise or refuse.
+- If people here have seen Signe empty somebody, Ylva doesn't ask. There is a bowl on the step.
+- If nobody is left, the hall is empty and the fire is still in.
+- The road north is open either way, but there is nothing written beyond it.
+
 Built in this order (Daniel). Step 4 is where the chapter shows if it is good to play: after it, stop and play the first two nights before going on.
 
 ## What it must answer

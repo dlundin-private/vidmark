@@ -453,6 +453,7 @@
 // --- Vidar: leads Kronvall's wardens at the north mark. Keeps away from the hall. There by night, too.
 === vidar ===
 { is_hollowed("vidar"): -> hollowed("Vidar") }
+{ has_flag("vidar_home"): -> indoors }
 { flag("met_vidar"):
     Vidar: {has_flag("runhem_night"): You're up. People who come here at night don't usually look at me. | There's still nothing up here.}
 - else:
@@ -484,6 +485,8 @@
         Eskil can say that without looking. You wonder who taught this one.
     }
     -> talk
+* {has_flag("heard_names") and has_flag("runhem_night")} ["And Vidar, who has no stone."] Signe: Sten says the names every evening. All the dead. And at the end he says: and Vidar, who has no stone.
+    -> called_home
 * {has_flag("why_you_left_for") and not remembers("vidar", "sled")} [Ask about the last sled] Signe: The last sled from the south. Who was on it?
     ~ remember("vidar", "sled")
     { flag("why_you_left_for") == "hollow":
@@ -494,6 +497,41 @@
     Signe: And then?
     Vidar: Then it's two days across the plain, and then it's Kronvall. I turn back before the gate.
     -> talk
+* {can_lean("vidar")} [Ask, and lean on it a little] -> leaned_on("vidar", "Vidar")
++ {not carries_echoes()} [Take everything] -> take_everything("vidar", "Vidar")
++ [Leave] -> END
+
+// By the name they say among the dead. He walked up here once himself.
+= called_home
+He doesn't move. The staff does, a little, against the side of the sled.
+Vidar: Every evening?
+Signe: Every evening.
+Vidar: They think I'm dead.
+Signe: They think you ought to be said.
+He looks at the smoke down there. Then he puts the staff down across the sled, as carefully as if it belonged to somebody.
+Vidar: I used to stand up here and look for that. I thought it was to see which way the wind was.
+~ call_vidar()
+He goes past you, down along the poles. After the third one you can hear that he is counting.
+-> END
+
+// He came in, and somebody moved up on the bench.
+= indoors
+{ not remembers("vidar", "moved_up"):
+    ~ remember("vidar", "moved_up")
+    Vidar stands close to the door, in his grey coat, where one stands if one is going away again.
+    Vidar: They moved up. Nobody said anything. They only moved up.
+- else:
+    Vidar: I still can't sit with my back to the door.
+}
+-> runhem_reacts("vidar") ->
++ {carries_echoes()} [Take everything] -> take_everything("vidar", "Vidar")
+* {not has_offered("vidar")} [Ask what he has left] Signe: You gave them all of it, when you walked. What have you got left?
+    Vidar: One thing. They never asked for it, so I didn't know that I had it.
+    Vidar: The smoke from in here. How it stood, in the evenings. I looked for it every day up there. You can have it. I've got the fire, now.
+    ~ offer("vidar")
+    ~ remember("vidar", "given")
+    -> END
+* {can_lean("vidar")} [Ask, and lean on it a little] -> leaned_on("vidar", "Vidar")
 + {not carries_echoes()} [Take everything] -> take_everything("vidar", "Vidar")
 + [Leave] -> END
 
@@ -528,7 +566,15 @@
 { who == "ragna" and is_gone("eskil"): Ragna: The boy walked up. They've told me how fine it was, and I've said it after them. And then I went in and counted the bowls. }
 { who == "sten" and went_north(): Sten: Am I to say the ones who walk? They're not dead. They're not anything I have a word for. }
 { who == "nils" and went_north(): Nils: Have you heard? They went up in the night! They sang! }
-{ who == "vidar" and went_north(): Vidar: They thanked me. They always do. }
+{ who == "sten" and has_flag("vidar_home") and not is_hollowed("vidar"): Sten: I said the names last night, and left one out. He was standing by the door. }
+{ who == "ylva":
+    { flag("ylva_stay"):
+    - "promised": Ylva: Weren't you on your way? It's still there, your place. I've washed it.
+    - "refused": Ylva: There's food. You don't have to sit down for it.
+    - "left": Ylva: There you are. I thought you had gone without eating.
+    }
+}
+{ who == "vidar" and went_north() and not has_flag("vidar_home"): Vidar: They thanked me. They always do. }
 { who == "ylva" and went_north():
     Ylva: They went so gladly, all of them. And it was...
     She looks at the bowls. She has put out too many.

@@ -26,6 +26,8 @@ export interface Evening {
   bowl: 'end' | 'hers';
   /** She sits by the door, and they have turned away. */
   shunned: boolean;
+  /** Someone stands inside the door, and has not sat down. */
+  door: Villager | null;
   /** People from Järnfors sleep on the floor, on the near side. */
   guests: boolean;
 }
@@ -81,6 +83,12 @@ export class Hall extends Cast {
     const end = at(place(e.bench.length), seat);
     if (e.bowl === 'end') this.bowl(end.x, end.y, s, false);
 
+    if (e.door) {
+      const p = at(Math.min(w - s * 0.45, x0 + wide + s * 0.35), seat + s * 0.35);
+      this.fires.push({ x: p.x, y: p.y + 1.1, r: 0.5 });
+      this.villager(e.door, { ...p, vx: 0, vy: 0, face: Math.PI * 0.75 }, 0, false, true);
+      this.fires.pop();
+    }
     this.hearth(hearth, s, flicker);
     // Ansgar's chair, on the near side of the fire. They all walk round it.
     this.chair(at(w / 2 + s * 1.9, h * 0.44), s);

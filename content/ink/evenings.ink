@@ -59,6 +59,7 @@ At one end of the bench there is a bowl with nobody by it. They all leave room f
     You try to listen, but somebody is talking over them. It is a while before you understand that nobody else can hear it. By then the first of the wood has burned.
 }
 { went_north(): They sit a little further apart than they did. If you hadn't been here before, you wouldn't see it. }
+{ has_flag("vidar_home") and not is_hollowed("vidar"): Inside the door stands a man in a grey coat. Nobody has asked him what he wants. After a while somebody moves up on the bench, without looking at him. }
 { emptied_in_runhem(): There is one on the bench who sits as they were put. The others talk round it. }
 -> said_in_the_hall ->
 -> choose
@@ -245,7 +246,7 @@ Nils: And it was no trouble to give!
 -> choose
 
 === function went_north() ===
-~ return is_gone("ragna") or is_gone("eskil") or is_gone("sten") or is_gone("nils")
+~ return is_gone("ylva") or is_gone("hedda") or is_gone("ragna") or is_gone("eskil") or is_gone("sten") or is_gone("nils")
 
 === function emptied_in_runhem() ===
 ~ return is_hollowed("ylva") or is_hollowed("ragna") or is_hollowed("eskil") or is_hollowed("sten") or is_hollowed("hedda") or is_hollowed("nils")

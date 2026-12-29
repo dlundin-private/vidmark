@@ -69,8 +69,9 @@ export class Walkers {
     private readonly place: Place,
     private readonly state: () => Readonly<GameState>,
     private readonly tuning: () => Tuning,
-    /** Someone has come up to the lanterns. */
+    /** Someone has come up to the lanterns, and there is somebody there to take them. */
     private readonly there: (w: Walker) => void,
+    private readonly taken: () => boolean = () => true,
   ) {
     this.roads = roads(place);
     this.all = walking(state()).map((def) => {
@@ -88,12 +89,18 @@ export class Walkers {
         w.vx = w.vy = 0;
         continue;
       }
+      if (w.state === 'north' && w.d >= this.roads[w.def.road].length && !this.taken()) {
+        // Nobody comes. They stand there and look north.
+        Object.assign(w, { vx: 0, vy: 0, face: -Math.PI / 2 });
+        continue;
+      }
       const line = w.state === 'north' ? this.roads[w.def.road] : this.homeward.get(w.id)!;
       const speed = w.state === 'home' ? t.walkerHome : t.walkerSpeed * (1 + t.walkerHurry * hurry(this.state(), w.id));
-      w.d += speed * dt;
+      w.d = w.state === 'north' ? Math.min(line.length, w.d + speed * dt) : w.d + speed * dt;
       const { x, y, face } = line.spot(w.d);
       Object.assign(w, { vx: (x - w.x) / dt, vy: (y - w.y) / dt, x, y, face, stride: w.stride + speed * dt * 2.7 });
       if (w.d < line.length) continue;
+      if (w.state === 'north' && !this.taken()) continue;
       this.all.splice(this.all.indexOf(w), 1);
       if (w.state === 'north') this.there(w);
     }
@@ -112,6 +119,16 @@ export class Walkers {
     const back = this.roads[w.def.road].back(w.d);
     this.homeward.set(w.id, new Line([{ x, y }, ...back, ...[...way(this.place, 'past-the-hall')].reverse()]));
     Object.assign(w, { state: 'home', d: 0, hold: 1.2, down: true });
+  }
+
+  /** Someone from the mark goes: home, by the way the others came, or off north with the sled's other people. */
+  leaves(id: 'vidar' | 'warden1' | 'warden2', at: Point): void {
+    const look = id === 'vidar' ? 'vidar' : 'warden';
+    const def: WalkerDef = { id, called: '', look, night: 2, road: 'moor-road', from: 1 };
+    const road = this.roads['moor-road'];
+    const way_ = id === 'vidar' ? [...road.back(road.length), ...[...way(this.place, 'past-the-hall')].reverse()] : way(this.place, 'north');
+    this.homeward.set(id, new Line([{ ...at }, ...way_]));
+    this.all.push({ id, def, look, x: at.x, y: at.y, vx: 0, vy: 0, face: Math.PI / 2, stride: 0, hollow: false, state: 'home', d: 0, hold: 1.2, down: true });
   }
 
   /** There is nobody left in there to walk. */

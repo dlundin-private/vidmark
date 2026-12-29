@@ -45,6 +45,7 @@ EXTERNAL make_promise(id, who)
 EXTERNAL offer(who)            // record an Offering from this person
 EXTERNAL hollow_person(who)         // Signe takes everything from this person: they become a Hollow
 EXTERNAL hear(id)              // Signe has heard this in the hall: takes a telling (content/data/heard.ts)
+EXTERNAL call_vidar()          // he puts his staff down, and goes home (src/systems/wardens.ts)
 EXTERNAL go_to_bed()           // the evening is over
 EXTERNAL say_to(who, id)       // calls a walker with something heard; true if they turn round
 EXTERNAL tell_aloud(id)        // tells a Keepsake in the snow: it is lost, and gives no Power

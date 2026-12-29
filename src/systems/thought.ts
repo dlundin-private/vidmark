@@ -10,8 +10,8 @@ import { turned, walkedTo, walkerDef } from './night';
 // costs, and leaning on people, which always works. The game never says what
 // that is. It only keeps count of whom, for a later chapter.
 
-/** What a Thought ability is aimed at. A creature is anyone in a fight. */
-export type ThoughtTarget = { kind: 'self' } | { kind: 'person'; id: NpcId } | { kind: 'creature' } | { kind: 'walker'; id: WalkerId };
+/** What a Thought ability is aimed at. A creature is anyone in a fight; a warden is one who was somebody before. */
+export type ThoughtTarget = { kind: 'self' } | { kind: 'person'; id: NpcId } | { kind: 'creature' } | { kind: 'warden' } | { kind: 'walker'; id: WalkerId };
 export type ThoughtPlan = { ok: true; action: ThoughtAction; target: ThoughtTarget; cost: number } | { ok: false; reason: string };
 
 /** `frightened_nils`: they keep away from where she did it until she has rested. */
