@@ -263,6 +263,23 @@ Drafts by Claude, open to change:
 - **Left for their steps:** no Offerings, no quests and no tellings. Hedda's tarn, Nils' wet boots, Sten's "one more", Ragna's line and Vidar's forty-one poles are only let slip.
 - Sten's ten names of the dead, and the goat called Captain, are invented here.
 
+### Step 3, done 29 December 2026
+
+By day, *Rest in the hall* now offers *Sit down for the evening*, three times in the chapter. The hall is seen from inside, with the six who come in on one bench. There is wood for three tellings, and the fire burns down as they are used. The rules are in `src/systems/evening.ts`, the tellings in `content/ink/evenings.ink`, what stays with Signe in `content/data/heard.ts`, and the picture in `src/kallsjo/hall.ts`. The journal has it on the People page, under *Told in the hall*.
+
+Drafts by Claude, open to change:
+
+- **Eleven tellings**, of which nine at most can be heard: two each, but one from Nils. Each of them tells one thing an evening. Every word of them is a draft.
+- **What calls them home** is the first thing Eskil, Hedda and Nils tell, but the second for Ylva and Ragna, who have to be listened to on two evenings. All five can be had in three evenings. The journal doesn't say which lines call whom.
+- **Nils** says what the boy really said (*that his feet were cold*) in the middle of his happy story, and doesn't notice.
+- **Eskil** tells of the first seven poles, not all forty-one: "What comes after seven?"
+- **Sten** can't be called by anything told in the hall. His name has to be found (step 6).
+- **The story Signe owes** is told on the first evening, unless she has paid Ylva by day.
+- **Taking everything in the hall** takes no time, but it is always seen, and it ends the evening. After that, or if someone in Runhem has seen her do it elsewhere, she sits by the door and overhears one telling an evening.
+- **Going straight to bed** doesn't use up an evening. Nothing is saved in the middle of one: a reload begins it again.
+- **After the evening** she can sleep, or get up in the night. Step 4 replaces that choice with the open door and the footprints.
+- **Left for their steps:** asking for Offerings in the hall (steps 5 and 6), and using what was heard (step 4).
+
 Built in this order (Daniel). Step 4 is where the chapter shows if it is good to play: after it, stop and play the first two nights before going on.
 
 ## What it must answer

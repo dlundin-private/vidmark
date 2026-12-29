@@ -9,6 +9,8 @@ import type { ChapterTwoRecord, GameState } from '../state/GameState';
 import { GameStore } from '../state/store';
 import { endChapterTwo, startChapterTwo } from './chapters';
 import { DialogueRunner } from './dialogue';
+import { canTell, echoesTalk, heard, sitDown, TELLERS, tellingsLeft } from './evening';
+import { HEARD } from '../../content/data/heard';
 import { rememberedPeople } from './impressions';
 
 // The first conversations in Runhem (docs/chapter-3-runhem.md, step 2), after
@@ -193,5 +195,96 @@ describe('taking everything in Runhem', () => {
     const lines = new DialogueRunner(storyJson, store).linesOf('sense_ylva').map((l) => l.text).join(' ');
     expect(lines).toContain('no lie in it');
     expect(lines).toContain('Edda stirs in you');
+  });
+});
+
+/** Sits through an evening, listening to these; every line of it. */
+function evening({ store }: ReturnType<typeof arrive>, ...picks: string[]): string {
+  store.update((s, t) => sitDown(s, t));
+  const runner = new DialogueRunner(storyJson, store);
+  const lines: string[] = [];
+  runner.start('evening');
+  for (let step = runner.next(); step.kind !== 'end'; step = runner.next()) {
+    if (step.kind === 'line') lines.push(step.speaker ? `${step.speaker}: ${step.text}` : step.text);
+    else {
+      const want = picks.shift() ?? 'Go to bed';
+      const i = step.options.findIndex((o) => o.includes(want));
+      if (i < 0) throw new Error(`No ${want} in ${step.options.join(' | ')}`);
+      runner.choose(i);
+    }
+  }
+  return lines.join('\n');
+}
+
+describe('an evening in the hall', () => {
+  it('has wood for three tellings, and listening is what takes it', () => {
+    const g = arrive();
+    const all = evening(g, 'Nils', 'Ragna', 'Sten');
+    expect(all).toMatch(/wood by the fire for three[^]*wood for two more[^]*one log left[^]*falls in on itself/);
+    expect(heard(g.store.state).map((h) => h.id)).toEqual(['mother', 'names', 'feet']);
+    expect(all).toContain('He said that his feet were cold');
+    expect(evening(arrive())).toContain('something you will not get to hear');
+  });
+
+  it('can bring her every line that calls someone home, if she listens to nothing else', () => {
+    const g = arrive();
+    for (const picks of [['Ylva', 'Ragna', 'Nils'], ['Ylva', 'Ragna', 'Eskil'], ['Hedda']]) evening(g, ...picks);
+    const calls = HEARD.filter((h) => h.calls);
+    expect(calls.map((h) => h.from)).toEqual(['ylva', 'ragna', 'eskil', 'hedda', 'nils']);
+    expect(calls.every((h) => h.calls === h.from)).toBe(true);
+    expect(calls.filter((h) => !heard(g.store.state).includes(h))).toEqual([]);
+    // But not everything there is to hear.
+    expect(HEARD.length).toBeGreaterThan(3 * 3);
+  });
+
+  it('plays every telling, in every kind of game, without a stray mark', () => {
+    for (const [before, dam] of Object.values(BEFORE)) {
+      const g = arrive(before, dam);
+      for (let n = 0; n < 6; n++) {
+        const who = TELLERS.filter((id) => (g.store.update((s) => { s.flags.tellings_left = 3; for (const t of TELLERS) delete s.flags[`told_tonight_${t}`]; }), canTell(g.store.state, id))).slice(0, 2);
+        const names = who.map((id) => id.charAt(0).toUpperCase() + id.slice(1));
+        for (const line of evening(g, ...names).split('\n')) expect(line).toMatch(/^[^{}|]*[.!?]$/);
+      }
+      expect(heard(g.store.state).length).toBe(HEARD.length);
+    }
+  });
+
+  it('loses a telling to three Echoes, and none to two', () => {
+    const with_ = (...ids: NpcId[]) => arrive((s) => ids.forEach((id) => A.recordHollowing(s, id, DEFAULT_TUNING)));
+    const three = with_('ebbe', 'gerda', 'edda');
+    expect(evening(three)).toContain('nobody else can hear it');
+    const two = with_('ebbe', 'gerda');
+    expect(echoesTalk(two.store.state, DEFAULT_TUNING)).toBe(false);
+    two.store.update((s, t) => sitDown(s, t));
+    expect(tellingsLeft(two.store.state)).toBe(3);
+    three.store.update((s, t) => sitDown(s, t));
+    expect(tellingsLeft(three.store.state)).toBe(2);
+  });
+
+  it('takes the story she owes on the first evening, unless Ylva has it already', () => {
+    const owes = arrive((s) => { s.flags.brita_told = 'truth'; });
+    expect(evening(owes)).toContain('build a dam too high');
+    expect(owes.store.state.flags.story_told).toBe('truth');
+    const paid = arrive();
+    paid.hear('ylva');
+    expect(evening(paid)).toContain('Ylva begins with yours');
+  });
+
+  it('leaves room beside the girl from the song, and moves the bowl to her on the second evening', () => {
+    const known = arrive((s) => { A.recordHollowing(s, 'ebbe', DEFAULT_TUNING); A.seenHollowing(s, 'ebbe', 'gerda'); });
+    expect(evening(known)).toContain('bare wood on either side of you');
+    expect(evening(known)).toContain('puts it down in front of you');
+    expect(known.store.state.flags.bowl_moved).toBe(true);
+    const without = arrive();
+    evening(without);
+    without.take('ylva');
+    expect(evening(without)).toContain('Nobody has laid the table');
+  });
+
+  it("has given Lilja's story the usual end by the third evening", () => {
+    const third = (before?: Change) => { const g = arrive(before); evening(g); evening(g); return evening(g); };
+    expect(third()).toMatch(/two sisters[^]*no trouble to give[^]*You could tell them how it was/);
+    expect(third(burn('swim'))).not.toContain('You could tell them');
+    expect(third(leftFor('hollow'))).toContain('the girl who was asleep');
   });
 });

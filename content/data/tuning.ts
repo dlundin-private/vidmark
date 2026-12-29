@@ -93,6 +93,15 @@ export const DEFAULT_TUNING = {
   /** One-time reserve from hollowing a wolf: a smaller life than a person's (decided by Daniel). */
   wolfHollowingReserve: 2,
 
+  // --- Evenings in Runhem's hall (chapter 3) ---
+  evenings: 3,
+  /** Tellings there is wood for in an evening. */
+  tellings: 3,
+  /** What she can overhear from the door, once they know what she does. */
+  tellingsFromDoor: 1,
+  /** So many people's Echoes, and one telling each evening is lost to them. */
+  echoesTalkAt: 3,
+
   // --- Magic aimed by hand, and fights as they happen (docs/new-look.md, step 4) ---
   /** How far she reaches with Craft, in squares, and with the Range modifier. */
   reach: 5.5,

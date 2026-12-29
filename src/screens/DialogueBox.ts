@@ -29,6 +29,11 @@ export class DialogueBox {
     return !this.root.hidden;
   }
 
+  /** Who said what is on the screen, if anyone did. */
+  get speaker(): string | null {
+    return this.step.kind === 'line' ? this.step.speaker : null;
+  }
+
   /** Opens a conversation: a person's id, or any knot (a place Signe looks at). */
   open(who: NpcId | string, onClose: () => void): void {
     this.runner.start(who);

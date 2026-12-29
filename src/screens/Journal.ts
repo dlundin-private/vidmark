@@ -6,6 +6,7 @@ import { whyYouLeft } from '../../content/data/cinematics';
 import type { ChapterOneRecord } from '../state/GameState';
 import type { GameStore } from '../state/store';
 import { questStatuses } from '../systems/quests';
+import { heard } from '../systems/evening';
 import { rememberedPeople } from '../systems/impressions';
 import { PLACES } from '../../content/data/places';
 import { ExploredMap } from '../state/explored';
@@ -175,7 +176,16 @@ export class Journal {
   private people(): HTMLElement {
     const people = rememberedPeople(this.store.state);
     if (people.length === 0) return el('p', 'journal-empty', 'You haven\'t met anyone yet.');
+    const told = heard(this.store.state);
     return el('div', 'journal-page', [
+      ...(told.length
+        ? [
+            el('h3', '', 'Told in the hall'),
+            el('p', 'journal-lead', 'Things that were theirs. You could give them back to someone, if they had lost their way.'),
+            ...told.map((h) => el('div', 'person', [el('div', 'person-name', NPCS.find((n) => n.id === h.from)!.name), el('p', 'person-line', h.text)])),
+            el('h3', '', 'People'),
+          ]
+        : []),
       el('p', 'journal-lead', 'Not what they said, exactly. What stayed with you.'),
       ...people.map((p) =>
         el('div', 'person', [

@@ -148,6 +148,25 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
       if (s?.kind !== 'look' || s.thing.inspect !== inspect) throw new Error(`At ${inspect} she could only ${JSON.stringify(s?.name)}`);
       converse(inspect, picks, life.lookAt());
     },
+    /** An evening in Runhem's hall. The wood may run out before the picks do: then it throws. */
+    evening(picks: string[]): void {
+      const queue = [...picks];
+      life.sitDown();
+      for (let knot = 'evening'; ; knot = 'evening.choose') {
+        const before = structuredClone(store.state);
+        const runner = new DialogueRunner(storyJson, store);
+        runner.start(knot);
+        for (let step = runner.next(); step.kind !== 'end'; step = runner.next()) {
+          if (step.kind !== 'choices') continue;
+          const want = queue.shift() ?? 'Go to bed';
+          const i = step.options.findIndex((o) => o.includes(want));
+          if (i < 0) throw new Error(`No "${want}" in ${step.options.join(' | ')}`);
+          runner.choose(i);
+        }
+        if (!life.eveningGoesOn(before)) break;
+      }
+      if (queue.length > 0) throw new Error(`Never offered: ${queue.join(', ')}`);
+    },
     /** Walks to her bed for the district, and sleeps. */
     rest(): void {
       const bed = place.things.find((o) => o.rest && !o.broken && (o.type === 'inn' || o.type === 'house' || o.type === 'longhall'))!.footprint;

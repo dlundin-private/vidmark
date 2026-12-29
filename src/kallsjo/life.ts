@@ -22,6 +22,8 @@ import type { MapObject } from '../systems/tiledMap';
 import { FLAG_ICE_ROAD_OPEN, FLAG_KNOWS_SAFE_ROUTE, WorldModel } from '../systems/world';
 import { encodeTrackStarts } from '../systems/tracks';
 import { Foes, type Foe } from './foes';
+import type { GameState } from '../state/GameState';
+import { canSit, goToBed, sitDown, TELLERS, tellingsLeft } from '../systems/evening';
 import { FLAG_RUNHEM_NIGHT, isNight } from './light';
 import { aim, aimKin, type Aimed, type Caster, type KinAimed, type Magic } from './magic';
 import { onRoute, PLANKS, type Place } from './place';
@@ -284,11 +286,7 @@ export class Life {
     const domains = store.state.domains.length;
     return () => {
       this.talking = null;
-      if (store.state.domains.length > domains) {
-        if (store.state.domains.at(-1) === 'thought') tell.announce('A new domain: Thought', 'You can feel what goes on in other people now, like voices through a wall. What you can do with it is not written yet.');
-        else tell.announce('A new domain: Kin', 'You can feel the living now the way you feel the made: how they hold, and where they hurt. Kin is beside your Craft.');
-        tell.sound('chime');
-      }
+      this.newDomain(domains);
       if (!wasHollow && store.state.npcs[who].hollowed) {
         // Not the Hearth: a one-time reserve, so tell the player where the Power went.
         const gained = `+${store.tuningValues.hollowingReserve} Power, once. Your Hearth will refill less from now on.`;
@@ -307,6 +305,45 @@ export class Life {
       // Conversations change the game (Offerings, promises, flags): keep them.
       this.save();
     };
+  }
+
+  /** Tells the player, if she holds more domains than she did. */
+  private newDomain(before: number): void {
+    const { tell } = this;
+    const { domains } = this.store.state;
+    if (domains.length <= before) return;
+    if (domains.at(-1) === 'thought') tell.announce('A new domain: Thought', 'You can feel what goes on in other people now, like voices through a wall. What you can do with it is not written yet.');
+    else tell.announce('A new domain: Kin', 'You can feel the living now the way you feel the made: how they hold, and where they hurt. Kin is beside your Craft.');
+    tell.sound('chime');
+  }
+
+  /** It is day in Runhem, and she has evenings left to sit with them. */
+  get canSit(): boolean {
+    return !isNight(this.store.state) && canSit(this.store.state, this.store.tuningValues);
+  }
+
+  /** She sits down in the hall. The evening is the knot `evening`; see `eveningGoesOn` for when it stops. */
+  sitDown(): void {
+    this.stop();
+    this.store.update((s, t) => sitDown(s, t));
+  }
+
+  /**
+   * Something in the hall has come to an end: a taking, or the evening itself.
+   * True if there is more to hear. Nothing is saved before she has slept.
+   */
+  eveningGoesOn(before: Readonly<GameState>): boolean {
+    const { store, tell } = this;
+    const taken = TELLERS.find((id) => store.state.npcs[id].hollowed && !before.npcs[id].hollowed);
+    if (!taken) return tellingsLeft(store.state) > 0;
+    const witness = TELLERS.find((id) => !store.state.npcs[id].hollowed);
+    store.update((s) => {
+      if (witness) A.seenHollowing(s, taken, witness);
+      goToBed(s);
+    });
+    tell.sound('hollow');
+    this.newDomain(before.domains.length);
+    return false;
   }
 
   /** Stops where she is, and keeps the game. */
@@ -331,7 +368,7 @@ export class Life {
     const { state } = this.store;
     if (chapterOneCanEnd(state)) return 'Rest at home? The road across the ice is open now. Anything could come over it by morning.';
     if (chapterTwoCanEnd(state)) return 'Rest at the inn? Whatever the dam is now, there is nothing left here that needs you. In the morning the road north is open.';
-    if (state.map === 'runhem') return `${isNight(state) ? 'Everyone is asleep in there. The fire is still in.' : this.bench} Power refills when you rest, a wound heals, and what your magic has done fades.`;
+    if (state.map === 'runhem') return `${isNight(state) ? 'Everyone is asleep in there. The fire is still in.' : this.canSit ? `${this.bench} In the evening they tell each other things, for as long as there is wood.` : `${this.bench} What comes after the third evening is not written yet.`} Power refills when you rest, a wound heals, and what your magic has done fades.`;
     return `Rest ${state.map === 'kallsjo' ? 'by the fire' : 'at the inn'}? Power refills, a wound heals, and what your magic has done fades.`;
   }
 

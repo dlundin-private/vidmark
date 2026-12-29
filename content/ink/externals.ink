@@ -25,10 +25,16 @@ EXTERNAL known_before()        // an earlier chapter ended with people knowing w
 EXTERNAL power()               // Power Signe can spend right now
 EXTERNAL remembers(who, key)   // Signe remembers this about someone (an impression, or that she asked)
 
+EXTERNAL evening_number()      // which evening in Runhem's hall this is, from 1
+EXTERNAL tellings_left()       // how many tellings there is still wood for
+EXTERNAL can_tell(who)         // has something left to tell, and hasn't told anything tonight
+
 // --- Changing ----------------------------------------------------------------
 EXTERNAL set_flag(name, value)
 EXTERNAL make_promise(id, who)
 EXTERNAL offer(who)            // record an Offering from this person
 EXTERNAL hollow_person(who)         // Signe takes everything from this person: they become a Hollow
+EXTERNAL hear(id)              // Signe has heard this in the hall: takes a telling (content/data/heard.ts)
+EXTERNAL go_to_bed()           // the evening is over
 EXTERNAL keep_promise(id)      // Signe kept a promise
 EXTERNAL remember(who, key)    // Signe forms an impression of someone (texts: content/data/impressions.ts)

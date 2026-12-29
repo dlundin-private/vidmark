@@ -1,9 +1,11 @@
 import { KEEPSAKES } from '../../content/data/keepsakes';
+import { NPCS } from '../../content/data/npcs';
 import storyJson from '../../content/ink/main.ink';
 import { DEFAULT_TUNING } from '../../content/data/tuning';
 import { BUBBLE_MS_PER_LINE } from '../config';
 import { sound } from '../audio/sound';
 import { Camera } from '../look/camera';
+import type { Villager } from '../look/cast';
 import { Ground } from '../look/ground';
 import { type Fire, ICE, type Scene } from '../look/scene';
 import { fitCanvases } from '../look/stage';
@@ -13,10 +15,12 @@ import { DeathScreen, SpeechBubbles } from '../screens/Overlays';
 import * as A from '../state/actions';
 import { browserStorage } from '../state/save';
 import { DialogueRunner } from '../systems/dialogue';
+import { seenInRunhem, TELLERS, tellingsLeft } from '../systems/evening';
 import { trackTiles } from '../systems/tracks';
 import { WeaveScreen } from '../screens/WeaveScreen';
 import { KallsjoFigures, type Stir } from './figures';
 import { Film } from './film';
+import { Hall } from './hall';
 import { Hud } from './hud';
 import { FLAG_WOLF_TRACKS, Life } from './life';
 import { firesOf, isNight, lightOf } from './light';
@@ -61,6 +65,9 @@ const journal = new Journal(store, 'Made with ink and Howler. Sounds from Freeso
 const bubbles = new SpeechBubbles(BUBBLE_MS_PER_LINE);
 const death = new DeathScreen();
 const film = new Film();
+/** The hall in Runhem from the inside, while an evening lasts. */
+const hall = new Hall();
+let inHall = false;
 const hud = new Hud({ act, journal: () => openJournal(), menu });
 /** Something has the screen, and the walking waits. */
 const busy = () => dialogue.isOpen || journal.isOpen || death.isOpen || weaves.isOpen || film.isOpen || hud.asking;
@@ -207,15 +214,39 @@ function act(): void {
   else if (it.kind === 'look') dialogue.open(it.thing.inspect!, life.lookAt());
   else if (life.hunted) hud.say(life.foes!.kind === 'thief' ? 'Not with them so close.' : 'Not with the wolves so close.');
   else {
+    const sit = life.canSit;
     hud.ask('', life.beforeRest, [
-      { label: store.state.map === 'runhem' ? 'Rest until morning' : 'Rest', main: true, run: () => life.rest() },
-      ...(store.state.map === 'runhem' && !isNight(store.state) ? [{ label: 'Rest until it is dark', run: () => life.rest('night') }] : []),
+      ...(sit ? [{ label: 'Sit down for the evening', main: true, run: evening }] : []),
+      { label: sit ? 'Go straight to bed' : store.state.map === 'runhem' ? 'Rest until morning' : 'Rest', main: !sit, run: () => life.rest() },
+      ...(store.state.map === 'runhem' && !sit && !isNight(store.state) ? [{ label: 'Rest until it is dark', run: () => life.rest('night') }] : []),
       ...(store.state.map === 'jarnfors' && store.state.chapter > 2 ? [{ label: 'Go north to Runhem', run: () => life.travel('runhem') }] : []),
       ...(store.state.map === 'kallsjo' && store.state.chapter > 1 ? [{ label: 'Go north to Järnfors', run: () => life.travel('jarnfors') }] : []),
       ...(store.state.flags.weaves_taught ? [{ label: 'Shape and choose Weaves', run: () => weaves.open() }] : []),
       { label: 'Not now', run: () => undefined },
     ]);
   }
+}
+
+/** An evening in Runhem's hall: listening, until the wood is gone. Then the night. */
+function evening(): void {
+  life.sitDown();
+  inHall = true;
+  const listen = (knot: string) => {
+    const before = structuredClone(store.state);
+    dialogue.open(knot, () => {
+      if (life.eveningGoesOn(before)) return listen('evening.choose');
+      const taken = A.echoes(store.state).length > A.echoes(before).length;
+      hud.ask('', taken ? 'Nobody says anything after that. They go, and they do not turn their backs to you.' : 'The hall is dark, and it smells of smoke and wet wool. What you were told is in your journal, under People.', [
+        { label: 'Sleep until morning', main: true, run: () => sleep('morning') },
+        { label: 'Get up in the night', run: () => sleep('night') },
+      ]);
+    });
+  };
+  const sleep = (until: 'morning' | 'night') => {
+    inHall = false;
+    life.rest(until);
+  };
+  listen('evening');
 }
 
 function openJournal(): void {
@@ -247,7 +278,7 @@ function northward(): void {
 
 /** Chapter 2 is over: as far as the story is written, but not as far as she can walk. */
 function theEnd(): void {
-  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem. You can walk there, by day and by night, and meet its people, but what happens to them is not written yet. Your game is kept.', [
+  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem. You can walk there, by day and by night, meet its people and sit with them for three evenings, but what happens at night is not written yet. Your game is kept.', [
     { label: 'Go north to Runhem', main: true, run: () => life.travel('runhem') },
     { label: 'Stay in Järnfors a while', run: () => undefined },
     { label: 'Start over', run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
@@ -448,6 +479,7 @@ function frame(dt: number, whole = 0): void {
   whereabouts();
   // On the open moor the day drowns them out.
   const dim = place.map.numbers.moor === undefined ? 1 : 1 - 0.6 * light.sky[3];
+  if (inHall) return drawHall(dt);
   scene.fires = closest.map((f) => ({ ...f, r: f.r * dim }));
   const subject = busy() ? null : life.subject();
   hud.update(dt, subject?.name ?? null, busy());
@@ -468,6 +500,25 @@ function frame(dt: number, whole = 0): void {
     tracks: tracks.squares,
     effect: (id) => store.state.world.objects[id]?.effect?.kind ?? null,
   });
+}
+
+function drawHall(dt: number): void {
+  const s = store.state;
+  const left = tellingsLeft(s);
+  const bowl = s.flags.bowl_moved ? 'hers' : 'end';
+  const dpr = canvas.width / innerWidth;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hud.update(dt, null, true);
+  sound.setFireNearness(0.4 + 0.2 * left);
+  hall.draw(g, {
+    bench: TELLERS.map((who) => ({ who: who as Villager, hollow: s.npcs[who].hollowed })),
+    speaker: NPCS.find((n) => n.name === dialogue.speaker)?.id ?? null,
+    fire: Math.min(1, left / DEFAULT_TUNING.tellings),
+    coat: A.hasKeepsake(s, 'coat'),
+    bowl,
+    shunned: seenInRunhem(s),
+    guests: s.flags.dam_outcome === 'broken',
+  }, innerWidth, innerHeight, dt, clock);
 }
 
 function aiming(): Stir['aim'] {

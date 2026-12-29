@@ -15,9 +15,9 @@
 
 ## Status
 
-Chapters 1 and 2 can be played: Kallsjö, with the wolves on the ice road, and Järnfors, with its dam and the ways to save it or lose it. After them the road goes on to Runhem, the place of chapter 3. Its town and moor can be walked by day and by night, and its seven people can be talked to, but what happens to them is not written yet.
+Chapters 1 and 2 can be played: Kallsjö, with the wolves on the ice road, and Järnfors, with its dam and the ways to save it or lose it. After them the road goes on to Runhem, the place of chapter 3. Its town and moor can be walked by day and by night, its seven people can be talked to, and for three evenings Signe can sit in the hall and listen to what they tell. What happens at night is not written yet.
 
-The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapter 3 is being built in eight steps, and the first two are done: [docs/chapter-3-runhem.md](docs/chapter-3-runhem.md). All dialogue is a first draft.
+The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapter 3 is being built in eight steps, and the first three are done: [docs/chapter-3-runhem.md](docs/chapter-3-runhem.md). All dialogue is a first draft.
 
 ## How to play
 
@@ -33,7 +33,8 @@ The move from isometric pixel art to this look is finished: [docs/new-look.md](d
 
 - The game saves when Signe stops, and after every conversation.
 - Resting at home, at the inn in Järnfors or in Runhem's hall refills her Power and heals a wound.
-- In Runhem she can rest until morning, or only until it is dark. At night, follow the poles.
+- In Runhem she can sit down in the hall for the evening, three times. There is wood for three tellings, so she can't hear everyone. What she hears is in the journal, under People.
+- After the evening she can sleep until morning, or get up in the night. At night, follow the poles.
 - The dark, cracked ice doesn't bear her everywhere. Falling through costs a wound; the third sends her back to her last rest.
 - A spell costs nothing if nothing would come of it: the mark on the ground turns grey. With something after her, taking aim slows time down.
 - The wolves crouch before they leap. Step aside, open the ice under them, or push something into them. When half the pack is out of it, the rest run.

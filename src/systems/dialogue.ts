@@ -2,6 +2,7 @@ import { Story } from 'inkjs';
 import { KEEPSAKES, type KeepsakeId } from '../../content/data/keepsakes';
 import { NPCS, type NpcId } from '../../content/data/npcs';
 import * as A from '../state/actions';
+import { canTell, eveningsSat, goToBed, hear, tellingsLeft } from './evening';
 import { knitCost, restsLeft, saveDam, type DamRoute } from './dam';
 import type { GameStore } from '../state/store';
 
@@ -107,6 +108,9 @@ export class DialogueRunner {
     story.BindExternalFunction('carries_echoes', () => A.carriesEchoes(s()), true);
     story.BindExternalFunction('people_carried', () => A.echoes(s()).length, true);
     story.BindExternalFunction('known_before', () => s().chapters.some((c) => c.villageKnew), true);
+    story.BindExternalFunction('evening_number', () => eveningsSat(s()), true);
+    story.BindExternalFunction('tellings_left', () => tellingsLeft(s()), true);
+    story.BindExternalFunction('can_tell', (who: unknown) => canTell(s(), npc(who)), true);
     story.BindExternalFunction('has_domain', (d: unknown) => s().domains.includes(String(d) as never), true);
     story.BindExternalFunction('dam_rests', () => restsLeft(s()), true);
     story.BindExternalFunction('dam_cost', (route: unknown) => {
@@ -139,6 +143,12 @@ export class DialogueRunner {
         const anchor = A.availableAnchors(st).find((a) => a.kind === kind && (!id || ('id' in a ? a.id : a.npc) === id));
         return saveDam(st, t, route as DamRoute, anchor).ok;
       });
+    }, false);
+    story.BindExternalFunction('hear', (id: unknown) => {
+      this.store.update((st) => hear(st, String(id)));
+    }, false);
+    story.BindExternalFunction('go_to_bed', () => {
+      this.store.update((st) => goToBed(st));
     }, false);
     story.BindExternalFunction('keep_promise', (id: unknown) => {
       this.store.update((st) => A.keepPromise(st, String(id)));

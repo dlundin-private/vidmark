@@ -18,6 +18,7 @@ INCLUDE people/lilja.ink
 INCLUDE people/torvald.ink
 INCLUDE people/jarnfors.ink
 INCLUDE people/runhem.ink
+INCLUDE evenings.ink
 INCLUDE meetings.ink
 INCLUDE death.ink
 INCLUDE places.ink

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { PLACES } from '../../content/data/places';
 import type { GameState } from '../state/GameState';
 import { Camera } from '../look/camera';
+import { HEARD } from '../../content/data/heard';
 import { startChapterTwo } from '../systems/chapters';
+import { eveningsSat, heard, seenInRunhem, tellingsLeft } from '../systems/evening';
 import { isNight, lightOf } from './light';
 import { footOf, hides, makePlaces, WALK, wildHides } from './place';
 import { DT, game } from './play';
@@ -16,6 +18,7 @@ const poles = place.map.objects.filter((o) => o.type === 'road-pole');
 const ROADS = { south: [101, 107], moor: [108, 125], old: [126, 141] } as const;
 const along = ([a, b]: readonly [number, number]) => poles.filter((o) => o.id >= a && o.id <= b).sort((p, q) => p.id - q.id).map(footOf);
 
+const order = (id: string) => HEARD.findIndex((h) => h.id === id);
 const there = (prepare: (s: GameState) => void = () => undefined) => {
   const g = game((store) => store.update((s) => {
     startChapterTwo(s);
@@ -209,6 +212,43 @@ describe('days and nights in Runhem', () => {
       expect(Math.hypot(p.x - home.x, p.y - home.y), p.id).toBeLessThan(6);
     }
     g.talk('ylva');
+  });
+
+  it('lets her sit with them for three evenings, and remembers what she was told', () => {
+    const g = there();
+    expect(g.life.canSit).toBe(true);
+    for (const picks of [['Nils', 'Eskil', 'Ylva'], ['Ylva', 'Ragna', 'Hedda'], ['Ragna', 'Sten', 'Sten']]) {
+      if (picks[2] === 'Sten') expect(() => g.evening(picks)).toThrow('No "Sten"'); // one telling each, an evening
+      else g.evening(picks);
+      g.life.rest();
+      g.reload();
+    }
+    expect(heard(g.store.state).map((h) => h.id)).toEqual(['saint', 'tove', 'line', 'mother', 'count', 'names', 'goat_call', 'feet'].sort((a, b) => order(a) - order(b)));
+    expect(g.life.canSit).toBe(false);
+    expect(g.life.beforeRest).toContain('not written yet');
+  });
+
+  it('cannot be sat down in at night, and a reload in the middle of an evening begins the evening again', () => {
+    const g = there();
+    g.rest();
+    g.life.sitDown();
+    g.reload();
+    expect(eveningsSat(g.store.state)).toBe(0);
+    g.life.rest('night');
+    expect(g.life.canSit).toBe(false);
+  });
+
+  it('has no secrets: what she takes in the hall is seen, and she hears one of them from the door after that', () => {
+    const g = there();
+    g.evening(['Nils', 'Take everything from someone', 'Nobody', 'Take everything from someone', 'Ylva', 'Let it be', 'Take everything from someone', 'Ylva', 'Take everything']);
+    const s = g.store.state;
+    expect(s.npcs.ylva.hollowed).toBe(true);
+    expect(s.domains).toContain('thought');
+    expect(tellingsLeft(s)).toBe(0);
+    expect(seenInRunhem(s)).toBe(true);
+    g.life.rest();
+    g.evening(['Eskil']);
+    expect(heard(g.store.state).map((h) => h.id).sort()).toEqual(['count', 'feet']);
   });
 
   it('is only on the way once chapter 2 is over', () => {
