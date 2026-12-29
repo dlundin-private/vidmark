@@ -1,6 +1,12 @@
-# Chapter 3: Runhem — what is decided
+# Chapter 3: Runhem — design draft
 
-29 December 2026 · Questions by Claude, answered by Daniel
+29 December 2026 · Draft by Claude for Daniel to review
+
+Only the table **Decided** is settled, along with what [design.md](design.md) and [decisions.md](decisions.md) already say. **Everything else here is a draft by Claude**: names, people, quests, numbers and texts. It stands until Daniel changes it.
+
+## The chapter in short
+
+Signe comes to a town that keeps everything in its head and is losing it. She stays three nights. In the evenings she sits in the hall and listens. At night, those who have been reached by Maren get up and walk north, and Signe goes out in the snow to call them back with what they told her. The one who gives her a home, and the last kind of magic, is the last to walk.
 
 ## Decided (Daniel, 29 December 2026)
 
@@ -19,16 +25,223 @@ Daniel chose the suggestion (**a**) in all ten questions. These are now design. 
 | 9 | Leaning on people | A choice that looks harmless and always works. The game says nothing about it until chapter 4 |
 | 10 | Lilja's trace | The hall tells her story about learning to swim. Without *the swim*, Signe doesn't know whose it is |
 
-## What was decided before
+## The town
 
-From [design.md](design.md) and [decisions.md](decisions.md):
+**Runhem** lies on a high, open moor, two days north of Järnfors: a long hall, a dozen turf-roofed houses around it, and poles with rags on them to show the road in snow. No signs, no names on doors or graves, no ledger. The Tithe-collector has to ask.
 
-- Runhem is the region of storytellers and keepers of Thought. The **Keystone** there holds Thought, since Signe started with Craft and Järnfors gave Kin. She can ask, bargain or take.
-- **Maren** got this domain the only right way: Ansgar, a storyteller who loved her, offered freely. With all three domains she could no longer tell whether his love was real, so she burned her memory of ever getting a free gift.
-- The crisis is **the beloved**: accept, refuse, or keep it at a distance. Whether you ever know if it is real depends on chapter 4.
-- All three domains let you reach into a whole person and make them *want* to give.
-- When Signe starts gaining domains, Maren notices. She speaks through people who believe they chose her.
-- A possible hook, not decided: the stranger who gave Signe the coat was Ansgar, who is now old and a key figure in chapter 4.
+**Why nothing is written:** Runhem holds that a thing written down is a thing nobody needs to remember. They are proud of it. It has also left them with nothing to check against.
+
+**What is wrong:** the Tithe has taken stories for years. When someone loses one, the others help to fill the hole, kindly, and what they fill it with is the story everybody still knows: Saint Maren's. More and more memories in Runhem have her in them. A wedding, a drowned son and a feud about a well now end with the same sentence:
+
+> *"And it was no trouble to give."*
+
+That sentence is the chapter's thread. Those who walk say it. Torvald's bedtime story ends with it too: with *the story* kept, Signe hears where it comes from. With it burned, she doesn't.
+
+**The region's question:** how do you know a gift is a gift?
+
+## The people
+
+| Who | Role | Domain | What Signe can hear from them | What calls them home |
+| --- | --- | --- | --- | --- |
+| **Ylva**, about fifty | Keeps the hall, and other people's stories for them | Thought | Her daughter Tove went north last winter. Ylva had told her the saint's story, and Tove believed it | Tove's place at the table |
+| **Ragna**, over seventy | Law-teller: who owns what, who promised whom | Thought | The only line of the law she made up herself, to spare a neighbour | That line |
+| **Eskil**, ten | Ragna's grandson, learning the law by heart | Thought | He counts poles when he is afraid. There are forty-one | The count |
+| **Sten**, sixty | Digs the graves, and says the names of the dead each evening | Craft | One grave he no longer has a name for. He says "and one more" | The name, once Signe has found it |
+| **Hedda** and **Nils**, about forty | Keep goats at the edge of town | Kin | They remember their son's death differently, and no longer speak of it | Hedda: the goat-call. Nils: what the boy really said |
+| **Vidar**, thirty | Leads Kronvall's wardens at the north mark | Craft | Nothing, by day: he keeps away from the hall | He was born here, and walked himself, once |
+
+If the dam broke in Järnfors, some of its people have come here too. There are then more walkers each night than Signe can reach.
+
+## An evening, a night, a morning
+
+Three times over. An evening and a night together are meant to take 10–15 minutes.
+
+**The day and evening.** Signe walks freely in the town: quests, repairs, talk. When she sits down in the hall, the evening begins, and there is time for **three tellings** before the fire is out. Listening to someone takes a telling. Asking for an Offering takes one too. Taking everything takes no time at all, as in One Night.
+
+**The night.** She wakes to an open door and footprints. This night's walkers are strung out along the poles toward the north mark, where a sled with lanterns waits. Whoever reaches it is gone.
+
+- **Calling:** within reach of a walker, Signe picks one of the things she has heard. The right one, and they stop, look at their feet, and ask why they are out. She has to be told things to have them, so who she listened to decides who she can call.
+- **A wrong one** costs time: they turn around, smile, and walk on a little faster.
+- **There is no clock on the screen.** How far they are from the lanterns is the clock.
+
+| Night | Who walks |
+| --- | --- |
+| 1 | Nils, and two neighbours whom the hall-bell is enough for: the night that teaches how it works |
+| 2 | Ragna and Sten, on different roads, and Eskil after his grandmother |
+| 3 | Everyone not yet called home, and Ylva |
+
+**The morning.** Those who are home don't remember it. Those who are gone have an empty place on the bench, and the others already tell it as something fine. What Signe sees in the morning is the result; nobody counts it for her.
+
+## The ways through a night
+
+| Way | What Signe does | What it costs |
+| --- | --- | --- |
+| **Asking** | Calls them with what she has heard | Evenings: she can't hear everyone |
+| **Preparing** | Mends the hall-bell and the wind-torn poles by day, shuts the north gate with Strengthen, leaves a Weave on the road | Time and Weave slots. It slows them; it calls nobody |
+| **Kin** | Calms a walker, who then stands still for a while | Power |
+| **Spending herself** | Burns a Keepsake by telling it aloud in the snow. Everyone who can hear it turns around, that night | The Keepsake |
+| **Taking** | A Hollow walks nowhere | A Hollow, an Echo, the hunger. +10 Power |
+| **Letting them go** | Nothing. They say that they want to | They are gone |
+
+The last one is meant to be a real question. They are calm, they are not in pain, and they ask her to let go of their sleeve.
+
+**Failing is allowed.** If nobody is called home, the hall stands empty on the fourth morning with the fire still in, and the road north is open.
+
+## Ylva
+
+The first person who asks Signe if she has eaten.
+
+- **What she remembers for others:** people come to her to hear their own lives. She has begun to notice that she can't tell which parts she filled in.
+- **Fear:** being believed. Tove walked because of a story Ylva told well.
+- **Debt:** she tells the saint's story the way Kronvall wants it told. In return, the Tithe is light and no children are taken from Runhem. She has not told the town of the bargain.
+
+**The home (decided: not a romance).** The first evening there is an empty place on the bench, with a bowl, and nobody sits there. The second evening Ylva moves the bowl to Signe. The game doesn't say whose place it is; Eskil will, if asked.
+
+### How Signe gets Thought
+
+| Way | How | What follows |
+| --- | --- | --- |
+| **Ask** | Once Ylva trusts her (she has called someone home, listened to Ylva, and emptied nobody here), on the second or third evening | Ylva gives her last evening with Tove. She still lays the place, now for Signe, and no longer knows that it was ever anyone else's |
+| **Bargain** | With less trust, if Signe has kept a promise before | The same gift, for a promise: if you find Tove in Kronvall, tell her that it was only a story. Kept for chapter 5 |
+| **Take** | At any time | Thought, +10 Power, everyone's stories. The hall has nobody to ask any more, and people begin to lose track of who they are |
+| **Leave** | Never asks | Runhem goes on, and chapter 4 has to offer Thought once more |
+
+So her love may be for Signe, or it may be Tove's, with the name gone. Nobody can say which, and Signe is the one who took the name away.
+
+### The third night
+
+Ylva walks. **What would have called her home is Tove's place at the table, and if she gave that to Signe, it is no longer in her.**
+
+| If Signe | Then |
+| --- | --- |
+| has the memory and Thought | *Remind* gives it back to Ylva for as long as it takes to turn around. By morning it is gone again |
+| never asked for it | Tove's name is enough |
+| leans on her | It works at once. Ylva comes home, and says that it was no trouble |
+| burns *the coat* there, aloud | It works: someone once gave without asking for anything |
+| took everything from her | She sits in the hall. Eskil is the last to walk instead |
+| does nothing | She goes to look for Tove, happily, without knowing whom she is looking for |
+
+**Maren speaks here, once,** through Ylva (or Eskil), before Signe has turned them around. She is kind, and tired. She says that nobody has made them walk. She asks if it is heavy, all that Signe carries. Then she asks what Signe is called. The player may answer, not answer, or ask her the same. She takes a while, and says that people call her many things.
+
+### The last morning: the beloved
+
+Ylva asks Signe to stay the winter.
+
+| Answer | What it does |
+| --- | --- |
+| **Accept:** "I'll come back" | A promise, for chapter 5. The bowl is on the table in the ending film |
+| **Refuse:** "It isn't my place" | Ylva puts the bowl away herself. Signe carries nothing from it, and owes nothing |
+| **Keep it at a distance:** gone before she wakes | Ylva goes on laying the place |
+
+## Ansgar and Maren here
+
+**What happened (never told straight):** Ansgar kept this hall a century ago. He loved Maren, and gave her his domain when she had only two. After that she couldn't know, so she burned the memory of ever getting a free gift. He stayed behind with someone who didn't know why he looked at her.
+
+What Signe finds, each piece from someone with a reason to tell it wrong:
+
+- **The hall's version:** the saint came, the teller gave, *and it was no trouble to give.*
+- **Ragna's law** has a line that nobody understands: *what is given before the third gift is given.* It is about a well now. It was once about Maren.
+- **A peg by the door** with nothing on it, worn smooth. "His coat hung there. He gave it to a child, they say. He was always giving it to someone." With *the coat* kept, Signe looks at the peg for a while. With it burned, it is a peg.
+- **Is he dead?** Sten has no grave for him. Ragna says that he owns a chair. Eskil says that he comes by in the spring.
+
+**Mirror:** *the coat* is this chapter's Keepsake, as *the swim* was in Järnfors.
+
+## Lilja's trace
+
+She came through with the sled some days ago and sat an evening in the hall, where everyone who comes in owes a story. She told how she learned to swim. They tell it still, and Eskil tells it best.
+
+- **With *the swim*:** Signe knows it is hers, and hears what is already wrong. In their telling, nobody lets go.
+- **With it burned:** a pretty story about two sisters.
+- **If Lilja was hollowed:** a girl sat there and told nothing, and Ylva told one for her.
+- By the third evening, somebody has given it the usual last line.
+
+## The side quests
+
+Each can be finished by hearing, by magic or by taking. Each changes the town and gives Signe something to call with.
+
+### 1. And one more (Sten)
+
+Sten says the names of the dead each evening, and has lost one. *Find it:* a cairn on the moor to Mend, a line in Ragna's law about who owns the plot, and Ylva, who knows and doesn't want to say: it is a girl whom Kronvall took in the years before the bargain. *Ends with* the name said aloud in the hall, or a made-up one, or silence. *Changes:* stones with marks on them, the first writing in Runhem, if Signe shows him how. *Offering:* the first grave he dug.
+
+### 2. What the boy said (Hedda and Nils)
+
+Their son went through the ice nine years ago. Hedda remembers that he called for her. Nils remembers that he said nothing. One of them has had the hole filled in, and it ends with the usual line. *Find it:* the place by the tarn, the goat-bell in the reeds, and what Hedda's hands know (Kin's Sense). *Ends with* the truth, one version for both, or leaving them be. *Changes:* one chimney smoking or two. *Offering:* Hedda's goat-call, or Nils' silence.
+
+### 3. The law-teller's line (Ragna)
+
+Two neighbours claim the same well, and Ragna's law now says both. She knows that one line in the law is her own invention, and can't tell any more which. *Find it:* have Eskil recite it as he learned it last year, and compare. *Ends with* her saying so in the hall, or Signe choosing the line, or Eskil becoming law-teller too early. *Changes:* a fence, or none. *Offering:* the line itself.
+
+## Thought
+
+Each costs Power and is aimed like Kin. Numbers are starting values.
+
+| Ability | Among people | In a fight | Power |
+| --- | --- | --- | --- |
+| **Send** | A sound or a sight in someone's mind: they look, or go to see | A foe goes for where Signe isn't, once | 1 |
+| **Frighten** | Someone leaves, and avoids the place until the next rest | Foes within reach keep away for 5 seconds | 2 |
+| **Read** | What they are keeping quiet about: opens a question to ask | Shows where each foe will go next | 1 |
+| **Remind** | For a moment gives back something faded or given. Never works on a Hollow | Makes a warden stop: they were someone before | 2 |
+
+**One mixed Weave** in this chapter: Craft + Thought, *a pole that calls*. A road-pole that says one thing Signe has heard to whoever passes it. It is the prepared player's answer to the third night.
+
+### Leaning on people (decided: looks harmless)
+
+Once Signe holds Thought, each *Ask* has a neighbour: *Ask, and lean on it a little*. 1 Power, always works. The journal calls what it gives an Offering, and it counts in full.
+
+The game says nothing. But there is one thing to notice: **everyone whom Signe leans on answers with the same words.** *It's no trouble.*
+
+## The fight: the wardens
+
+At the north mark, on the second or third night: Vidar and two others, with staffs and lanterns, by a sled. They don't chase anyone. They stop those who try to turn a walker back.
+
+- **How:** live, by the rules of the wolves and the cramp-thieves. A staff raised is a blow coming. Weaken the sled's runners, push a crate, Calm one, Send one after a lantern. Two down, and the third gives up.
+- **Avoid it:** call everyone home before they get that far; put the lanterns out so that the sled can't be found; or call Vidar. He was one who walked. Sten still says his name each evening, among the dead.
+- **After:** spare, ask, or take. If he is called, he goes in to the hall and stands by the door, and someone moves up on the bench.
+- **Restrained:** nobody dies here.
+
+## What earlier choices do here
+
+| Before | In Runhem |
+| --- | --- |
+| Hollowed people | The Echoes talk in the hall while she tries to listen. With three or more, one of the three tellings each evening is lost to them |
+| The village or the city knew | A song about "the girl from the lake" has got here first. Nobody sits beside her on the first evening |
+| Brita was told the truth, or a lie | Signe's own story in the hall, on the first evening, is about it. The town retells it as she told it |
+| Edda: asked, bargained, taken | With Kin, Sense shows that Ylva's care is warm. If Edda was emptied, her Echo says what warmth can also be |
+| No Kin | Ylva's Thought is only her second domain, and chapter 4 is further away |
+| The dam broke | People from Järnfors sleep in the hall, and walk too |
+| Promises kept | Ylva's bargain needs one |
+| *Why you left* burned | Told in the hall, Signe's reason for travelling has a hole in it. Somebody helps her to fill it |
+
+That last one is the only time the game does to Signe what it has done to the town.
+
+## The end of the chapter
+
+After the third night and the morning, the road north is open. The film: the hall as she left it (full, thinned or empty); the bowl; who gave, and who was leaned on, shown as the same thing; the poles going by; and Gråslätten, the grey plain, with rows of something on it that aren't trees.
+
+## What to build
+
+**One map**, about 72 × 88 squares: the hall and the houses in the south, the poles, the tarn, the graves and the cairn on the moor, the north mark at the top. By day and by night it is the same map in different light.
+
+| Step | What | Done when |
+| --- | --- | --- |
+| 1 | The town and the moor, by day and by night | It can be walked on a phone, and the poles can be followed in the dark |
+| 2 | Seven people, their talk, and what earlier choices change | Everyone has a first conversation |
+| 3 | The evening in the hall: three tellings | What was heard is in the journal, ready to call with |
+| 4 | Walkers and calling | The first two nights can be played, and lost |
+| 5 | Ylva, Thought and leaning | Ask, bargain, take and leave can all be played |
+| 6 | The three quests | Each can be ended in at least two ways |
+| 7 | The wardens, the third night and Maren | The chapter can be played to its last morning |
+| 8 | The mixed Weave, the film, and tests that play the chapter in several ways | A test plays it asking, taking, spending and doing nothing |
+
+Step 4 is the one to judge first. If calling people home isn't good to play with two walkers and no story around it, the rest won't save it.
+
+## What it must answer
+
+- [ ] Is it hard to choose whom to listen to?
+- [ ] Does the player ever let a walker go because they asked to?
+- [ ] Does the player lean on someone without thinking about it?
+- [ ] Does anyone notice the sentence?
+- [ ] Is Ylva's place at the table hard to leave?
 
 ## The questions, as they were asked
 
@@ -111,7 +324,3 @@ This is the heart of Maren's fall: asking became making, and she did not notice.
 - **a. (suggested) A story she told.** She passed through some days ago and told the hall about learning to swim. They tell it still, a little wrong already. With *the swim* burned, Signe hears a pretty story about two sisters, and thinks no more of it. If Lilja was hollowed, there was a girl who sat in the hall and told nothing.
 - **b.** Signe sees her: among those waiting for the sled, too far away to reach.
 - **c.** Nothing: Runhem has lost her trace, and that is what hurts.
-
-## What the answers lead to
-
-Still to be drafted: the people and their quests, the map, what earlier choices change here, and the order to build it in. Those are for Daniel to approve.
