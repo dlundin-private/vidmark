@@ -300,6 +300,23 @@ Drafts by Claude, open to change:
 - **Not built:** mending wind-torn poles, and leaving a Weave on the road. Craft has nothing to hold on to in snow.
 - **Left for step 7:** the third night. After the third evening she sleeps until morning.
 
+### Step 5, done 29 December 2026
+
+Ask, bargain, take and leave can all be played, and Thought can be used. The rules are in `src/systems/thought.ts`, the abilities in `content/data/thought.ts`, and all the words in `content/ink/thought.ink`. Daniel chose to build this before the first two nights had been played.
+
+Drafts by Claude, open to change:
+
+- **When Ylva gives:** at the end of the second or third evening, when the others have gone. It costs no telling. *Ask* needs three things: Signe has listened to Ylva once, somebody has come home on a night, and nobody in Runhem has been emptied. *Bargain* is offered without the first two, to someone who has kept a promise.
+- **Afterwards** Ylva believes that the place on the bench was always Signe's. Asked about Tove, she says that it is a nice name.
+- **What is given is gone from them.** Ylva can't tell about Tove any more. If Signe leans on Ragna, Eskil or Hedda she gets the very memory that would have called them home, and calling with it no longer works. *Remind* does.
+- **Leaning** costs 1 Power and is offered with everyone who has something to give, in Kallsjö and Järnfors too, even when they have lost faith in her. The five in Runhem can also just be asked. They say no for now, each with a reason that points to their quest (step 6).
+- **Leaning on someone who walks** sends them home, whoever they are, Sten and the people from Järnfors included. The game keeps count of whom she has leaned on, for chapter 4, and shows nothing.
+- **Send:** someone goes six squares off to see, and comes back. Someone who walks stops for six seconds.
+- **Frighten:** someone keeps ten squares away until she has rested, and can't be talked to. It finds nothing to hold on to in those who walk.
+- **Read:** opens one question for each person, once. On the road it shows where to look for what would call them.
+- **Remind** works on those who have given her a memory, and on Nils and Vidar, who have lost one. It turns Nils round on the road. Sten's missing name is left for step 6.
+- **In a fight** all four work as in the table, by the rules of the wolves. There is nobody left to fight in chapter 3 until the wardens come (step 7), so this has only been tried in tests.
+
 Built in this order (Daniel). Step 4 is where the chapter shows if it is good to play: after it, stop and play the first two nights before going on.
 
 ## What it must answer

@@ -73,6 +73,24 @@ export const DEFAULT_TUNING = {
   /** Seconds something calmed in a fight stands still. */
   kinCalmSeconds: 6,
 
+  // --- Thought (chapter 3; drafts) ---
+  thoughtSendCost: 1,
+  thoughtFrightenCost: 2,
+  thoughtReadCost: 1,
+  thoughtRemindCost: 2,
+  /** Power for asking someone and leaning on it. It always works. */
+  leanCost: 1,
+  /** How far off people go to see what she sent them, and how long they stand there; how far the frightened keep away. */
+  sendsAway: 6,
+  sentSeconds: 12,
+  frightensAway: 10,
+  /** Seconds someone who walks looks round for what she sent them. */
+  walkerSendSeconds: 6,
+  /** In a fight: how near she must be to frighten them, for how long they back off, and how long she sees where they are going. */
+  frightenReach: 5.5,
+  frightenSeconds: 5,
+  readSeconds: 12,
+
   // --- The dam crisis (chapter 2) ---
   /** Rests between the flood-bell and the break (Daniel: three). */
   damRests: 3,

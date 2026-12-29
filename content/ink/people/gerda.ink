@@ -64,5 +64,6 @@
     ** [Refuse] Signe: Keep it, Gerda. Tell it to someone else.
         Old Gerda: There's nobody else who listens.
         -> talk
+* {can_lean("gerda")} [Ask, and lean on it a little] -> leaned_on("gerda", "Old Gerda")
 + {not carries_echoes()} [Take everything] -> take_everything("gerda", "Old Gerda")
 + [Leave] -> END

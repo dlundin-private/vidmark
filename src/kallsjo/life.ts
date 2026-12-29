@@ -1,6 +1,7 @@
 import { ECHO_INTERVAL_MS, MEETING_INTERVAL_MS, PERSON_IDLE_MS, PERSON_WALK_MS_PER_TILE } from '../config';
 import { MEETINGS } from '../../content/data/meetings';
 import type { KinAction } from '../../content/data/kin';
+import type { ThoughtAction } from '../../content/data/thought';
 import { NPCS, peopleOf, type NpcId, type SpotName } from '../../content/data/npcs';
 import { PLACES } from '../../content/data/places';
 import type { Tile } from '../state/tile';
@@ -16,6 +17,8 @@ import { damOutcome, flood, restInJarnfors, restsLeft, type DamOutcome } from '.
 import type { DialogueRunner } from '../systems/dialogue';
 import { castKin } from '../systems/kin';
 import { PeopleSim } from '../systems/people';
+import { findPath } from '../systems/pathfinding';
+import { castThought, frightenedFlag, offeringOf, talkKnot } from '../systems/thought';
 import { questsWouldChange, updateQuests, view as questView } from '../systems/quests';
 import { afterKnut, FLAG_THIEVES, letThievesGo, thievesDue, thievesStopped } from '../systems/thieves';
 import type { MapObject } from '../systems/tiledMap';
@@ -26,7 +29,7 @@ import type { GameState } from '../state/GameState';
 import { canSit, goToBed, present, sitDown, TELLERS, tellingsLeft } from '../systems/evening';
 import { beginNight, canRing, emptied, endNight, fateOf, FLAG_RUNHEM_NIGHT, gateHeld, HALL_BELL, keepWalk, nightDue, reached, ringBell, turned, walking, wasAloud, wasHeld } from '../systems/night';
 import { isNight } from './light';
-import { aim, aimKin, type Aimed, type Caster, type KinAimed, type Magic } from './magic';
+import { aim, aimKin, aimThought, type Aimed, type Caster, type KinAimed, type ThoughtAimed, type Magic } from './magic';
 import { onRoute, PLANKS, type Place } from './place';
 import { roads, Walkers, type Walker } from './walkers';
 import { floodSquares } from './water';
@@ -141,6 +144,8 @@ export class Life {
   walkers: Walkers | null = null;
   /** Seconds until she sees that there is nobody left on the road; null if she has, or nobody was. */
   private quietIn: number | null = null;
+  /** Where Thought has sent someone, and for how long yet; the frightened stay there until she has rested. */
+  private readonly driven = new Map<NpcId, { to: Tile; left: number }>();
   /** Who is after her, while they are. */
   foes: Foes | null = null;
   /** Seconds before anything can bite her again. */
@@ -206,6 +211,8 @@ export class Life {
     store.update((s, t) => A.sketchSeen(s, [start], t.sightRadius, map, map.places));
     if (walking(store.state).length > 0) this.theyWalk();
     this.applyMoves();
+    // Frightened before a reload: they still keep away.
+    for (const p of this.people) if (store.state.flags[frightenedFlag(p.id)]) this.drive(p.id, store.tuningValues.frightensAway, Infinity);
     this.followPeople(0);
     if (A.hasFallen(store.state, store.tuningValues)) this.die();
     // Kept in the middle of it: those that were left are still out there.
@@ -267,7 +274,7 @@ export class Life {
     let who: Person | null = null;
     let near = TALK;
     for (const p of this.people) {
-      if (this.away(p.id)) continue;
+      if (this.away(p.id) || this.store.state.flags[frightenedFlag(p.id)]) continue;
       const d = Math.hypot(p.x - s.x, p.y - s.y);
       if (d < near) [who, near] = [p, d];
     }
@@ -285,6 +292,11 @@ export class Life {
     return best.rest && !best.broken
       ? { kind: 'rest', thing: best, name: best.type === 'house' ? 'Rest at home' : best.type === 'inn' ? 'Rest at the inn' : best.type === 'longhall' ? 'Rest in the hall' : 'Rest here' }
       : { kind: 'look', thing: best, name: LOOKS[best.inspect!] ?? 'Look closer' };
+  }
+
+  /** The knot a conversation with someone begins at. */
+  talkOf(who: NpcId): string {
+    return talkKnot(this.store.state, who);
   }
 
   /** Signe starts talking to someone. Returns what to do when the conversation is over. */
@@ -325,7 +337,7 @@ export class Life {
     const { tell } = this;
     const { domains } = this.store.state;
     if (domains.length <= before) return;
-    if (domains.at(-1) === 'thought') tell.announce('A new domain: Thought', 'You can feel what goes on in other people now, like voices through a wall. What you can do with it is not written yet.');
+    if (domains.at(-1) === 'thought') tell.announce('A new domain: Thought', 'You can feel what goes on in other people now, like voices through a wall. Thought is beside your Craft.');
     else tell.announce('A new domain: Kin', 'You can feel the living now the way you feel the made: how they hold, and where they hurt. Kin is beside your Craft.');
     tell.sound('chime');
   }
@@ -347,6 +359,7 @@ export class Life {
    */
   eveningGoesOn(before: Readonly<GameState>): boolean {
     const { store, tell } = this;
+    this.newDomain(before.domains.length);
     const taken = TELLERS.find((id) => store.state.npcs[id].hollowed && !before.npcs[id].hollowed);
     if (!taken) return tellingsLeft(store.state) > 0;
     const witness = present(store.state)[0];
@@ -355,7 +368,6 @@ export class Life {
       goToBed(s);
     });
     tell.sound('hollow');
-    this.newDomain(before.domains.length);
     return false;
   }
 
@@ -425,6 +437,8 @@ export class Life {
     const night = store.update((s, t) => restInJarnfors(s, t));
     this.save();
     store.saveRestPoint();
+    this.driven.clear();
+    this.movesAt = -1;
     if (ending) return this.endChapter();
     if (endingTwo) return this.endSecondChapter();
     if (night) return this.damNight(night);
@@ -741,7 +755,8 @@ export class Life {
   }
 
   /** Who or what Kin would reach if she aimed it there. */
-  aimAny(spell: Magic, x: number, y: number): Aimed | KinAimed {
+  aimAny(spell: Magic, x: number, y: number): Aimed | KinAimed | ThoughtAimed {
+    if ('thought' in spell) return aimThought(this.caster, spell.thought, this.foes?.all ?? [], x, y, this.walkers?.all);
     return 'kin' in spell ? aimKin(this.caster, spell.kin, this.foes?.all ?? [], x, y, this.walkers?.all) : this.aim(spell, x, y);
   }
 
@@ -779,11 +794,92 @@ export class Life {
     return 'done';
   }
 
+  /** Uses Thought on somebody. */
+  private castThought(spell: { thought: ThoughtAction }, x: number, y: number): CastResult {
+    const { store, tell, signe: s } = this;
+    const t = store.tuningValues;
+    const at = aimThought(this.caster, spell.thought, this.foes?.all ?? [], x, y, this.walkers?.all);
+    if (!at.plan.ok) {
+      tell.say(at.plan.reason, 3000);
+      return 'nothing';
+    }
+    const { thought, foe, walker } = at.plan;
+    const { action, target } = thought;
+    const have = A.availablePower(store.state);
+    if (have < thought.cost) {
+      tell.say(`That needs ${thought.cost} Power. You have ${have}.`, 4000);
+      return 'short';
+    }
+    store.update((st) => castThought(st, thought));
+    const words = (knot: string) => this.lines.linesOf(knot).map((l) => l.text).join(' ');
+    let message = '';
+    if (target.kind === 'person') {
+      const { id } = target;
+      const name = nameOf(id);
+      const stays = NPCS.find((n) => n.id === id)!.wander.radius === 0;
+      if (action === 'read') message = words(`read_${id}`);
+      else if (action === 'remind') message = ['ylva', 'nils', 'vidar'].includes(id) ? words(`remind_${id}`) : `${offeringOf(id)}. For a moment ${name} has it again. You see it come, and you see it go.`;
+      else if (action === 'send') message = !stays && this.drive(id, t.sendsAway, t.sentSeconds) ? `${name} turns round, as if somebody had called, and goes to see.` : `${name} looks round, as if somebody had called.`;
+      else message = this.drive(id, t.frightensAway, Infinity) ? `${name} looks at the snow behind you, and backs away from it. They won't come here again before you have rested.` : `${name} has nowhere to go. They turn their face away from you.`;
+    } else if (walker) {
+      if (action === 'send') {
+        walker.hold = t.walkerSendSeconds;
+        message = 'They stop, and look round for whoever it was.';
+      } else if (action === 'read') message = words(`read_walk_${walker.def.npc ?? (walker.def.gorge ? 'gorge' : 'neighbour')}`);
+      else {
+        this.walkers!.turn(walker);
+        const given = store.state.npcs[walker.def.npc!].offered;
+        message = given ? 'You put it back where it was. They stop, and look about them, and turn round. By morning it will be yours again.' : 'You find the place where it has been smoothed over, and open it. He stops. "He was here," he says, and turns round to look.';
+      }
+    } else if (foe) {
+      const thief = this.foes!.kind === 'thief';
+      if (action === 'send') {
+        this.foes!.fool(foe, s);
+        message = thief ? 'He hears you behind him.' : 'It hears you behind it.';
+      } else if (action === 'frighten') {
+        this.foes!.frighten(s, t.frightenReach, t.frightenSeconds);
+        message = 'They see something where you stand, and it is not you. They back off.';
+      } else {
+        this.foes!.read(t.readSeconds);
+        message = 'You know what they mean to do, a little before they do.';
+      }
+    }
+    s.face = Math.atan2(at.y - s.y, at.x - s.x);
+    tell.spell(spell, at);
+    tell.sound('echo');
+    tell.say(message, action === 'read' || action === 'remind' ? 9000 : 5000);
+    this.save();
+    return 'done';
+  }
+
+  /** Someone goes away from her, as far as there is a way to go. False if there is nowhere. */
+  private drive(id: NpcId, far: number, seconds: number): boolean {
+    const { signe: s, world, place } = this;
+    const p = this.people.find((q) => q.id === id)!;
+    const from = this.sim.tileOf(id);
+    const way = Math.atan2(p.y - s.y, p.x - s.x);
+    const grid = { width: place.w, height: place.h, isBlocked: (x: number, y: number) => world.isBlockedForPeople(x, y) || world.isDangerousIce(x, y, false) };
+    for (const r of [far, far * 0.75, far * 0.5]) {
+      for (const off of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) {
+        const to = { x: Math.floor(p.x + Math.cos(way + off) * r), y: Math.floor(p.y + Math.sin(way + off) * r) };
+        if (to.x < 1 || to.y < 1 || to.x >= place.w - 1 || to.y >= place.h - 1 || place.isWater(to.x + 0.5, to.y + 0.5)) continue;
+        const path = findPath(grid, from, to);
+        // Round three houses is not "away".
+        if (!path || path.length === 0 || path.length > r * 2.5) continue;
+        this.driven.set(id, { to, left: seconds });
+        this.applyMoves();
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** Casts a spell at a place. If nothing would come of it, it costs nothing. */
   cast(spell: Magic, x: number, y: number): CastResult {
     const { store, tell, place } = this;
     if (this.fallen) return 'nothing';
     if ('kin' in spell) return this.castKin(spell, x, y);
+    if ('thought' in spell) return this.castThought(spell, x, y);
     const at = this.aim(spell, x, y);
     if (!at.plan.ok) {
       tell.say(at.plan.reason, 3000);
@@ -1163,6 +1259,11 @@ export class Life {
         return lines.length === 0 ? 0 : this.tell.speak(lines.map((l) => ({ who: NPCS.find((n) => n.name === l.speaker)?.id ?? m.a, text: l.text })));
       },
     });
+    for (const [id, d] of this.driven) {
+      d.left -= dt;
+      if (d.left <= 0) this.driven.delete(id);
+      if (d.left <= 0) this.movesAt = -1;
+    }
     if (this.version !== this.movesAt) this.applyMoves();
     this.followPeople(dt);
     this.updateEchoes(dt, busy);
@@ -1205,6 +1306,11 @@ export class Life {
     const v = questView(this.store.state);
     for (const p of this.people) {
       const def = NPCS.find((n) => n.id === p.id)!;
+      const driven = this.driven.get(p.id);
+      if (driven) {
+        this.sim.moveTo(p.id, driven.to, driven.left === Infinity ? 1 : 0, false);
+        continue;
+      }
       const o = this.place.map.objects.find((q) => q.npc === p.id)!;
       const move = def.moves?.find((m) => m.when(v));
       const spot = move ? this.spot(move.to) : null;

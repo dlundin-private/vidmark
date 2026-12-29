@@ -1,11 +1,13 @@
 import { ACTIONS } from '../../content/data/craft';
 import { KIN_ACTIONS } from '../../content/data/kin';
+import { THOUGHT_ACTIONS } from '../../content/data/thought';
 import type { Tuning } from '../../content/data/tuning';
-import { CRAFT, KIN, svg } from '../look/icons';
+import { CRAFT, KIN, svg, THOUGHT } from '../look/icons';
 import * as A from '../state/actions';
 import type { GameState, SavedWeave } from '../state/GameState';
 import { plainSpell, spellCost, weaveSpell } from '../systems/craft';
 import { hasKin } from '../systems/kin';
+import { hasThought } from '../systems/thought';
 import type { Magic } from './magic';
 
 // The spells at her fingertips, worked the way One Night's are: tap one and
@@ -17,6 +19,9 @@ interface Slot {
   button: HTMLButtonElement;
   spell: Magic;
 }
+
+type Kind = 'Craft' | 'Kin' | 'Thought';
+const kindOf = (s: Magic): Kind => ('kin' in s ? 'Kin' : 'thought' in s ? 'Thought' : 'Craft');
 
 export interface BarHooks {
   /** Aiming began, changed or stopped. */
@@ -53,11 +58,12 @@ export class SpellBar {
     this.hooks.aiming(this.spell);
   }
 
-  /** On a narrow screen there is room for one kind at a time: Craft, or Kin. */
-  private show(kin: boolean): void {
-    this.root.classList.toggle('show-kin', kin);
-    this.root.querySelectorAll('.kinds button').forEach((b, i) => b.setAttribute('aria-pressed', String(kin === (i === 1))));
+  /** On a narrow screen there is room for one kind at a time: Craft, Kin or Thought. */
+  private show(kind: Kind): void {
+    this.root.dataset.kind = this.shown = kind;
+    this.root.querySelectorAll('.kinds button').forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === kind)));
   }
+  private shown: Kind = 'Craft';
 
   /** Puts away what she was about to cast. */
   clear(): void {
@@ -69,18 +75,19 @@ export class SpellBar {
   key(k: string): boolean {
     const slot = this.slots.find((s) => s.key === k);
     if (!slot) return false;
-    this.show('kin' in slot.spell);
+    if (!('action' in slot.spell && slot.spell.modifier)) this.show(kindOf(slot.spell));
     this.select(slot.id);
     return true;
   }
 
   render(state: Readonly<GameState>, t: Tuning): void {
     const held = A.heldWeaves(state as GameState);
-    const kin = hasKin(state);
-    const cost = (s: Magic) => ('kin' in s ? 0 : spellCost(state as GameState, t, s));
+    const kinds: Kind[] = ['Craft', ...(hasKin(state) ? (['Kin'] as const) : []), ...(hasThought(state) ? (['Thought'] as const) : [])];
+    const cost = (s: Magic) => (!('action' in s) ? 0 : spellCost(state as GameState, t, s));
     const all: { id: string; name: string; note: string; spell: Magic; weave?: SavedWeave }[] = [
       ...ACTIONS.map((a) => ({ id: a.id, name: a.name, note: a.description, spell: plainSpell(a.id, 'object') })),
-      ...(kin ? KIN_ACTIONS.map((a) => ({ id: `kin-${a.id}`, name: a.name, note: a.description, spell: { kin: a.id } })) : []),
+      ...(hasKin(state) ? KIN_ACTIONS.map((a) => ({ id: `kin-${a.id}`, name: a.name, note: a.description, spell: { kin: a.id } })) : []),
+      ...(hasThought(state) ? THOUGHT_ACTIONS.map((a) => ({ id: `thought-${a.id}`, name: a.name, note: a.description, spell: { thought: a.id } })) : []),
       ...held.map((w) => ({ id: w.id, name: w.name, note: `${w.name}: ${cost(weaveSpell(w))} Power`, spell: weaveSpell(w), weave: w })),
     ];
     const has = A.availablePower(state as GameState);
@@ -90,31 +97,33 @@ export class SpellBar {
     this.drawn = key;
     this.drag = null;
     this.slots = all.map((s, i) => ({ id: s.id, key: String(i + 1), spell: s.spell, button: this.button(s.id, i + 1, s.name, s.note, s.spell, s.weave ? cost(s.spell) : 0) }));
-    const plain = document.createElement('div');
-    plain.className = 'plain';
-    plain.append(...this.slots.slice(0, ACTIONS.length).map((s) => s.button));
-    const living = document.createElement('div');
-    living.className = 'plain living';
-    living.append(...this.slots.filter((s) => 'kin' in s.spell).map((s) => s.button));
-    const kinds = document.createElement('div');
-    kinds.className = 'kinds';
-    if (kin) kinds.append(...['Craft', 'Kin'].map((name, i) => {
+    const groups = kinds.map((kind) => {
+      const group = document.createElement('div');
+      group.className = 'plain';
+      group.dataset.kind = kind;
+      group.append(...this.slots.filter((s) => !held.some((w) => w.id === s.id) && kindOf(s.spell) === kind).map((s) => s.button));
+      return group;
+    });
+    const tabs = document.createElement('div');
+    tabs.className = 'kinds';
+    if (kinds.length > 1) tabs.append(...kinds.map((name) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = name;
       b.addEventListener('click', () => {
         this.clear();
-        this.show(i === 1);
+        this.show(name);
       });
       return b;
     }));
     const weaves = document.createElement('div');
     weaves.className = 'weaves';
     weaves.append(...this.slots.filter((s) => s.id && held.some((w) => w.id === s.id)).map((s) => s.button));
-    this.root.classList.toggle('two', kin);
-    this.root.replaceChildren(weaves, kinds, plain, ...(kin ? [living] : []));
-    this.show(kin && this.root.classList.contains('show-kin'));
-    document.documentElement.style.setProperty('--kinds', kin ? '1' : '0');
+    this.root.dataset.kinds = String(kinds.length);
+    this.root.replaceChildren(weaves, tabs, ...groups);
+    this.show(kinds.includes(this.shown) ? this.shown : 'Craft');
+    document.documentElement.style.setProperty('--kinds', kinds.length > 1 ? '1' : '0');
+    document.documentElement.style.setProperty('--three', kinds.length > 2 ? '1' : '0');
     // What else is at the bottom of the screen makes room for them.
     document.documentElement.style.setProperty('--weaves', String(held.length));
     if (this.on && !this.spell) this.on = null;
@@ -125,7 +134,7 @@ export class SpellBar {
     const b = document.createElement('button');
     b.type = 'button';
     b.title = note;
-    const look = 'kin' in spell ? KIN[spell.kin] : CRAFT[spell.action];
+    const look = 'kin' in spell ? KIN[spell.kin] : 'thought' in spell ? THOUGHT[spell.thought] : CRAFT[spell.action];
     b.style.setProperty('--c', look.colour);
     b.innerHTML = `<kbd>${n > 9 ? '' : n}</kbd>${svg(look.icon)}`;
     const label = document.createElement('span');

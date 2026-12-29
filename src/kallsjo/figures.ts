@@ -2,11 +2,11 @@ import { TAU, type G, type RGB, type Standing } from '../look/brush';
 import { Cast, type Villager } from '../look/cast';
 import type { Body, Scene, View } from '../look/scene';
 import type { MapObject } from '../systems/tiledMap';
-import { CRAFT, KIN } from '../look/icons';
+import { CRAFT, KIN, THOUGHT } from '../look/icons';
 import type { Foe } from './foes';
 import type { Person } from './life';
 import type { Walker } from './walkers';
-import type { Aimed, KinAimed, Magic } from './magic';
+import type { Aimed, KinAimed, ThoughtAimed, Magic } from './magic';
 import { BEYOND, footOf, hides, type Place, PLANKS, wildHides } from './place';
 
 // A district's things, from its map, and Signe and the others walking among them.
@@ -26,7 +26,9 @@ export interface Stir {
   /** Seconds a foe crouches before it leaps. */
   tell: number;
   /** Where she is aiming, with what, and how far she reaches. */
-  aim: { spell: Magic; at: Aimed | KinAimed; reach: number } | null;
+  aim: { spell: Magic; at: Aimed | KinAimed | ThoughtAimed; reach: number } | null;
+  /** While she reads them: where those who prowl will leap, the next one first. */
+  foreseen: readonly { f: Foe; x: number; y: number }[];
   /** Squares with the tracks of those that ran. */
   tracks: ReadonlySet<string>;
   /** Things with Craft in them, by id. */
@@ -34,7 +36,7 @@ export interface Stir {
 }
 
 /** The colour of what she is about to do. */
-const colourOf = (spell: Magic): string => ('kin' in spell ? KIN[spell.kin] : CRAFT[spell.action]).colour;
+const colourOf = (spell: Magic): string => ('kin' in spell ? KIN[spell.kin] : 'thought' in spell ? THOUGHT[spell.thought] : CRAFT[spell.action]).colour;
 
 /** '#82e1ff' as '130,225,255'. */
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
@@ -92,6 +94,7 @@ export class KallsjoFigures extends Cast {
     this.drawMarks();
     this.drawTracks(stir.tracks);
     for (const f of stir.foes) if (f.state === 'tell') this.drawTell(f, stir.tell);
+    stir.foreseen.forEach((q, i) => this.drawForeseen(q, i === 0));
     const list: Standing[] = [{ y: signe.y, f: () => this.signe(signe, this.stride, { coat: kept.coat, water: false, cold: false }) }];
     const left = v.camX - w / 2 / v.s - 4;
     const right = v.camX + w / 2 / v.s + 4;
@@ -179,6 +182,19 @@ export class KallsjoFigures extends Cast {
     g.stroke();
   }
 
+  /** What one of them means to do, before it does it. */
+  private drawForeseen({ f, x, y }: { f: Foe; x: number; y: number }, next: boolean): void {
+    const { g, v } = this;
+    g.strokeStyle = `rgba(${channels(THOUGHT.read.colour)},${next ? 0.85 : 0.28})`;
+    g.lineWidth = v.s * (next ? 0.09 : 0.05);
+    g.setLineDash([v.s * 0.2, v.s * 0.16]);
+    g.beginPath();
+    g.moveTo(this.sx(f.x), this.sy(f.y));
+    g.lineTo(this.sx(x), this.sy(y));
+    g.stroke();
+    g.setLineDash([]);
+  }
+
   /** Ice she has laid to break looks whole to everyone but her. */
   private drawMarks(): void {
     const { g, v } = this;
@@ -202,7 +218,7 @@ export class KallsjoFigures extends Cast {
     this.ringAt(x, y - (o.footprint.h > 1 ? o.footprint.h / 2 : 0), o.footprint.w / 2 + 0.2, effect === 'strengthened' ? 'rgba(130,225,255,0.55)' : 'rgba(255,120,95,0.55)');
   }
 
-  private drawAim(from: { x: number; y: number }, spell: Magic, at: Aimed | KinAimed, reach: number): void {
+  private drawAim(from: { x: number; y: number }, spell: Magic, at: Aimed | KinAimed | ThoughtAimed, reach: number): void {
     const { g, v } = this;
     const u = v.s;
     const c = at.plan.ok ? channels(colourOf(spell)) : '176,180,190';

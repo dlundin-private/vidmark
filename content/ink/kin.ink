@@ -37,6 +37,11 @@ He would give nothing. Everything he has is spoken for.
 -> END
 
 === sense_ylva ===
+{ has_offered("ylva"):
+    A fire, and somebody beside it who has no face. She has gone round it and round it, and she has given it yours.
+    She is so fond of you. There is no lie in that, either.
+    -> END
+}
 An evening by a fire, and a girl laughing with her mouth full. It is warm all the way down. There is no lie in it.
 { is_hollowed("edda"): Edda stirs in you. Grandmother was warm, too, she says. It was so hard to get up. }
 She would give it to someone who stayed.

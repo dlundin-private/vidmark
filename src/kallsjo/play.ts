@@ -116,7 +116,7 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
       if (s?.kind === 'talk' && s.who === who) break;
       if (tries > 20) throw new Error(`Never reached ${who}: ${JSON.stringify(s)}`);
     }
-    converse(who, picks, life.talkTo(who));
+    converse(life.talkOf(who), picks, life.talkTo(who));
   }
   function converse(knot: string, picks: string[], done: () => void = () => life.save()): void {
     const runner = new DialogueRunner(storyJson, store);

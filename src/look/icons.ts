@@ -19,6 +19,14 @@ export const KIN: Record<'bolster' | 'calm' | 'heal' | 'sense', { colour: string
   sense: { colour: '#c9b4f4', icon: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/>' },
 };
 
+/** Thought: the mind. */
+export const THOUGHT: Record<'send' | 'frighten' | 'read' | 'remind', { colour: string; icon: string }> = {
+  send: { colour: '#b7c4ff', icon: '<path d="M4 12a4 4 0 0 1 4-4M4 12a4 4 0 0 0 4 4M12 7c2 3 2 7 0 10M16 5c3 4 3 10 0 14"/><circle cx="8" cy="12" r="1.200"/>' },
+  frighten: { colour: '#d79bff', icon: '<path d="M12 3c-4.500 0-7 3.200-7 7v11l2.800-2.200L10.200 21 12 19l1.800 2 2.400-2.200L19 21V10c0-3.800-2.500-7-7-7ZM9.500 10v1.500M14.500 10v1.500"/>' },
+  read: { colour: '#8fdcd8', icon: '<path d="M4 6h16v10h-8l-4 4v-4H4ZM8 11h.01M12 11h.01M16 11h.01"/>' },
+  remind: { colour: '#f1d58a', icon: '<path d="M5 12a7 7 0 1 1 2 5M5 12l-2.500-2.500M5 12l3-2M12 8v4.500l3 1.800"/>' },
+};
+
 export const svg = (d: string): string => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
 /** Her Keepsakes, as small charms. */

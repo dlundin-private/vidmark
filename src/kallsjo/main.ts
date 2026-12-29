@@ -15,7 +15,7 @@ import { DeathScreen, SpeechBubbles } from '../screens/Overlays';
 import * as A from '../state/actions';
 import { browserStorage } from '../state/save';
 import { DialogueRunner } from '../systems/dialogue';
-import { seenInRunhem, TELLERS, tellingsLeft } from '../systems/evening';
+import { FLAG_EMPTY, seenInRunhem, TELLERS, tellingsLeft } from '../systems/evening';
 import { nightDue } from '../systems/night';
 import { trackTiles } from '../systems/tracks';
 import { WeaveScreen } from '../screens/WeaveScreen';
@@ -216,7 +216,7 @@ function act(): void {
     ]);
   } else if (it.kind === 'call') dialogue.open(`walks_${it.walker.id}`, life.callTo(it.walker));
   else if (it.kind === 'ring') life.ring();
-  else if (it.kind === 'talk') dialogue.open(it.who, life.talkTo(it.who));
+  else if (it.kind === 'talk') dialogue.open(life.talkOf(it.who), life.talkTo(it.who));
   else if (it.kind === 'look') dialogue.open(it.thing.inspect!, life.lookAt());
   else if (life.hunted) hud.say(life.foes!.kind === 'thief' ? 'Not with them so close.' : 'Not with the wolves so close.');
   else {
@@ -292,7 +292,7 @@ function northward(): void {
 
 /** Chapter 2 is over: as far as the story is written, but not as far as she can walk. */
 function theEnd(): void {
-  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem. You can walk there, by day and by night, meet its people, sit with them in the evening, and go out after those who walk north in the night. Two nights are written so far. Your game is kept.', [
+  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem. You can walk there, by day and by night, meet its people, sit with them in the evening, go out after those who walk north in the night, and find out what Ylva keeps that is her own. Two nights are written so far. Your game is kept.', [
     { label: 'Go north to Runhem', main: true, run: () => life.travel('runhem') },
     { label: 'Stay in Järnfors a while', run: () => undefined },
     { label: 'Start over', run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
@@ -510,6 +510,7 @@ function frame(dt: number, whole = 0): void {
     foes: life.foes?.all ?? [],
     thieves: life.foes?.kind === 'thief',
     tell: DEFAULT_TUNING.foeTell,
+    foreseen: life.foes?.foresee(signe) ?? [],
     aim: aiming(),
     tracks: life.walkers?.prints() ?? tracks.squares,
     effect: (id) => store.state.world.objects[id]?.effect?.kind ?? null,
@@ -526,7 +527,7 @@ function drawHall(dt: number): void {
   hud.update(dt, null, true);
   sound.setFireNearness(0.4 + 0.2 * left);
   hall.draw(g, {
-    bench: TELLERS.map((who) => ({ who: who as Villager, hollow: s.npcs[who].hollowed, gone: !!s.npcs[who].gone })),
+    bench: TELLERS.map((who) => ({ who: who as Villager, hollow: s.npcs[who].hollowed, gone: !!s.npcs[who].gone || (evenings && !!s.flags[FLAG_EMPTY] && who !== 'ylva') })),
     speaker: NPCS.find((n) => n.name === dialogue.speaker)?.id ?? null,
     // In the morning somebody has just lit it.
     fire: evenings ? Math.min(1, left / DEFAULT_TUNING.tellings) : 0.7,

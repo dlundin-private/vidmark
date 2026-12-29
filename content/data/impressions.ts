@@ -186,6 +186,9 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       },
       { key: 'sled', text: 'The Tithe sled stopped for an evening, and she had them all in by the fire.' },
       { key: 'filled', text: 'You are going to Kronvall, to give something. Ylva helped you remember.' },
+      { key: 'gave', text: 'Tove, laughing so that she had to put her spoon down. Ylva had never told it to anyone. Now she keeps the place at the end of the bench for you.', cold: 'She gave you the only one she had never told. It opened Thought in you.' },
+      { key: 'bargain', text: 'A promise: if you find Tove in Kronvall, tell her that it was only a story. Ylva doesn\'t remember that she asked.' },
+      { key: 'forgot', text: '"Tove. That\'s a nice name. Is she somebody of yours?"' },
     ],
   },
   ragna: {
@@ -197,6 +200,7 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'well', text: 'Two houses own the well, because the saint came by and they gave it to each other. "And it was no trouble to give."' },
       { key: 'line', text: 'A line in the law that nobody understands: what is given before the third gift is given.' },
       { key: 'chair', text: 'Ansgar kept the hall a hundred years ago. Nobody has told her that he is dead, so he owns a chair.' },
+      { key: 'gave', text: 'She gave you the line she made herself. It was no trouble.' },
     ],
   },
   eskil: {
@@ -213,6 +217,7 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'retold', text: 'He knew your story already. It had been given an end.' },
       { key: 'tove', text: "The bowl is for Tove, Ylva's daughter. She walked north last winter. She was happy. One is not supposed to ask." },
       { key: 'ansgar', text: 'He says that Ansgar comes by in the spring, and sits on the wall.' },
+      { key: 'gave', text: 'He gave you the seven poles, and what came after. It was no trouble.' },
     ],
   },
   sten: {
@@ -224,6 +229,7 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'one_more', text: 'Eleven stones. Ten names, and then: "And one more."' },
       { key: 'lost', text: 'He dug the last one himself. It was a small one. He can\'t find the name.' },
       { key: 'ansgar', text: 'There is no grave for Ansgar. Nobody has asked for one.' },
+      { key: 'gave', text: 'He gave you the first grave he dug. It was no trouble.' },
     ],
   },
   hedda: {
@@ -234,6 +240,7 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'wedding', text: 'Nine people and a dog at the wedding. No saint.' },
       { key: 'sled', text: 'She was there when the Tithe sled stopped, and went over to the children on it.' },
       { key: 'bell', text: 'A goat lost its bell out by the tarn. "It can stay there."' },
+      { key: 'gave', text: 'She gave you the two notes. It was no trouble.' },
     ],
   },
   nils: {
@@ -243,6 +250,7 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'wedding', text: 'The saint came to his wedding, he says. "And it was no trouble to give."' },
       { key: 'sleep', text: 'He sleeps well now. In the mornings his boots are wet.' },
       { key: 'awake', text: 'He doesn\'t remember what used to keep him awake. "Isn\'t that good?"' },
+      { key: 'gave', text: 'He gave you what he never said by the tarn. It was no trouble.' },
     ],
   },
   vidar: {

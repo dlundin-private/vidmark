@@ -418,3 +418,82 @@ describe('the nights on the moor', () => {
     expect(wake(['Nils']).life.walkers!.all.length).toBe(3);
   });
 });
+
+describe('Thought in Runhem', () => {
+  const mind = (s: GameState) => { s.domains.push('thought'); s.reserve = 12; };
+  const beside = (g: ReturnType<typeof there>, id: 'nils' | 'hedda' | 'ragna') => {
+    const p = () => g.life.people.find((q) => q.id === id)!;
+    g.walkTo(p().x, p().y, 1.4);
+    return p;
+  };
+
+  it('is told of when Ylva gives it, and when it is taken in the hall', () => {
+    const g = there((s) => { s.flags.walk_nils = 'home'; s.flags.runhem_nights = 1; s.flags.runhem_evenings = 1; });
+    g.evening(['Ylva', 'Go to bed', 'Ask what she holds', 'Take her memory']);
+    expect(g.told).toContain('A new domain: Thought');
+    const h = there();
+    h.evening(['Take everything from someone', 'Ylva', 'Take everything']);
+    expect(h.told).toContain('A new domain: Thought');
+    expect(h.store.state.reserve).toBe(DEFAULT_TUNING.hollowingReserve);
+  });
+
+  it('sends someone off to see, and they come back', () => {
+    const g = there(mind);
+    const p = beside(g, 'nils');
+    const was = { x: p().x, y: p().y };
+    expect(g.life.cast({ thought: 'send' }, p().x, p().y)).toBe('done');
+    g.wait(8);
+    expect(Math.hypot(p().x - was.x, p().y - was.y)).toBeGreaterThan(2.5);
+    g.wait(25);
+    expect(Math.hypot(p().x - was.x, p().y - was.y)).toBeLessThan(5);
+  });
+
+  it('frightens someone away until she has rested, reload or not', () => {
+    const g = there(mind);
+    const p = beside(g, 'hedda');
+    const was = { x: p().x, y: p().y };
+    expect(g.life.cast({ thought: 'frighten' }, p().x, p().y)).toBe('done');
+    g.wait(14);
+    const far = () => Math.hypot(p().x - was.x, p().y - was.y);
+    expect(far()).toBeGreaterThan(4);
+    g.reload();
+    g.wait(2);
+    expect(far()).toBeGreaterThan(3);
+    g.walkTo(p().x, p().y, 1.2);
+    expect(g.life.subject()?.kind).not.toBe('talk');
+    g.life.rest();
+    g.wait(20);
+    expect(far()).toBeLessThan(4);
+    expect(g.life.cast({ thought: 'frighten' }, 5, 5)).toBe('nothing');
+  });
+
+  it('opens a question to ask someone, once', () => {
+    const g = there(mind);
+    const p = beside(g, 'ragna');
+    expect(g.life.cast({ thought: 'read' }, p().x, p().y)).toBe('done');
+    expect(g.told.at(-1)).toContain('left lines out');
+    g.talk('ragna', ['Ask what she left out']);
+    g.talk('ragna', []);
+  });
+
+  it('can turn Nils on the road by reminding him, or by leaning, and hold Ragna for a moment', () => {
+    for (const how of ['remind', 'lean'] as const) {
+      const g = there(mind);
+      g.evening(['Hedda']);
+      g.life.rest('night');
+      const w = () => g.life.walkers!.all.find((q) => q.id === 'nils')!;
+      if (how === 'lean') g.call('nils', ['lean on it']);
+      else {
+        g.walkTo(36, 46, 0.8);
+        for (let i = 0; i < 900 && Math.hypot(w().x - g.life.signe.x, w().y - g.life.signe.y) > 2; i++) g.life.update(DT, w().x - g.life.signe.x, w().y - g.life.signe.y);
+        expect(g.life.cast({ thought: 'read' }, w().x, w().y)).toBe('done');
+        expect(g.told.at(-1)).toContain('cold feet');
+        expect(g.life.cast({ thought: 'send' }, w().x, w().y)).toBe('done');
+        expect(w().hold).toBeGreaterThan(5);
+        expect(g.life.cast({ thought: 'remind' }, w().x, w().y)).toBe('done');
+      }
+      expect(fateOf(g.store.state, 'nils')).toBe('home');
+      expect(w().state).toBe('home');
+    }
+  });
+});

@@ -20,6 +20,7 @@ INCLUDE people/jarnfors.ink
 INCLUDE people/runhem.ink
 INCLUDE evenings.ink
 INCLUDE nights.ink
+INCLUDE thought.ink
 INCLUDE meetings.ink
 INCLUDE death.ink
 INCLUDE places.ink

@@ -12,6 +12,8 @@ import { DialogueRunner } from './dialogue';
 import { canTell, echoesTalk, heard, sitDown, TELLERS, tellingsLeft } from './evening';
 import { HEARD } from '../../content/data/heard';
 import { WALKERS } from '../../content/data/walkers';
+import { NPCS } from '../../content/data/npcs';
+import { talkKnot, ylvaGives } from './thought';
 import { rememberedPeople } from './impressions';
 
 // The first conversations in Runhem (docs/chapter-3-runhem.md, step 2), after
@@ -88,7 +90,8 @@ describe('the people of Runhem', () => {
       for (const id of PEOPLE) for (const key of store.state.impressions[id] ?? []) had.add(`${id}.${key}`);
       expect(rememberedPeople(store.state).filter((p) => PEOPLE.includes(p.id)).length).toBe(7);
     }
-    const written = PEOPLE.flatMap((id) => MEMORIES[id].impressions.map((i) => `${id}.${i.key}`));
+    // What comes with a gift is tested with the gifts.
+    const written = PEOPLE.flatMap((id) => MEMORIES[id].impressions.filter((i) => !['gave', 'bargain', 'forgot'].includes(i.key)).map((i) => `${id}.${i.key}`));
     expect([...had].sort()).toEqual(written.sort());
   });
 
@@ -332,31 +335,161 @@ describe('the words of the night', () => {
     }
   });
 
-  it('has a morning for every way a night can end, and never counts them', () => {
-    for (const night of [1, 2] as const) {
-      const out = WALKERS.filter((w) => w.night === night);
-      const seen = new Set<string>();
-      for (const fate of ['home', 'gone', 'hollow'] as const) for (const ylva of [false, true]) for (const odd of [false, true]) {
-        const g = arrive(undefined, 'broken');
-        if (ylva) g.take('ylva');
-        g.store.update((s) => {
-          s.flags.runhem_nights = night;
-          out.forEach((w, i) => {
-            const what = fate === 'hollow' && !w.npc ? 'home' : odd && i % 2 ? 'home' : fate;
-            s.flags[`walk_${w.id}`] = what;
-            if (w.npc && what === 'gone') s.npcs[w.npc].gone = true;
-            if (w.npc && what === 'hollow') s.npcs[w.npc].hollowed = true;
-          });
+  it.each([1, 2] as const)('has a morning for every way night %i can end, and never counts them', (night) => {
+    const out = WALKERS.filter((w) => w.night === night);
+    const seen = new Set<string>();
+    for (const fate of ['home', 'gone', 'hollow'] as const) for (const ylva of [false, true]) for (const odd of [false, true]) {
+      const g = arrive(undefined, 'broken');
+      if (ylva) g.take('ylva');
+      g.store.update((s) => {
+        s.flags.runhem_nights = night;
+        out.forEach((w, i) => {
+          const what = fate === 'hollow' && !w.npc ? 'home' : odd && i % 2 ? 'home' : fate;
+          s.flags[`walk_${w.id}`] = what;
+          if (w.npc && what === 'gone') s.npcs[w.npc].gone = true;
+          if (w.npc && what === 'hollow') s.npcs[w.npc].hollowed = true;
         });
-        const lines = play(g, 'morning', () => 0);
-        clean(lines, `${night} ${fate}`);
-        expect(lines.join(' ').includes('as full as it was')).toBe(fate === 'home');
-        seen.add(lines.join('\n'));
-        // The day after, and the evening after that, with some of them not there.
-        clean(g.hear(...PEOPLE.filter((id) => !g.store.state.npcs[id].gone)).split('\n'), 'day');
-        clean(evening(g).split('\n'), 'evening');
-      }
-      expect(seen.size).toBeGreaterThan(7);
+      });
+      const lines = play(g, 'morning', () => 0);
+      clean(lines, `${night} ${fate}`);
+      expect(lines.join(' ').includes('as full as it was')).toBe(fate === 'home');
+      seen.add(lines.join('\n'));
+      // The day after, and the evening after that, with some of them not there.
+      clean(g.hear(...PEOPLE.filter((id) => !g.store.state.npcs[id].gone)).split('\n'), 'day');
+      clean(evening(g).split('\n'), 'evening');
     }
+    expect(seen.size).toBeGreaterThan(7);
+  });
+});
+
+describe("Ylva's gift", () => {
+  const home: Change = (s) => { s.flags.walk_nils = 'home'; };
+  const kept: Change = (s) => { s.promises.push({ id: 'lilja_ice', to: 'lilja', kept: true }); };
+
+  it('is asked for on the second evening, by someone who has listened and called somebody home', () => {
+    const g = arrive();
+    expect(evening(g, 'Ylva')).not.toContain('Ylva is still up');
+    expect(evening(g)).toContain("hardly sat with us yet");
+    g.store.update(home);
+    const all = evening(g, 'Ylva', 'Go to bed', 'Ask what she holds', 'Take her memory');
+    expect(all).toMatch(/I told you what I said to her[^]*never told it to anyone[^]*I've always kept it for you/);
+    for (const line of all.split('\n')) expect(line).toMatch(/^[^{}|]*[.!?]$/);
+    const { state } = g.store;
+    expect(state.domains).toContain('thought');
+    expect(A.hearth(state)).toContain('ylva');
+    expect(state.reserve).toBe(0);
+    expect(g.hear('ylva')).toContain('Is she somebody of yours?');
+    expect(rememberedPeople(state).find((p) => p.id === 'ylva')!.lines.some((l) => l.text.includes('spoon'))).toBe(true);
+    // What she gave is not hers to tell any more, and she does not offer again.
+    expect(evening(g)).not.toContain('Ylva is still up');
+  });
+
+  it('can be left with her, and asked for again', () => {
+    const g = arrive(home);
+    evening(g, 'Ylva');
+    expect(evening(g, 'Go to bed', 'Ask what she holds', 'Leave it')).toContain("It'll be there tomorrow");
+    expect(g.store.state.domains).not.toContain('thought');
+    expect(ylvaGives(g.store.state)).toBe('ask');
+  });
+
+  it('is given for a promise to someone who has kept one, and trust does not need it', () => {
+    const g = arrive(kept);
+    evening(g);
+    const all = evening(g, 'Go to bed', 'keep what you promise', 'Promise');
+    expect(all).toMatch(/only a story[^]*Was it important\?/);
+    expect(g.store.state.promises.some((p) => p.id === 'tell_tove' && !p.kept)).toBe(true);
+    expect(g.store.state.domains).toContain('thought');
+    const no = arrive(kept);
+    evening(no);
+    expect(evening(no, 'Go to bed', 'keep what you promise', "can't promise")).toContain('a lot to ask');
+    expect(ylvaGives(arrive((s) => { home(s); kept(s); s.flags.heard_saint = true; }).store.state)).toBe('ask');
+  });
+
+  it('is not given once somebody in Runhem is empty', () => {
+    const g = arrive((s) => { home(s); kept(s); s.flags.heard_saint = true; });
+    g.take('sten');
+    expect(ylvaGives(g.store.state)).toBeNull();
+  });
+});
+
+describe('leaning on people', () => {
+  const thought: Change = (s) => { s.domains.push('thought'); s.reserve = 20; };
+  const SPEAKERS = NPCS.filter((n) => n.offering && !['ylva', 'lilja'].includes(n.id));
+  const lean = (g: ReturnType<typeof arrive>, id: NpcId) => {
+    const runner = new DialogueRunner(storyJson, g.store);
+    const lines: string[] = [];
+    runner.start(id);
+    for (let step = runner.next(); step.kind !== 'end'; step = runner.next()) {
+      if (step.kind === 'line') lines.push(step.speaker ? `${step.speaker}: ${step.text}` : step.text);
+      else runner.choose(step.options.findIndex((o) => o.includes('lean on it')));
+    }
+    return lines;
+  };
+
+  it('works on everyone with anything to give, at once, and they all say the same', () => {
+    expect(SPEAKERS.length).toBe(13);
+    for (const n of SPEAKERS) {
+      const g = arrive(thought);
+      const lines = lean(g, n.id);
+      expect(lines, n.id).toContain(`${n.name}: It's no trouble.`);
+      for (const line of lines) expect(line, n.id).toMatch(/^[^{}|]*[.!?]$/);
+      expect(g.store.state.npcs[n.id].offered, n.id).toBe(true);
+      expect(g.store.state.reserve + g.store.state.power).toBeLessThanOrEqual(20 + A.maxPower(g.store.state, DEFAULT_TUNING) - DEFAULT_TUNING.leanCost + 1);
+      expect(g.store.state.flags[`leaned_${n.id}`]).toBe(true);
+    }
+  });
+
+  it('is not there without Thought, or without the Power for it, or twice', () => {
+    const offers = (g: ReturnType<typeof arrive>) => {
+      const runner = new DialogueRunner(storyJson, g.store);
+      runner.start('ragna');
+      let step = runner.next();
+      while (step.kind === 'line') step = runner.next();
+      return step.kind === 'choices' && step.options.some((o) => o.includes('lean on it'));
+    };
+    expect(offers(arrive())).toBe(false);
+    expect(offers(arrive((s) => { s.domains.push('thought'); s.power = 0; }))).toBe(false);
+    const g = arrive(thought);
+    expect(offers(g)).toBe(true);
+    lean(g, 'ragna');
+    expect(offers(g)).toBe(false);
+  });
+
+  it('takes out of them what would have called them home', () => {
+    const g = arrive(thought);
+    lean(g, 'ragna');
+    expect(canTell({ ...g.store.state, flags: { ...g.store.state.flags, tellings_left: 3, heard_mother: true } }, 'ragna')).toBe(false);
+    for (const id of ['ragna', 'eskil'] as const) {
+      const h = arrive((s) => { s.flags.heard_line = s.flags.heard_count = true; s.flags[`walk_${id}`] = 10; s.npcs[id].offered = true; });
+      const runner = new DialogueRunner(storyJson, h.store);
+      runner.start(`walks_${id}`);
+      for (let step = runner.next(); step.kind !== 'end'; step = runner.next()) if (step.kind === 'choices') runner.choose(step.options.findIndex((o) => o.includes(id === 'ragna' ? 'wall stands' : 'after seven')));
+      expect(h.store.state.flags[`walk_${id}`]).toBe(10);
+    }
+  });
+
+  it('turns anyone round on the moor', () => {
+    for (const w of WALKERS) {
+      const g = arrive((s) => { thought(s); s.flags[`walk_${w.id}`] = 10; });
+      expect(lean(g, `walks_${w.id}` as NpcId).join(' '), w.id).toContain("It's no trouble");
+      expect(g.store.state.flags[`walk_${w.id}`]).toBe('home');
+    }
+  });
+});
+
+describe('what Read finds', () => {
+  it('is something to ask about, once, for everyone she can still meet', () => {
+    for (const n of NPCS.filter((q) => !q.startsHollow && !['lilja', 'olle'].includes(q.id))) {
+      const g = arrive();
+      const runner = new DialogueRunner(storyJson, g.store);
+      expect(runner.linesOf(`read_${n.id}`).length, n.id).toBeGreaterThan(0);
+      g.store.update((s) => { s.flags[`read_${n.id}`] = true; });
+      expect(talkKnot(g.store.state, n.id)).toBe(`about_${n.id}`);
+      const lines = runner.linesOf(`about_${n.id}`);
+      expect(lines.length, n.id).toBeGreaterThan(1);
+      for (const l of lines) expect(l.text, n.id).toMatch(/^[^{}|]*[.!?]$/);
+      expect(talkKnot(g.store.state, n.id)).toBe(n.id);
+    }
+    for (const w of ['nils', 'ragna', 'eskil', 'sten', 'neighbour', 'gorge']) expect(new DialogueRunner(storyJson, arrive().store).linesOf(`read_walk_${w}`).length).toBe(1);
   });
 });

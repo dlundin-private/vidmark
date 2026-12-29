@@ -52,7 +52,13 @@
     Ylva moves her lips, going over it. Now and then she smiles at something you don't remember saying.
     Ylva: I'll have it by tonight.
     -> talk
-* {has_flag("ate_with_ylva") and not remembers("ylva", "place")} [Ask who sits at the end of the bench] Signe: There's a bowl set out at the end of the bench in there, and nobody by it.
+* {has_offered("ylva") and not remembers("ylva", "forgot")} [Ask about Tove] Signe: Do you remember Tove?
+    ~ remember("ylva", "forgot")
+    Ylva: Tove. That's a nice name.
+    She waits, kindly, for you to go on.
+    Ylva: Is she somebody of yours?
+    -> talk
+* {has_flag("ate_with_ylva") and not has_offered("ylva") and not remembers("ylva", "place")} [Ask who sits at the end of the bench] Signe: There's a bowl set out at the end of the bench in there, and nobody by it.
     ~ remember("ylva", "place")
     Ylva: That place is taken.
     She says it kindly, and a little too soon.
@@ -176,6 +182,10 @@
     Signe: Then he's dead.
     Ragna: Nobody has come and told me so. Until somebody does, he owns a chair.
     -> talk
+* {not has_offered("ragna")} [Ask if she would give you something] Signe: Is there anything you would give me? To keep?
+    Ragna: One line. I'd be glad to be rid of it, too. But then I'd have to be sure which one it was, and so would you.
+    -> talk
+* {can_lean("ragna")} [Ask, and lean on it a little] -> leaned_on("ragna", "Ragna")
 + {not carries_echoes()} [Take everything] -> take_everything("ragna", "Ragna")
 + [Leave] -> END
 
@@ -255,6 +265,10 @@
     Signe: Did you?
     Eskil: He let me hold his stick. It was heavy. Things aren't heavy when you dream them.
     -> talk
+* {not has_offered("eskil")} [Ask if he would give you something] Signe: Is there anything you would give me? To keep?
+    Eskil: It's all Grandmother's, what I've got. I'm only holding it.
+    -> talk
+* {can_lean("eskil")} [Ask, and lean on it a little] -> leaned_on("eskil", "Eskil")
 + {not carries_echoes()} [Take everything] -> take_everything("eskil", "Eskil")
 + [Leave] -> END
 
@@ -304,6 +318,10 @@
     ~ remember("sten", "ansgar")
     Sten: Not here. I've dug for everyone, and my father before me. Nobody has asked us to dig for him.
     -> talk
+* {not has_offered("sten")} [Ask if he would give you something] Signe: Is there anything you would give me? To keep?
+    Sten: The first one I dug, perhaps. But they go in order, and I've one missing. Ask me when I've got them all.
+    -> talk
+* {can_lean("sten")} [Ask, and lean on it a little] -> leaned_on("sten", "Sten")
 + {not carries_echoes()} [Take everything] -> take_everything("sten", "Sten")
 + [Leave] -> END
 
@@ -355,6 +373,10 @@
     Signe: I could look for it.
     Hedda: We don't go to the tarn.
     -> talk
+* {not has_offered("hedda")} [Ask if she would give you something] Signe: Is there anything you would give me? To keep?
+    Hedda: I've one thing. I use it every morning.
+    -> talk
+* {can_lean("hedda")} [Ask, and lean on it a little] -> leaned_on("hedda", "Hedda")
 + {not carries_echoes()} [Take everything] -> take_everything("hedda", "Hedda")
 + [Leave] -> END
 
@@ -394,6 +416,11 @@
     Something begins to happen in his face. Then it stops.
     Nils: I don't remember. Isn't that good?
     -> talk
+* {not has_offered("nils")} [Ask if he would give you something] Signe: Is there anything you would give me? To keep?
+    Nils: Of course! Have whatever you like!
+    He looks for it. You can see him go from room to room in there, opening doors. He comes back out with his hands empty, still smiling.
+    -> talk
+* {can_lean("nils")} [Ask, and lean on it a little] -> leaned_on("nils", "Nils")
 + {not carries_echoes()} [Take everything] -> take_everything("nils", "Nils")
 + [Leave] -> END
 

@@ -84,13 +84,13 @@ export const NPCS: readonly NpcDef[] = [
   },
 
   // People in Runhem (chapter 3). Drafts from docs/chapter-3-runhem.md; Daniel decided that Ylva is the Keystone.
-  // What they give, and how, comes with later build steps.
-  { id: 'ylva', map: 'runhem', name: 'Ylva', role: "Keeps the hall, and other people's stories for them", domain: 'thought', keystone: true, sleeps: true, wander: { radius: 3 } },
-  { id: 'ragna', map: 'runhem', name: 'Ragna', role: 'The law-teller: who owns what, and who promised whom', domain: 'thought', sleeps: true, wander: { radius: 2 } },
-  { id: 'eskil', map: 'runhem', name: 'Eskil', role: "Ragna's grandson, learning the law by heart", domain: 'thought', sleeps: true, wander: { radius: 4 } },
-  { id: 'sten', map: 'runhem', name: 'Sten', role: 'Digs the graves, and says the names of the dead', domain: 'craft', sleeps: true, wander: { radius: 3 } },
-  { id: 'hedda', map: 'runhem', name: 'Hedda', role: 'Keeps goats at the edge of town', domain: 'kin', sleeps: true, wander: { radius: 2 } },
-  { id: 'nils', map: 'runhem', name: 'Nils', role: "Hedda's husband, who has begun to sleep well", domain: 'kin', sleeps: true, wander: { radius: 2 } },
+  // Vidar's part comes with the wardens (step 7).
+  { id: 'ylva', map: 'runhem', name: 'Ylva', role: "Keeps the hall, and other people's stories for them", domain: 'thought', offering: 'Tove by the fire, her last evening, laughing with her mouth full', keystone: true, sleeps: true, wander: { radius: 3 } },
+  { id: 'ragna', map: 'runhem', name: 'Ragna', role: 'The law-teller: who owns what, and who promised whom', domain: 'thought', offering: 'The line in the law that she made herself, and Elin looking up', sleeps: true, wander: { radius: 2 } },
+  { id: 'eskil', map: 'runhem', name: 'Eskil', role: "Ragna's grandson, learning the law by heart", domain: 'thought', offering: 'The dark, and seven poles, and his grandmother waiting at the eighth', sleeps: true, wander: { radius: 4 } },
+  { id: 'sten', map: 'runhem', name: 'Sten', role: 'Digs the graves, and says the names of the dead', domain: 'craft', offering: 'The first grave he dug, beside his father, and how the ground gave', sleeps: true, wander: { radius: 3 } },
+  { id: 'hedda', map: 'runhem', name: 'Hedda', role: 'Keeps goats at the edge of town', domain: 'kin', offering: 'Two notes, the second one higher, and a boy who comes running', sleeps: true, wander: { radius: 2 } },
+  { id: 'nils', map: 'runhem', name: 'Nils', role: "Hedda's husband, who has begun to sleep well", domain: 'kin', offering: 'Ten steps from the hole in the ice, and what he has never said about it', sleeps: true, wander: { radius: 2 } },
   { id: 'vidar', map: 'runhem', name: 'Vidar', role: 'Waits at the north mark, with a sled', domain: 'craft', wander: { radius: 1 } },
 ];
 

@@ -33,6 +33,10 @@ EXTERNAL can_say(who, id)      // Signe has heard this, and has not tried it on 
 EXTERNAL can_empty(who)        // this walker is someone she knows (content/data/npcs.ts)
 EXTERNAL can_tell_aloud()      // she has a Keepsake left that she knows of
 EXTERNAL nobody_walked_far()   // everyone who walked last night came home as themselves
+EXTERNAL ylva_gives()          // how Ylva would give her memory now: "ask", "bargain" or ""
+EXTERNAL can_lean(who)         // Signe has Thought and the Power for it, and they have something they haven't given
+EXTERNAL can_lean_home()       // the same, for whoever she has hold of on the moor
+EXTERNAL offering_of(who)      // the memory they give, or would (content/data/npcs.ts)
 EXTERNAL thing_mended(id)      // a thing on this map, by its id there, was broken and is whole
 
 // --- Changing ----------------------------------------------------------------
@@ -44,5 +48,7 @@ EXTERNAL hear(id)              // Signe has heard this in the hall: takes a tell
 EXTERNAL go_to_bed()           // the evening is over
 EXTERNAL say_to(who, id)       // calls a walker with something heard; true if they turn round
 EXTERNAL tell_aloud(id)        // tells a Keepsake in the snow: it is lost, and gives no Power
+EXTERNAL lean(who)             // asks, and leans on it: Power, and an Offering that counts in full
+EXTERNAL lean_on_walker(who)   // the same to someone on their way north: they go home
 EXTERNAL keep_promise(id)      // Signe kept a promise
 EXTERNAL remember(who, key)    // Signe forms an impression of someone (texts: content/data/impressions.ts)

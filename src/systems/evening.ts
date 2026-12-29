@@ -13,6 +13,8 @@ export const TELLERS: readonly NpcId[] = [...new Set(HEARD.map((h) => h.from))];
 
 const FLAG_EVENINGS = 'runhem_evenings';
 const FLAG_LEFT = 'tellings_left';
+/** The others have gone to bed, and only Ylva is still up (content/ink/thought.ink). */
+export const FLAG_EMPTY = 'hall_empty';
 const FLAG_BY = 'seen_by';
 const tonight = (who: NpcId) => `told_tonight_${who}`;
 const heardFlag = (id: string) => `heard_${id}`;
@@ -38,12 +40,13 @@ export const echoesTalk = (s: Readonly<GameState>, t: Tuning): boolean => A.echo
 export function sitDown(s: GameState, t: Tuning): void {
   s.flags[FLAG_EVENINGS] = eveningsSat(s) + 1;
   for (const who of TELLERS) delete s.flags[tonight(who)];
+  delete s.flags[FLAG_EMPTY];
   // Nobody tells her anything if they know what she did here: she overhears one of them, from the door.
   s.flags[FLAG_LEFT] = seenInRunhem(s) ? t.tellingsFromDoor : t.tellings - (echoesTalk(s, t) ? 1 : 0);
 }
 
 /** What someone would tell next, if she has not heard it all. */
-export const nextFrom = (s: Readonly<GameState>, who: NpcId): Heard | undefined => HEARD.find((h) => h.from === who && !s.flags[heardFlag(h.id)]);
+export const nextFrom = (s: Readonly<GameState>, who: NpcId): Heard | undefined => HEARD.find((h) => h.from === who && !s.flags[heardFlag(h.id)] && !(h.given && s.npcs[who].offered));
 
 /** One telling each an evening, while there is wood. */
 export const canTell = (s: Readonly<GameState>, who: NpcId): boolean =>

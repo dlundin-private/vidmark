@@ -49,6 +49,7 @@
     ~ remember("hermit", "alone")
     The hermit: The Tithe-men count heads in the village. Out here they forget to count.
     -> talk
+* {can_lean("hermit")} [Ask, and lean on it a little] -> leaned_on("hermit", "The hermit")
 + {not carries_echoes()} [Take everything] -> take_everything("hermit", "The hermit")
 + [Leave] -> END
 

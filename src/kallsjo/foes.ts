@@ -27,6 +27,10 @@ export interface Foe extends Body {
   face: number;
   stride: number;
   bit: boolean;
+  /** Thought: it will leap for where she isn't, once. */
+  fooled: boolean;
+  /** Seconds it keeps away from her, frightened. */
+  scared: number;
   /** Out of the fight, whichever way. */
   down: boolean;
 }
@@ -65,6 +69,8 @@ export class Foes {
   private time = 0;
   /** One at a time: when the next may leap. */
   private next = 0;
+  /** Seconds she still sees where they are going. */
+  private seen = 0;
 
   constructor(
     readonly kind: 'wolf' | 'thief',
@@ -85,7 +91,7 @@ export class Foes {
     this.count = count;
     this.all = starts.map((p, id) => ({
       id, x: p.x, y: p.y, vx: 0, vy: 0, state: 'prowl', t: 2 + random() * 2, turn: random() < 0.5 ? 1 : -1, ring: 3.9 + random() * 1.6,
-      aimX: 0, aimY: 0, hurt: 0, face: Math.PI / 2, stride: 0, bit: false, down: false,
+      aimX: 0, aimY: 0, hurt: 0, face: Math.PI / 2, stride: 0, bit: false, fooled: false, scared: 0, down: false,
     }));
   }
 
@@ -100,6 +106,7 @@ export class Foes {
 
   update(dt: number, signe: Body, safe: boolean): void {
     this.time += dt;
+    this.seen -= dt;
     for (const f of this.all) this.move(f, dt, signe, safe);
     for (let i = this.all.length - 1; i >= 0; i--) {
       const f = this.all[i]!;
@@ -149,6 +156,42 @@ export class Foes {
   calm(f: Foe, seconds: number): void {
     f.vx = f.vy = 0;
     this.set(f, 'calm', seconds);
+  }
+
+  /** Thought: it hears her, close by, where she isn't. */
+  fool(f: Foe, signe: Point): void {
+    f.fooled = true;
+    if (f.state === 'tell') this.misled(f, signe);
+  }
+
+  /** Straight away from her, whatever is there. */
+  private misled(f: Foe, signe: Point): void {
+    f.fooled = false;
+    f.aimX = f.x * 2 - signe.x;
+    f.aimY = f.y * 2 - signe.y;
+  }
+
+  /** Thought: those this near to her keep away for a while. */
+  frighten(at: Point, reach: number, seconds: number): void {
+    for (const f of this.all) {
+      if (f.down || len(f.x - at.x, f.y - at.y) > reach) continue;
+      f.scared = seconds;
+      if (f.state === 'tell') this.set(f, 'prowl', 1);
+    }
+  }
+
+  /** Thought: for a while she knows what they mean to do before they do. */
+  read(seconds: number): void {
+    this.seen = seconds;
+  }
+
+  /** While she sees it: who will leap, and for where. The next one first. */
+  foresee(signe: Body): { f: Foe; x: number; y: number }[] {
+    if (this.seen <= 0 || this.over) return [];
+    return this.all
+      .filter((f) => !f.down && f.state === 'prowl' && f.scared <= 0)
+      .sort((a, b) => a.t - b.t)
+      .map((f) => (f.fooled ? { f, x: f.x * 2 - signe.x, y: f.y * 2 - signe.y } : { f, x: signe.x + signe.vx * 0.35, y: signe.y + signe.vy * 0.35 }));
   }
 
   /** Those with somewhere to run to are gone after a while, even if they never got there. */
@@ -206,6 +249,7 @@ export class Foes {
   private move(f: Foe, dt: number, signe: Body, safe: boolean): void {
     const t = this.tuning();
     f.t -= dt;
+    f.scared -= dt;
     if (f.state === 'drown') {
       f.vx *= Math.exp(-4 * dt);
       f.vy *= Math.exp(-4 * dt);
@@ -249,16 +293,17 @@ export class Foes {
           break;
         }
         // Circle, keeping the ring's distance; close in when far away.
-        const pull = clamp((d - f.ring) / 2, -1, 1);
+        const pull = f.scared > 0 ? -1 : clamp((d - f.ring) / 2, -1, 1);
         const dir = this.steer(f, ux * pull - uy * f.turn * 0.8, uy * pull + ux * f.turn * 0.8, 1);
         if (!dir) f.turn = f.turn === 1 ? -1 : 1;
         go(dir?.x ?? 0, dir?.y ?? 0, d > 7 ? 6 : 4.6, 4);
         const busy = this.all.some((o) => o.state === 'tell' || o.state === 'lunge') || this.time < this.next;
-        if (f.t <= 0 && d < f.ring + 1.8 && !busy && !safe && this.clearLeap(f, signe)) {
+        if (f.t <= 0 && f.scared <= 0 && d < f.ring + 1.8 && !busy && !safe && (f.fooled || this.clearLeap(f, signe))) {
           this.set(f, 'tell', t.foeTell);
           // It leaps for where she will be.
           f.aimX = signe.x + signe.vx * 0.35;
           f.aimY = signe.y + signe.vy * 0.35;
+          if (f.fooled) this.misled(f, signe);
         }
         break;
       }

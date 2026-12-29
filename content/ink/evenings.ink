@@ -82,12 +82,12 @@ At one end of the bench there is a bowl with nobody by it. They all leave room f
 = to_bed
 ~ go_to_bed()
 You leave them to it. Behind you somebody laughs, at something you will not get to hear.
--> END
+-> ylva_last_up
 
 = fire_out
 The fire falls in on itself. They get up, one after the other, and find their coats in the dark.
 { not is_hollowed("nils") and not is_gone("nils"): Nils is humming. }
--> END
+-> ylva_last_up
 
 // It takes no time. But everyone is here.
 = take_whom
@@ -151,7 +151,7 @@ Ragna: I think that was the one. I've said it so often since.
 
 // --- Eskil ---
 = tell_eskil
-{ has_flag("heard_count"): -> eskil_law }
+{ has_flag("heard_count") or has_offered("eskil"): -> eskil_law }
 He stands up to do it, with his arms by his sides.
 Eskil: When I was six I got lost in the snow. It was only from the gate to here. I couldn't see my own hands.
 Eskil: Then I walked into a pole. I held on to it, and I didn't dare let go of it. So I said: one. And when I'd said it, I could go on to the next.
@@ -193,7 +193,7 @@ Sten: And the light went all over the place. I said, hold it still. And they sai
 
 // --- Hedda ---
 = tell_hedda
-{ has_flag("heard_goat_call"): -> hedda_tarn }
+{ has_flag("heard_goat_call") or has_offered("hedda"): -> hedda_tarn }
 Hedda: I don't tell things. I can do the call.
 She does it, very low, because she is indoors. Two notes, the second one higher. Out in the dark a goat answers her, and people laugh.
 { not is_hollowed("nils") and not is_gone("nils"): Nils laughs, too, a little after the others. }

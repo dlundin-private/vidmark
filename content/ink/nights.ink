@@ -96,6 +96,7 @@ Someone from the gorge, in a coat that was dried by the wrong fire and has shrun
 + {can_say(who, "goat_call")} [Make the goat-call] -> said(who, "goat_call")
 + {can_say(who, "called")} ["He called for her."] -> said(who, "called")
 + {can_say(who, "feet")} ["He said that his feet were cold."] -> said(who, "feet")
++ {can_lean_home()} [Ask them to come home, and lean on it a little] -> lean_home(who)
 + {can_tell_aloud()} [Tell a memory of your own aloud] -> own(who)
 + {can_empty(who) and not carries_echoes()} [Take everything] -> empty(who)
 + [Let them go] -> let_go
@@ -121,6 +122,12 @@ You let go of the sleeve. It wasn't pulling.
     }
 }
 {
+- who == "ragna" and what == "line":
+    Ragna: That's a good one, child. It ought to be in the law. Who made it?
+    You could tell her. She walks on, a little faster.
+- who == "eskil" and what == "count":
+    Eskil: Eight. Everybody knows that.
+    He doesn't know why you asked. He walks on, a little faster.
 - who == "sten" and what == "names":
     Sten stops. His lips move. You can see him get all the way there, and stand in front of it.
     Sten: Yes. And one more.

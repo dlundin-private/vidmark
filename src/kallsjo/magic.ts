@@ -1,11 +1,13 @@
 import { CRAFTABLES } from '../../content/data/craft';
 import type { KinAction } from '../../content/data/kin';
 import type { NpcId } from '../../content/data/npcs';
+import type { ThoughtAction } from '../../content/data/thought';
 import type { Tuning } from '../../content/data/tuning';
 import { ICE, OPEN, type Point } from '../look/scene';
 import type { GameState } from '../state/GameState';
 import { planCast, spellCost, type CastPlan, type Spell } from '../systems/craft';
 import { planKin, type KinPlan, type KinTarget } from '../systems/kin';
+import { planThought, type ThoughtPlan } from '../systems/thought';
 import type { MapObject } from '../systems/tiledMap';
 import type { WorldModel } from '../systems/world';
 import type { Foe } from './foes';
@@ -30,8 +32,12 @@ export interface Caster {
 export interface KinSpell {
   kin: KinAction;
 }
+/** Thought, waiting for someone to use it on. */
+export interface ThoughtSpell {
+  thought: ThoughtAction;
+}
 /** Anything she can have at her fingertips. */
-export type Magic = Spell | KinSpell;
+export type Magic = Spell | KinSpell | ThoughtSpell;
 
 type Done = Extract<CastPlan, { ok: true }>;
 
@@ -72,10 +78,17 @@ export interface KinAimed extends Point {
   plan: { ok: true; kin: Extract<KinPlan, { ok: true }>; foe?: Foe; walker?: Walker } | { ok: false; reason: string };
 }
 
-/** Kin works on the living: whoever is nearest where she points, if they are near enough to touch. */
-export function aimKin(c: Caster, action: KinAction, foes: readonly Foe[], tx: number, ty: number, walkers: readonly Walker[] = []): KinAimed {
-  const { signe, t } = c;
-  type Who = Point & { target: KinTarget; foe?: Foe; walker?: Walker };
+/** Where Thought would reach somebody. */
+export interface ThoughtAimed extends Point {
+  r: number;
+  plan: { ok: true; thought: Extract<ThoughtPlan, { ok: true }>; foe?: Foe; walker?: Walker } | { ok: false; reason: string };
+}
+
+type Who = Point & { target: KinTarget; foe?: Foe; walker?: Walker };
+
+/** Whoever is nearest where she points, herself included, or null if nobody is there. */
+function whoAt(c: Caster, foes: readonly Foe[], walkers: readonly Walker[], tx: number, ty: number): Who | null {
+  const { signe } = c;
   const all: Who[] = [
     { x: signe.x, y: signe.y, target: { kind: 'self' } },
     ...c.people.map((p): Who => ({ x: p.x, y: p.y, target: { kind: 'person', id: p.id } })),
@@ -85,7 +98,25 @@ export function aimKin(c: Caster, action: KinAction, foes: readonly Foe[], tx: n
   // People stand up from their feet: a tap on a head is a tap on them.
   const far = (w: Point) => Math.min(Math.hypot(w.x - tx, w.y - ty), Math.hypot(w.x - tx, w.y - 1 - ty));
   const who = all.reduce((a, b) => (far(b) < far(a) ? b : a));
-  if (far(who) > 1.1) return { x: tx, y: ty, r: 0.6, plan: no('Kin works on the living. Tap yourself, or someone close.') };
+  return far(who) > 1.1 ? null : who;
+}
+
+/** Thought works on whoever has something in mind. */
+export function aimThought(c: Caster, action: ThoughtAction, foes: readonly Foe[], tx: number, ty: number, walkers: readonly Walker[] = []): ThoughtAimed {
+  const who = whoAt(c, foes, walkers, tx, ty);
+  if (!who) return { x: tx, y: ty, r: 0.6, plan: no('Thought needs somebody to reach. Tap someone close.') };
+  const at = { x: who.x, y: who.y, r: 0.6 };
+  if (Math.hypot(who.x - c.signe.x, who.y - c.signe.y) > c.t.reach) return { ...at, plan: no('Too far. You can only just hear them from here.') };
+  const { target, foe, walker } = who;
+  const plan = planThought(c.state, c.t, action, walker ? { kind: 'walker', id: walker.id } : target);
+  return { ...at, plan: plan.ok ? { ok: true, thought: plan, ...(foe ? { foe } : {}), ...(walker ? { walker } : {}) } : plan };
+}
+
+/** Kin works on the living: whoever is nearest where she points, if they are near enough to touch. */
+export function aimKin(c: Caster, action: KinAction, foes: readonly Foe[], tx: number, ty: number, walkers: readonly Walker[] = []): KinAimed {
+  const { signe, t } = c;
+  const who = whoAt(c, foes, walkers, tx, ty);
+  if (!who) return { x: tx, y: ty, r: 0.6, plan: no('Kin works on the living. Tap yourself, or someone close.') };
   const at = { x: who.x, y: who.y, r: 0.6 };
   if (Math.hypot(who.x - signe.x, who.y - signe.y) > t.reach) return { ...at, plan: no('Too far. Kin needs you close.') };
   if (who.walker && (action === 'heal' || action === 'bolster')) return { ...at, plan: no('There is nothing wrong with their body. It is only going the wrong way.') };

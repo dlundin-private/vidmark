@@ -15,9 +15,9 @@
 
 ## Status
 
-Chapters 1 and 2 can be played: Kallsjö, with the wolves on the ice road, and Järnfors, with its dam and the ways to save it or lose it. After them the road goes on to Runhem, the place of chapter 3. Its town and moor can be walked by day and by night, its seven people can be talked to, and for three evenings Signe can sit in the hall and listen to what they tell. In the night some of them walk north, and what she has heard can call them home. Two nights of three are written.
+Chapters 1 and 2 can be played: Kallsjö, with the wolves on the ice road, and Järnfors, with its dam and the ways to save it or lose it. After them the road goes on to Runhem, the place of chapter 3. Its town and moor can be walked by day and by night, its seven people can be talked to, and for three evenings Signe can sit in the hall and listen to what they tell. In the night some of them walk north, and what she has heard can call them home. Two nights of three are written. Ylva, who keeps the hall, can give Signe her third domain, Thought.
 
-The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapter 3 is being built in eight steps, and the first four are done: [docs/chapter-3-runhem.md](docs/chapter-3-runhem.md). All dialogue is a first draft.
+The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapter 3 is being built in eight steps, and the first five are done: [docs/chapter-3-runhem.md](docs/chapter-3-runhem.md). All dialogue is a first draft.
 
 ## How to play
 

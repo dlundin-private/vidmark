@@ -107,7 +107,8 @@ export function sayTo(s: GameState, id: WalkerId, what: string): boolean {
   if (!h) throw new Error(`Nobody tells "${what}"`);
   s.flags[triedFlag(id, what)] = true;
   const { npc } = walkerDef(id);
-  if (npc && h.calls === npc) {
+  // What they have given her is not in them any more. (Remind puts it back for as long as it takes.)
+  if (npc && h.calls === npc && !(h.given && s.npcs[npc].offered)) {
     turned(s, id);
     return true;
   }

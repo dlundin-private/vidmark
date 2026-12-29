@@ -59,6 +59,7 @@
     Ebbe: Don't.
     Ebbe: He was one of us. Then the Tithe came, and his people couldn't pay. Ask Gerda, if you must. I won't.
     -> talk
+* {can_lean("ebbe")} [Ask, and lean on it a little] -> leaned_on("ebbe", "Ebbe")
 + {not carries_echoes()} [Take everything] -> take_everything("ebbe", "Ebbe")
 + [Leave] -> END
 

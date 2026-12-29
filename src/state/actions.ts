@@ -28,6 +28,9 @@ export function maxPower(state: GameState, t: Tuning): number {
   return Math.max(0, t.basePower + (hearth(state).length - consumed) * t.powerPerOffering);
 }
 
+/** Flags for those Thought has frightened off, until the next rest (src/systems/thought.ts). */
+export const FRIGHTENED = 'frightened_';
+
 /** Everything Signe can spend right now. */
 export function availablePower(state: GameState): number {
   return state.power + state.reserve;
@@ -339,7 +342,7 @@ export function closeIce(state: GameState, x: number, y: number): void {
 export function restAtHome(state: GameState, t: Tuning): void {
   rest(state, t);
   // What Kin did wears off: the calmed are themselves again, her body stops holding.
-  for (const key of Object.keys(state.flags)) if (key.startsWith('calmed_')) delete state.flags[key];
+  for (const key of Object.keys(state.flags)) if (key.startsWith('calmed_') || key.startsWith(FRIGHTENED)) delete state.flags[key];
   delete state.flags[FLAG_BOLSTERED];
   for (let i = 0; i < t.woundsHealedByRest; i++) healWound(state);
   const tick = (e: CraftEffect | undefined): CraftEffect | undefined => {

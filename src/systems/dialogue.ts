@@ -4,6 +4,7 @@ import { NPCS, type NpcId } from '../../content/data/npcs';
 import * as A from '../state/actions';
 import { canTell, eveningsSat, goToBed, hear, tellingsLeft } from './evening';
 import { canSay, nobodyLost, sayTo, tellAloud, walkerDef } from './night';
+import { canLean, canLeanHome, lean, leanHome, offeringOf, ylvaGives } from './thought';
 import { knitCost, restsLeft, saveDam, type DamRoute } from './dam';
 import type { GameStore } from '../state/store';
 
@@ -117,6 +118,10 @@ export class DialogueRunner {
     story.BindExternalFunction('can_empty', (who: unknown) => walkerDef(String(who)).npc !== undefined, true);
     story.BindExternalFunction('can_tell_aloud', () => KEEPSAKES.some((k) => !k.hiddenUntilLate && A.hasKeepsake(s(), k.id)), true);
     story.BindExternalFunction('nobody_walked_far', () => nobodyLost(s()), true);
+    story.BindExternalFunction('ylva_gives', () => ylvaGives(s()) ?? '', true);
+    story.BindExternalFunction('can_lean', (who: unknown) => canLean(s(), this.store.tuningValues, npc(who)), true);
+    story.BindExternalFunction('can_lean_home', () => canLeanHome(s(), this.store.tuningValues), true);
+    story.BindExternalFunction('offering_of', (who: unknown) => offeringOf(npc(who)) ?? '', true);
     story.BindExternalFunction('thing_mended', (id: unknown) => s().world.objects[String(id)]?.broken === false, true);
     story.BindExternalFunction('has_domain', (d: unknown) => s().domains.includes(String(d) as never), true);
     story.BindExternalFunction('dam_rests', () => restsLeft(s()), true);
@@ -160,6 +165,12 @@ export class DialogueRunner {
     story.BindExternalFunction('say_to', (who: unknown, id: unknown) => this.store.update((st) => sayTo(st, walkerDef(String(who)).id, String(id))), false);
     story.BindExternalFunction('tell_aloud', (id: unknown) => {
       this.store.update((st) => tellAloud(st, keepsake(id)));
+    }, false);
+    story.BindExternalFunction('lean', (who: unknown) => {
+      this.store.update((st, t) => lean(st, t, npc(who)));
+    }, false);
+    story.BindExternalFunction('lean_on_walker', (who: unknown) => {
+      this.store.update((st, t) => leanHome(st, t, walkerDef(String(who)).id));
     }, false);
     story.BindExternalFunction('keep_promise', (id: unknown) => {
       this.store.update((st) => A.keepPromise(st, String(id)));

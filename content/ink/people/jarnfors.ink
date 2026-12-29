@@ -75,6 +75,7 @@
     ~ remember("edda", "lilja")
     Edda: Every sled stops at the Tithe-house. Ask the clerk, if he'll talk. Ask the boy on the step, if you want an answer.
     -> talk
+* {can_lean("edda")} [Ask, and lean on it a little] -> leaned_on("edda", "Edda")
 + {not carries_echoes()} [Take everything] -> take_everything("edda", "Edda")
 + [Leave] -> END
 
@@ -141,6 +142,7 @@
     Brita: Because he would do it for me.
     Brita: And because somebody has to remember he was a man, not a story.
     -> talk
+* {can_lean("brita")} [Ask, and lean on it a little] -> leaned_on("brita", "Brita")
 + {not carries_echoes()} [Take everything] -> take_everything("brita", "Brita")
 + [Leave] -> END
 
@@ -223,6 +225,7 @@
     ~ remember("gudmund", "saint")
     Gudmund: So they say. I'd settle for a mason who remembered his mortar.
     -> talk
+* {can_lean("gudmund")} [Ask, and lean on it a little] -> leaned_on("gudmund", "Gudmund")
 + {not carries_echoes()} [Take everything] -> take_everything("gudmund", "Gudmund")
 + [Leave] -> END
 
@@ -277,6 +280,7 @@
     The clerk: I don't discuss the Tithe's goods.
     The clerk: And the names are wiped when the sled leaves. There's nothing to discuss.
     -> talk
+* {can_lean("clerk")} [Ask, and lean on it a little] -> leaned_on("clerk", "The clerk")
 + {not carries_echoes()} [Take everything] -> take_everything("clerk", "The clerk")
 + [Leave] -> END
 
@@ -372,6 +376,7 @@
     ~ remember("knut", "quarter")
     Knut: When it goes, the upper city gets wet feet. We get drowned. The council knows it. We know it.
     -> talk
+* {can_lean("knut")} [Ask, and lean on it a little] -> leaned_on("knut", "Knut")
 + {not carries_echoes()} [Take everything] -> take_everything("knut", "Knut")
 + [Leave] -> END
 
