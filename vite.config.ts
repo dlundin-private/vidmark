@@ -6,12 +6,11 @@ export default defineConfig({
   base: './',
   plugins: [ink()],
   build: {
-    // Keep sprites as files so pixel art is never re-encoded or inlined.
+    // Sounds stay files of their own, loaded when they are needed.
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 2000,
-    // The game in its new look (docs/new-look.md), its first version (docs/classic.md),
-    // the "One Night" prototype (docs/one-night.md), and the look by itself.
-    // kallsjo.html only sends old links to the front page.
+    // The game, the "One Night" prototype (docs/one-night.md), and the look by
+    // itself. kallsjo.html and classic.html only send old links to the front page.
     rollupOptions: { input: { main: 'index.html', classic: 'classic.html', night: 'night.html', look: 'look.html', kallsjo: 'kallsjo.html' } },
   },
   test: {

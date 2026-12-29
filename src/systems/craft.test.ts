@@ -28,7 +28,7 @@ function setup(rows: string[], objects: { id: number; type: string; x: number; y
     for (let y = o.y; y < o.y + (o.h ?? 1); y++) for (let x = o.x; x < o.x + (o.w ?? 1); x++) collision[y * width + x] = 8;
   }
   const json: TiledJson = {
-    orientation: 'isometric', width, height, tilewidth: 32, tileheight: 16,
+    orientation: 'orthogonal', width, height, tilewidth: 16, tileheight: 16,
     tilesets: [{ firstgid: 1, name: 'tiles' }],
     layers: [
       { type: 'tilelayer', name: 'ground', width, height, data: ground },

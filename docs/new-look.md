@@ -1,15 +1,15 @@
 # The new look
 
-Moving the main game from isometric pixel art to the look of [One Night](one-night.md): seen from above, drawn live, no engine.
+How the main game was moved from isometric pixel art to the look of [One Night](one-night.md): seen from above, drawn live, no engine. **All eight steps are done.** What each step says is how things were when it was finished; the first version it often mentions is now only in git history ([first-version.md](first-version.md)).
 
 The order and split below are Claude's draft. Daniel approved working this way: tag the old game, one issue per step, build beside it, swap at the end. On 25 December 2026, after step 3, he asked for the front page to be the new version already.
 
-## How we work
+## How we worked
 
-- **The old game is kept** as the tag [`isometric-v1`](https://github.com/dlundin-private/vidmark/tree/isometric-v1).
-- **Everything is built on `main`, on a page of its own**, as One Night is. Only `main` is published, so this is the way to try it on a phone. Since step 3 the new game is the front page, and the old one is at [`classic.html`](https://dlundin-private.github.io/vidmark/classic.html) ([classic.md](classic.md)).
+- **The old game is kept** as the tags [`isometric-v1`](https://github.com/dlundin-private/vidmark/tree/isometric-v1) and [`first-version-final`](https://github.com/dlundin-private/vidmark/tree/first-version-final).
+- **Everything is built on `main`, on a page of its own**, as One Night is. Only `main` is published, so this is the way to try it on a phone. From step 3 the new game was the front page, with the old one beside it until step 8.
 - **One issue per step**, in the milestone [New look](https://github.com/dlundin-private/vidmark/milestone/1). A commit that finishes a step says `Closes #n`.
-- **The clean-up at the end is one pull request**, so that it can be read, and undone, as one thing.
+- **The clean-up at the end is one merge**, so that it can be read, and undone, as one thing.
 
 ## What carries over
 
@@ -46,7 +46,7 @@ A new page that draws the Kallsjö map from its Tiled file in the new look, with
 | | Old map | New map |
 |---|---|---|
 | Size | 256 × 256 | 68 × 96 squares |
-| File | `kallsjo.json` | `kallsjo-near.json`, from `npm run gen:map:near` |
+| File | `kallsjo.json` | `kallsjo-near.json`, from `npm run gen:map` |
 
 - Every person, place and thing is still there, **with the same id**, because saves refer to things by id. Positions in old saves are moved over in step 3.
 - The lake, the cracked ice across it, the ice road, and where the places lie from each other are the same. The layout is a draft by Claude.
@@ -135,6 +135,12 @@ Same typefaces, colours and icons as One Night, readable on a phone.
 - **A page stays where it was scrolled** when a button on it is pressed.
 
 ### 8. The swap ([#8](https://github.com/dlundin-private/vidmark/issues/8))
-The front page, the README and CLAUDE.md were changed early, after step 3. What is left, in one pull request: old sprites, Phaser and the old scenes are removed, and `docs/design.md` stops saying isometric, pixel art and Phaser.
-**Needs a decision from Daniel first:** does the old game stay at `classic.html`, or only as the tag?
+**Decided by Daniel, 29 December 2026:** the first version is removed and kept in git history, with notes.
 **Done when** nothing in the new game needs the old one, and old saves still load.
+
+**Done 29 December 2026.** Its code, sprites, larger maps and Phaser are gone; `classic.html` leads to the front page. What was removed, why, and how to get it back is in [first-version.md](first-version.md).
+
+- **Old saves still load.** What the larger maps held is frozen in `assets/maps/first-version.json`, so the tests still carry saves over from every part of them.
+- **The maps of today did not change.** Both were made again from the frozen record and compared: every square and every thing is the same.
+- **Shared screens** (journal, dialogue, Weaves) moved to `src/screens/`, with one stylesheet.
+- **What is published** went from 5.6 MB to 2.5 MB.

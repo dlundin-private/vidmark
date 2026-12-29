@@ -1,21 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import old from '../../assets/maps/jarnfors.json';
+import { JF_WAS_PLACES } from '../../content/data/jarnfors-was';
 import type { NpcId } from '../../content/data/npcs';
 import { DEFAULT_TUNING } from '../../content/data/tuning';
 import * as A from '../state/actions';
 import type { GameState } from '../state/GameState';
 import { startChapterTwo } from '../systems/chapters';
 import { plainSpell } from '../systems/craft';
-import { parseTiledMap, type TiledJson } from '../systems/tiledMap';
+import { FIRST_JARNFORS } from './first-version';
 import type { Foe } from './foes';
 import { footOf, hides, makePlaces, WALK } from './place';
 import { DT, game } from './play';
 
-// Järnfors in the new look, played without a screen: the district, and chapter 2
+// Järnfors, played without a screen: the district, and chapter 2
 // to its end with each way to save the city, or lose it.
 
 const place = makePlaces().jarnfors!;
-const was = parseTiledMap(old as unknown as TiledJson);
 
 /** In Järnfors, by the south gate, with chapter 1 behind her. */
 const there = (prepare: (s: GameState) => void = () => undefined) => game((store) => store.update((s) => {
@@ -38,9 +37,9 @@ const thing = (id: number) => place.map.objects.find((o) => o.id === id)!.footpr
 
 describe('the district of Järnfors', () => {
   it('has every person, place and thing of the old map, under the same ids', () => {
-    expect(place.map.places.map((p) => p.id).sort()).toEqual(was.places.map((p) => p.id).sort());
+    expect(place.map.places.map((p) => p.id).sort()).toEqual(Object.keys(JF_WAS_PLACES).sort());
     const now = new Map(place.map.objects.map((o) => [o.id, o]));
-    for (const o of was.objects.filter((q) => !/^(mountain|birch)/.test(q.type))) {
+    for (const o of FIRST_JARNFORS.things.filter((q) => !/^(mountain|birch)/.test(q.type))) {
       const n = now.get(o.id);
       expect([n?.type, n?.npc, n?.inspect, n?.rest, n?.broken, n?.show], `${o.name} ${o.id}`).toEqual([o.type, o.npc, o.inspect, o.rest, o.broken, o.show]);
     }

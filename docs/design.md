@@ -2,11 +2,11 @@
 
 Nov 2, 2026 · @Daniel
 
-> The view, art and engine described here are those of the [first version](classic.md). The game is moving to a [new look](new-look.md): seen from above, drawn live, no engine. Story, magic and pillars are the same.
+> Updated 29 December 2026: view, art, fights and tech setup describe the game as it is now ([new-look.md](new-look.md)). They first said isometric pixel art in Phaser, with turn-based fights; that game is kept in git history ([first-version.md](first-version.md)).
 
 ## Vision and pillars
 
-A single-player RPG where magic is memory, and every bit of power you gain costs someone a piece of who they are — possibly you. Pixel-perfect art, isometric view.
+A single-player RPG where magic is memory, and every bit of power you gain costs someone a piece of who they are — possibly you. Seen from above, drawn live.
 
 - **Magic is the moral core.** How you get power (asking or taking) shapes the whole game, not a karma meter.
 - **Lore is delivered through memories.** History arrives as fragments from other people's pasts: biased, partial, sometimes contradictory.
@@ -174,7 +174,7 @@ Chapter 1 has no Keystone, since Signe already holds her starting domain. It cov
 
 **The starting choice.** The player chooses a domain by choosing which Keepsake awakens: the swim lights up Kin, the coat lights up Craft, the story lights up Thought.
 
-**Atmosphere.** A frozen lake ringed by fishing villages, birch forest and boathouses. In isometric view the lake is the centre of the map, and the ice changes through the chapter.
+**Atmosphere.** A frozen lake ringed by fishing villages, birch forest and boathouses. The lake is the centre of the map, and the ice changes through the chapter.
 
 **The crisis: a famine of memory.** Each year Kronvall's Tithe-collectors take memories from every village for Maren's Hearth. This year they took too much: people have forgotten how to mend nets, read the ice and salt the catch. It echoes Maren's famine a century earlier, and nobody notices.
 
@@ -223,12 +223,12 @@ World building is paused after chapter 1 until a playable slice proves the core.
 
 The four Craft abilities above are the slice's actions. The slice also includes simple Weave crafting (action + target + one modifier), training for Mend and Weaken, Ebbe's memory as a teacher for Mend, and consuming one memory into a permanent Weave. Cross-domain Weaves wait for a later build.
 
-### Combat: turn-based on the isometric grid
+### Combat: as it happens
 
 - **Rare and avoidable.** Every fight in the slice has a way around it: talking, a safe route, or preparation.
-- **Turns.** Signe gets two actions per turn: move, use an ability, or interact. Enemies show their intended move before acting.
+- **Live.** Fights happen where she stands, without turns. Enemies show what they are about to do: a wolf crouches before it leaps. Taking aim slows time down.
 - **Fragile.** Signe can take about three wounds before she falls. Wounds persist after the fight until healed with time (or Kin magic in later builds).
-- **Out of Power mid-fight.** She can burn a Keepsake or hollow an adjacent enemy to refill. Both are always offered when Power runs out.
+- **Out of Power mid-fight.** She can burn a Keepsake or hollow an enemy that can't get away to refill. Both are always offered when Power runs out.
 - **After the fight.** A defeated person can be spared, asked for an Offering, or hollowed; the choice is saved.
 
 ### Conditional dialogue
@@ -265,23 +265,23 @@ A browser game built with Git and Claude Code, like the other hobby games. Godot
 
 | Part | Choice |
 | --- | --- |
-| Engine | Phaser 3 with TypeScript, built with Vite |
-| Maps | Tiled, isometric tiles (32×16 px), exported as JSON |
-| Pixel-perfect rendering | Integer scaling, nearest-neighbour filtering, no sub-pixel camera movement |
-| Depth | Sorting by tile position so Signe walks in front of and behind objects correctly |
-| Combat | Grid turn system on the same isometric map |
+| Engine | None: TypeScript, built with Vite. A WebGL2 shader for the ground, a 2D canvas for the figures, HTML for the screens |
+| Maps | Tiled, square tiles seen from above, exported as JSON |
+| Art | Drawn in code; no image files |
+| Depth | Sorting by where things stand; what hides Signe turns to glass |
+| Combat | Live, on the same map |
 | Dialogue | Ink (inkjs): conditional branches read Keepsakes, hollowed NPCs and promises |
 | Game state | One JSON state object (Keepsakes, Hearth, Power, wounds, NPC states, world flags), saved locally |
 | Repo | Git, developed with Claude Code |
 
 ### Build order
 
-1. Isometric map, movement and depth sorting.
+1. Map, movement and depth sorting.
 2. Game state and save/load.
 3. Ink dialogue wired to the game state.
 4. Craft abilities, Power, Weave crafting and skill training outside combat.
 5. Offering, hollowing and Keepsake burning with their consequences.
-6. Turn-based combat and the wolf fight.
+6. Combat and the wolf fight.
 7. Both quests, the world changes, then playtesting against the slice questions.
 
 ## Structure: five chapters
@@ -336,14 +336,14 @@ The design is built from the predecessor outwards: their story defines the regio
 5. **Chapter 5 matrix:** how kept or burned Keepsakes, Hearth size, Hollows and kept promises map to dialogue, allies and endings.
 6. **Side quest template:** the recruitment-story structure, then a first set of quests per region.
 7. **Mechanics on one page:** power values for offerings, hollowing and Keepsakes; combat; how domains combine.
-8. **Vertical slice:** one village in chapter 1, fully playable in pixel isometric, to test whether the magic feels right.
+8. **Vertical slice:** one village in chapter 1, fully playable, to test whether the magic feels right.
 
 ### Open decisions
 
 - [ ] Is the predecessor still bodily present in chapter 5, or something without a body?
 - [ ] Does the protagonist's sister appear in the game alive?
 - [ ] Tone: decided — fully dark and mature
-- [ ] Engine: proposed Phaser 3 in the browser (see tech setup); combat decided as light and turn-based on the isometric grid
+- [ ] Engine: decided — none, in the browser (see tech setup); combat decided as light and live
 - [ ] Names: decided — Nordic names, plain-word terms; protagonist is Signe
 
 * [ ] Was the storyteller's love for Maren real all along?

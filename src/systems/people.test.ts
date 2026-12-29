@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NpcId } from '../../content/data/npcs';
-import type { Tile } from '../iso/types';
+import type { Tile } from '../state/tile';
 import { PeopleSim, type MeetingDef, type PeopleContext, type PeopleWorld, type PersonSetup } from './people';
 
 /** A grid of '.' snow, '~' ice, '#' blocked; people block the tiles they stand on. */

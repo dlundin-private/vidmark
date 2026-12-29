@@ -4,9 +4,9 @@ import { GameStore } from '../state/store';
 import { carryOver } from './carry';
 import type { Places } from './place';
 
-// Saves for the new look. They have the same format as the old game's, but
-// are kept in a place of their own: the first version is still played, at
-// classic.html, and would not understand positions on the new maps. The old game's saves are read here, never written.
+// Where games are kept. The game's first version, now gone (docs/first-version.md),
+// kept its saves under other keys, with positions on larger maps. A save it left
+// in this browser can still be carried on from: it is read here, never written.
 
 export const NEAR_SAVE_KEY = 'vidmark.near.save';
 export const NEAR_REST_KEY = 'vidmark.near.rest';

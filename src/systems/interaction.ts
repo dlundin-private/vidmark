@@ -1,4 +1,4 @@
-import type { Tile } from '../iso/types';
+import type { Tile } from '../state/tile';
 import { NEIGHBOUR_OFFSETS, findPath, type WalkGrid } from './pathfinding';
 
 /** True if two tiles touch along an iso axis (talking range). */

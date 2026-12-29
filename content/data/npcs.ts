@@ -24,7 +24,7 @@ export interface NpcDef {
    * or hollowing them, gives Signe that domain. Edda, in Järnfors.
    */
   keystone?: boolean;
-  /** The map they live on (src/systems/maps.ts); Kallsjö if not given. */
+  /** The map they live on; Kallsjö if not given. */
   map?: string;
   /** How they move around their spot on the map. Radius 0: they stay put, but others can walk over to them. */
   wander: { radius: number; onIce?: boolean };

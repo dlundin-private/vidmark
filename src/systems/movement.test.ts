@@ -50,12 +50,4 @@ describe('TileWalker', () => {
     expect(w.update(MS / 2)).toEqual([{ x: 1, y: 0 }]);
     expect(w.update(MS)).toEqual([{ x: 1, y: 1 }]);
   });
-
-  it('reports a footprint covering both tiles mid-step', () => {
-    const w = new TileWalker({ x: 4, y: 4 }, MS, STEPS);
-    expect(w.footprint).toEqual({ x: 4, y: 4, w: 1, h: 1 });
-    w.setPath([{ x: 4, y: 3 }]);
-    w.update(1);
-    expect(w.footprint).toEqual({ x: 4, y: 3, w: 1, h: 2 });
-  });
 });

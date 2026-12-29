@@ -1,5 +1,5 @@
 // What Signe notes about each place on her journal map. Positions are in the
-// map's "places" layer (scripts/generate-kallsjo-map.mjs). Some places can be
+// map's "places" layer (scripts/generate-kallsjo-near.mjs). Some places can be
 // looked at closely (an Ink knot, set on the map object as "inspect"); doing so
 // sets a flag, and the map then shows what she learned there.
 // ALL TEXT IS A FIRST DRAFT by Claude, for Daniel to rewrite.
@@ -58,7 +58,7 @@ export const PLACES: Record<string, PlaceNote> = {
   'pass-south': { found: 'The pass south, out of the valley. Snowed shut this winter.' },
   'pass-north': { found: 'The pass north, toward Kronvall.' },
 
-  // --- Järnfors (chapter 2; scripts/generate-jarnfors-map.mjs) ---
+  // --- Järnfors (chapter 2; scripts/generate-jarnfors-near.mjs) ---
   'south-gate': { found: 'The south gate of Järnfors, where the Tithe road comes in.' },
   'dam-crest': { found: "Maren's Dam. A wall of stone across the gorge, a frozen lake behind it." },
   'dam-statue': {

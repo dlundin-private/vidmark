@@ -2,9 +2,9 @@
 
 A single-player RPG where **magic is memory**, seen from above and drawn live. Every bit of power costs someone a piece of who they are, possibly the protagonist. This repo currently builds the **vertical slice**: one village in Kallsjö, playable from Signe's awakening to the ice road.
 
-**Two versions live here.** The new look is the front page (`index.html`, `src/kallsjo/`) and is where work happens, one step at a time: `docs/new-look.md`. The first version, isometric pixel art in Phaser (`classic.html`, `docs/classic.md`), stays playable until the new one has caught up; don't build new things in it.
+The game is the front page (`index.html`, `src/kallsjo/`). **Its first version, isometric pixel art in Phaser, was removed** and lives only in git history, as the tag `first-version-final`: `docs/first-version.md`. Don't bring its code back; saves from it must still load.
 
-The full design lives in `docs/design.md` (exported from the design doc). Its isometric view, pixel art, Phaser and grid movement describe the first version; where they differ, `docs/new-look.md` holds. Read it before any design-related change. If code and design disagree, ask; don't silently pick one.
+The full design lives in `docs/design.md` (exported from the design doc). Read it before any design-related change. If code and design disagree, ask; don't silently pick one.
 
 ## Design pillars (never break these)
 
@@ -36,14 +36,13 @@ Protagonist: **Signe**. Sister: **Lilja**. Father: **Torvald**. Slice NPCs: **Eb
 - Craft actions: Strengthen, Weaken, Push, Mend.
 - Weave crafting: action + target + one modifier. Training for Mend and Weaken.
 - Two quests: *The net-mender's hands* and *The ice road*. One avoidable fight: starving wolves on the ice road.
-- Keepsakes: *the swim*, *the coat*, *the story* and *the shame* are in the journal and burnable; burning *the swim* makes Signe greet Lilja as a stranger. *Why you left* forms only at the end of chapter 1, so it can't be burned in the slice. *Your name* stays hidden until late in the full game; in the slice, the debug panel can reveal and burn it for testing. See `docs/decisions.md`.
+- Keepsakes: *the swim*, *the coat*, *the story* and *the shame* are in the journal and burnable; burning *the swim* makes Signe greet Lilja as a stranger. *Why you left* forms only at the end of chapter 1, so it can't be burned in the slice. *Your name* stays hidden until late in the full game; nothing in the slice reveals it. See `docs/decisions.md`.
 - Out of scope: Kin, Thought, cross-domain Weaves, Keystones, other regions.
 
 ## Tech stack
 
-- **TypeScript** (strict), built with **Vite**. The new game has no engine: a WebGL2 shader for the ground, a 2D canvas for the figures, HTML for the screens.
-- **Tiled** maps as JSON in `assets/maps/`. The new game's are `kallsjo-near.json` and `jarnfors-near.json`, written by the scripts in `scripts/` (`npm run gen:map:near`).
-- **Phaser 3** in the first version only.
+- **TypeScript** (strict), built with **Vite**. No engine: a WebGL2 shader for the ground, a 2D canvas for the figures, HTML for the screens.
+- **Tiled** maps as JSON in `assets/maps/`. They are `kallsjo-near.json` and `jarnfors-near.json`, written by the scripts in `scripts/` (`npm run gen:map`).
 - **Ink** (`inkjs`) for all dialogue. Stories in `content/ink/`, compiled to JSON at build time.
 - Local saves only (JSON). No backend, no analytics, no external services.
 
@@ -54,40 +53,36 @@ Protagonist: **Signe**. Sister: **Lilja**. Father: **Torvald**. Slice NPCs: **Eb
 - **Ink reads state.** Ink variables and external functions are bound to `GameState` so dialogue can check Keepsakes, hollowed NPCs and promises. Dialogue never stores its own copy of state.
 - **World positions are map squares** (fractions allowed; people walk freely). Screen positions are derived, through `src/look/camera.ts`.
 - **`src/look/` knows no game.** It draws what it is given and never imports from a game; a test checks it.
-- **Rules without a screen.** What happens in the new game is in modules without DOM or canvas (`src/kallsjo/life.ts`, `foes.ts`, `magic.ts`), so tests can play it.
-- **Saves are kept.** Map ids are never renamed, and an old save always loads. The first version's save is read, never written, by the new game.
-- **First version only:** one iso conversion module (`src/iso/`), pixel-perfect rendering at integer zoom, depth sorting by tile position.
+- **Rules without a screen.** What happens is in modules without DOM or canvas (`src/kallsjo/life.ts`, `foes.ts`, `magic.ts`), so tests can play it.
+- **Saves are kept.** Map ids are never renamed, and an old save always loads. The first version's save is read, never written, and `content/data/*-was.ts` never changes.
 
 ## Folder layout
 
 ```
 src/
-  look/            the new look: ground shader, figures, camera
-  kallsjo/         the new game (both districts)
-  night/           One Night, the prototype of the new look
-  main.ts          the first version: Phaser config and boot
-  scenes/          the first version's scenes; journal, dialogue box and Weave screen, used by both
-                   (the new game's look for them: src/kallsjo/screens.css)
-  iso/             the first version: tile <-> screen conversion, picking, depth
+  look/            the look: ground shader, figures, camera
+  kallsjo/         the game (both districts)
+  night/           One Night, the prototype the look comes from
+  screens/         journal, dialogue box and Weave screen, with their stylesheet
   state/           GameState type, actions, save/load
-  systems/         movement, pathfinding, magic, combat, dialogue bridge
+  systems/         movement, pathfinding, magic, quests, dialogue bridge
 content/
   ink/             dialogue sources
   data/            npcs, quests, abilities, weave parts, keepsakes (JSON/TS)
 assets/
-  maps/            Tiled maps (.tmx sources + .json exports)
-  sprites/         pixel art (placeholders allowed)
+  maps/            Tiled maps (.json)
+  sounds/          recorded clips and their credits
 docs/
   design.md        exported design doc
-  new-look.md      the plan being followed now, step by step
-  classic.md       the first version
+  new-look.md      how the game got its look, step by step (done)
+  first-version.md what was removed, and how to get it back
   decisions.md     what is decided, and what is a draft
 ```
 
 ## How to work in this repo
 
-- Build **one step of the build order at a time** (`docs/new-look.md`). Don't start the next step unasked.
-- The new game's art is drawn in code, in `src/look/`. No image files.
+- Build **one agreed step at a time**. Don't start the next step unasked.
+- Art is drawn in code, in `src/look/`. No image files.
 - Write small unit tests (Vitest) for pure logic: walking, saves, state actions, Power costs, combat rules.
 - Keep `npm run dev`, `npm run build`, `npm test` working after every change.
 - Commit in small, described steps. Never commit generated build output.

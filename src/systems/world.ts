@@ -1,9 +1,9 @@
-import type { Footprint, Tile } from '../iso/types';
+import type { Footprint, Tile } from '../state/tile';
 import type { CraftEffect, GameState } from '../state/GameState';
 import type { WalkGrid } from './pathfinding';
-import type { IsoMap, MapObject } from './tiledMap';
+import type { TiledMap, MapObject } from './tiledMap';
 
-/** Ground frames (tileset order in scripts/generate-placeholders.mjs). */
+/** Ground frames (tileset order, as in assets/maps/tiles.png). */
 const ICE_ROAD_FRAME = 10;
 export const THIN_ICE_FRAME = 13;
 /** Ice: ice, ice-2, ice road, cracked ice. */
@@ -37,7 +37,7 @@ export class WorldModel implements WalkGrid {
   private builtVersion = -1;
 
   constructor(
-    readonly map: IsoMap,
+    readonly map: TiledMap,
     private readonly state: () => Readonly<GameState>,
     /** Bumped by the owner whenever GameState changes, so the occupancy grid is rebuilt. */
     private readonly version: () => number,

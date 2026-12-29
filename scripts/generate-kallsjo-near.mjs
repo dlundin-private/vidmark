@@ -14,9 +14,10 @@ const W = 68;
 const H = 96;
 const T = 16;
 const maps = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'maps');
-const old = JSON.parse(readFileSync(join(maps, 'kallsjo.json'), 'utf8'));
+// What the first version's larger map held (docs/first-version.md).
+const old = JSON.parse(readFileSync(join(maps, 'first-version.json'), 'utf8')).kallsjo;
 
-// Tileset order in generate-placeholders.mjs, firstgid 1.
+// Order in assets/maps/tiles.png, which only Tiled looks at; firstgid 1.
 const GID = { snow: 1, shore: 3, ice: 5, water: 7, blocked: 8, road: 9, iceRoad: 11, wood: 12, mountain: 13, thinIce: 14 };
 
 function hash(x, y, seed) {
@@ -109,7 +110,7 @@ for (let x = 0; x < W; x++) {
 // Things of one kind keep the old map's ids, in the old map's order.
 const oldIds = {};
 const kindOf = (name, show) => `${name}|${show ?? ''}`;
-for (const o of old.layers.find((l) => l.name === 'objects').objects) {
+for (const o of old.objects) {
   (oldIds[kindOf(o.name, o.properties?.find((p) => p.name === 'show')?.value)] ??= []).push(o.id);
 }
 const objects = [];
@@ -150,7 +151,7 @@ place('ruin', 3, 38, 2, 2);
 place('ruin', 8, 46, 2, 2);
 place('ruin', 3, 46, 2, 2);
 place('shelter', 6, 40, 4, 2, { broken: true, rest: true, inspect: 'place_shelter' });
-place('tithe-sled', 33, 88, 2, 1, { broken: true, sprite: 'sled', inspect: 'place_tithe_sled' });
+place('tithe-sled', 33, 88, 2, 1, { broken: true, inspect: 'place_tithe_sled' });
 place('cairn', 40, 7, 1, 1, { inspect: 'place_cairn' });
 place('firepit', 31, 76);
 place('net-ice', hole.x - 2, hole.y - 1, 1, 1, { show: 'quest_nets=mended|offering' });
@@ -175,7 +176,7 @@ for (const [name, npc, x, y] of [
   ['Old Gerda', 'gerda', 41, 73],
   ['Reeve Olle', 'olle', 34, 77],
   ['The hermit', 'hermit', 59, 44],
-]) place(name, x, y, 1, 1, { npc, sprite: `npc-${npc}` });
+]) place(name, x, y, 1, 1, { npc });
 
 const spawn = { x: 25, y: 82 };
 const PLACES = [
@@ -245,12 +246,12 @@ const map = {
     spawnX: spawn.x, spawnY: spawn.y, bandY0: BAND.y0, bandY1: BAND.y1, safeRouteX: SAFE_ROUTE_X,
     iceRoadX0: ROAD_X - 1, iceRoadX1: ROAD_X + 1, hermitVillageX: 30, hermitVillageY: 77,
   }).map(([k, v]) => prop(k, v)),
-  tilesets: [{ ...old.tilesets[0], name: 'tiles' }],
+  tilesets: [{ firstgid: 1, name: 'tiles', image: 'tiles.png', imagewidth: 448, imageheight: 16, tilewidth: 32, tileheight: 16, tilecount: 14, columns: 14, margin: 0, spacing: 0 }],
   layers: [
     tiles(1, 'ground', kind.map((k) => GID[k])),
     group(2, 'objects', objects.map((o) => ({
       id: o.id, name: o.name, type: o.npc ? 'npc' : o.name, x: o.x * T, y: o.y * T, width: o.w * T, height: o.h * T, rotation: 0, visible: true,
-      properties: ['sprite', 'npc', 'broken', 'rest', 'inspect', 'show'].filter((k) => k === 'sprite' || o[k]).map((k) => prop(k, o[k] ?? o.name)),
+      properties: ['npc', 'broken', 'rest', 'inspect', 'show'].filter((k) => o[k]).map((k) => prop(k, o[k])),
     }))),
     group(4, 'places', PLACES.map(([id, name, x, y], i) => ({ id: 9900 + i, name, type: 'place', point: true, x: x * T + T / 2, y: y * T + T / 2, width: 0, height: 0, rotation: 0, visible: true, properties: [prop('place', id)] }))),
     group(5, 'paths', PATHS.map(([name, pts], i) => ({ id: 9950 + i, name, type: 'path', x: 0, y: 0, width: 0, height: 0, rotation: 0, visible: true, polyline: pts.map(([x, y]) => ({ x: x * T, y: y * T })) }))),

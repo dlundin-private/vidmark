@@ -1,20 +1,20 @@
 import { KEEPSAKES } from '../../content/data/keepsakes';
 import storyJson from '../../content/ink/main.ink';
+import { DEFAULT_TUNING } from '../../content/data/tuning';
 import { BUBBLE_MS_PER_LINE } from '../config';
 import { sound } from '../audio/sound';
 import { Camera } from '../look/camera';
 import { Ground } from '../look/ground';
 import { type Fire, ICE, type Scene, type Sky } from '../look/scene';
 import { fitCanvases } from '../look/stage';
-import { DialogueBox } from '../scenes/DialogueBox';
-import { Journal } from '../scenes/Journal';
-import { DeathScreen, SpeechBubbles } from '../scenes/Overlays';
+import { DialogueBox } from '../screens/DialogueBox';
+import { Journal } from '../screens/Journal';
+import { DeathScreen, SpeechBubbles } from '../screens/Overlays';
 import * as A from '../state/actions';
 import { browserStorage } from '../state/save';
 import { DialogueRunner } from '../systems/dialogue';
-import { trackTiles } from '../systems/combat';
-import { LiveTuning } from '../systems/tuning';
-import { WeaveScreen } from '../scenes/WeaveScreen';
+import { trackTiles } from '../systems/tracks';
+import { WeaveScreen } from '../screens/WeaveScreen';
 import { KallsjoFigures, type Stir } from './figures';
 import { Film } from './film';
 import { Hud } from './hud';
@@ -24,13 +24,12 @@ import { SpellBar } from './spellbar';
 import { footOf, makePlaces, PLANKS } from './place';
 import { continueOldSave, hasOldSave, nearStore } from './saves';
 
-// The game in the new look: walk in Kallsjö and in Järnfors, talk to those who
+// The game: walk in Kallsjö and in Järnfors, talk to those who
 // live there, and remember it, with her magic at her fingertips (docs/new-look.md).
 
 const places = makePlaces();
 const storage = browserStorage();
-const tuning = new LiveTuning(storage);
-const store = nearStore(storage, () => tuning.values, places);
+const store = nearStore(storage, () => DEFAULT_TUNING, places);
 const loadError = store.load();
 /** Where she is. */
 let place = places[store.state.map]!;
@@ -167,7 +166,6 @@ function live(): void {
     objectAt: (x, y) => life.world.objectAt(x, y)?.type,
     places: place.map.places,
     signe: () => life.tile,
-    flat: true,
     gorge: place.map.numbers.crestY0 !== undefined,
   });
   cam.jump(life.signe.x, life.signe.y - 3);
@@ -175,8 +173,8 @@ function live(): void {
   show();
 }
 function show(): void {
-  hud.render(store.state, tuning.values);
-  bar.render(store.state, tuning.values);
+  hud.render(store.state, DEFAULT_TUNING);
+  bar.render(store.state, DEFAULT_TUNING);
   const from = String(store.state.flags[FLAG_WOLF_TRACKS] ?? '');
   if (from !== tracks.from) tracks = { from, squares: from ? trackTiles(from) : new Set() };
 }
@@ -234,8 +232,6 @@ function carryOn(): void {
   if (error) hud.ask('', `The save from the first version could not be read. ${error}`, [{ label: 'Begin from the start', main: true, run: begin }]);
 }
 
-const firstVersion = { label: 'Play the first version', run: () => location.assign('classic.html') };
-
 /** Chapter 1 is over, and she is still at home: never leave anyone looking for the way. */
 function northward(): void {
   hud.ask('Järnfors', 'The Tithe has gone north with her, on the road you opened. There is nothing to wait for here.', [
@@ -271,9 +267,8 @@ function menu(): void {
   const sure = (text: string, label: string, run: () => void) => () => sureTo(text, label, run);
   hud.ask('', 'Your game here is saved whenever you stop.', [
     { label: 'Keep playing', main: true, run: () => undefined },
-    ...(hasOldSave(storage) ? [{ label: 'Carry on from the first version', run: sure('What you have done here is replaced by your game from the first version, as it is now. That one is not changed.', 'Replace it', carryOn) }] : []),
-    { label: 'Start over', run: sure('What you have done here is forgotten. The first version is not changed.', 'Forget it', begin) },
-    firstVersion,
+    ...(hasOldSave(storage) ? [{ label: 'Carry on from the first version', run: sure('What you have done here is replaced by your game from the first version, as it is now. That one is kept as it is.', 'Replace it', carryOn) }] : []),
+    { label: 'Start over', run: sure('What you have done here is forgotten.', 'Forget it', begin) },
   ]);
 }
 
@@ -454,7 +449,7 @@ function frame(dt: number, whole = 0): void {
   figures.draw(g, scene, signe, place.people as Life['people'], kept, v, innerWidth, innerHeight, dt, clock, WIND, {
     foes: life.foes?.all ?? [],
     thieves: life.foes?.kind === 'thief',
-    tell: tuning.values.foeTell,
+    tell: DEFAULT_TUNING.foeTell,
     aim: aiming(),
     tracks: tracks.squares,
     effect: (id) => store.state.world.objects[id]?.effect?.kind ?? null,
@@ -465,7 +460,7 @@ function aiming(): Stir['aim'] {
   const spell: Magic | null = busy() ? null : bar.spell;
   if (!spell) return null;
   const at = cam.toGround(pointer.x, pointer.y, innerWidth, innerHeight);
-  return { spell, at: life.aimAny(spell, at.x, at.y), reach: reachOf(spell, tuning.values) };
+  return { spell, at: life.aimAny(spell, at.x, at.y), reach: reachOf(spell, DEFAULT_TUNING) };
 }
 
 live();
@@ -479,7 +474,6 @@ if (!store.hasSave() || loadError) {
   hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Magic is memory. Every bit of it costs someone a piece of who they are.'}\nTwo chapters: Kallsjö, and Järnfors.`, [
     ...(old ? [{ label: 'Carry on from the first version', main: true, run: carryOn }] : []),
     { label: old ? 'Begin from the start' : 'Begin', main: !old, run: begin },
-    firstVersion,
   ]);
 } else goOn();
 

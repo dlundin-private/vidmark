@@ -1,4 +1,4 @@
-import type { Tile } from '../iso/types';
+import type { Tile } from './tile';
 
 /**
  * Which tiles Signe has sketched into her journal map: one bit per tile,

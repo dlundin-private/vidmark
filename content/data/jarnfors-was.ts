@@ -1,6 +1,6 @@
-// Where things stood on the old, larger map of Järnfors (assets/maps/jarnfors.json),
-// for carrying old saves over to the new one, as kallsjo-was.ts does for
-// Kallsjö. A test checks it against that map.
+// Where things stood on the first version's larger map of Järnfors, for carrying
+// its saves over to the map of today, as kallsjo-was.ts does for Kallsjö. That map
+// is gone (docs/first-version.md), so these numbers must never change.
 
 type At = readonly [x: number, y: number];
 

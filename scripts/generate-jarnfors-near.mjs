@@ -15,9 +15,10 @@ const W = 64;
 const H = 88;
 const T = 16;
 const maps = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'maps');
-const old = JSON.parse(readFileSync(join(maps, 'jarnfors.json'), 'utf8'));
+// What the first version's larger map held (docs/first-version.md).
+const old = JSON.parse(readFileSync(join(maps, 'first-version.json'), 'utf8')).jarnfors;
 
-// Tileset order in generate-placeholders.mjs, firstgid 1.
+// Order in assets/maps/tiles.png, which only Tiled looks at; firstgid 1.
 const GID = { snow: 1, ice: 5, water: 7, blocked: 8, wood: 12, mountain: 13, stone: 15, dam: 16, river: 17, face: 18 };
 
 function hash(x, y, seed) {
@@ -85,13 +86,13 @@ fill(3, CREST.y1 + 1, 7, CREST.y1 + 1, 'face');
 
 const objects = [];
 const taken = new Uint8Array(W * H);
-const was = new Map(old.layers.find((l) => l.name === 'objects').objects.map((o) => [o.id, o]));
+const was = new Map(old.objects.map((o) => [o.id, o]));
 function put(o, x, y, w, h) {
   for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) {
     if (!inMap(tx, ty) || taken[idx(tx, ty)]) throw new Error(`Can't place ${o.name} (${o.id}) at ${x},${y}`);
     taken[idx(tx, ty)] = 1;
   }
-  objects.push({ ...o, x: x * T, y: y * T, width: w * T, height: h * T });
+  objects.push({ ...o, x: x * T, y: y * T, width: w * T, height: h * T, rotation: 0, visible: true });
 }
 /** A thing from the old map, under its own id, in its new place. */
 function place(id, x, y, w = 1, h = 1) {
@@ -185,7 +186,7 @@ for (let y = FOOT + 2; y < H; y++) for (let x = 1; x < W - 1; x++) {
   for (let dy = -4; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) if (['stone', 'wood'].includes(get(x + dx, y + dy)) || (inMap(x + dx, y + dy) && taken[idx(x + dx, y + dy)])) near = true;
   if (!near && hash(x, y, 7) < 0.3) {
     const name = hash(x, y, 8) < 0.45 ? 'tree-spruce' : 'tree-birch';
-    put({ id: fresh++, name, type: name, rotation: 0, visible: true, properties: [{ name: 'sprite', type: 'string', value: name }] }, x, y, 1, 1);
+    put({ id: fresh++, name, type: name, rotation: 0, visible: true }, x, y, 1, 1);
   }
 }
 
@@ -228,7 +229,7 @@ const map = {
     floodLowerX0: 11, floodLowerY0: LOWER, floodLowerX1: 30, floodLowerY1: H - 1,
     floodCityX0: 11, floodCityY0: 46, floodCityX1: 58, floodCityY1: H - 1,
   }).map(([k, v]) => prop(k, v)),
-  tilesets: [{ ...old.tilesets[0], name: 'tiles' }],
+  tilesets: [{ firstgid: 1, name: 'tiles', image: 'tiles.png', imagewidth: 576, imageheight: 16, tilewidth: 32, tileheight: 16, tilecount: 18, columns: 18, margin: 0, spacing: 0 }],
   layers: [
     tiles(1, 'ground', kind.map((k) => GID[k])),
     group(2, 'objects', objects),

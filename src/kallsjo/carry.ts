@@ -1,6 +1,6 @@
 import { WAS, WAS_PLACES, WAS_THINGS } from '../../content/data/kallsjo-was';
 import { JF_WAS_PLACES, JF_WAS_SIZE, JF_WAS_THINGS } from '../../content/data/jarnfors-was';
-import type { Tile } from '../iso/types';
+import type { Tile } from '../state/tile';
 import { ICE, THIN } from '../look/scene';
 import { ExploredMap } from '../state/explored';
 import type { GameState, MapMemory } from '../state/GameState';
@@ -154,7 +154,7 @@ export function carryOver(state: GameState, places: Places): GameState {
   const s: GameState = { ...state, flags: { ...state.flags }, elsewhere: { ...state.elsewhere }, layout: 'both' };
   if (s.map === 'jarnfors') Object.assign(s, carryJarnfors(places.jarnfors!, s, s.flags));
   else if (s.elsewhere.jarnfors) s.elsewhere.jarnfors = carryJarnfors(places.jarnfors!, s.elsewhere.jarnfors, s.flags);
-  // Kept by the new look before Järnfors was in it: Kallsjö is right already.
+  // Kept before Järnfors was moved to its map of today: Kallsjö is right already.
   if (state.layout === 'near') return s;
   const place = places.kallsjo!;
   if (s.map === 'kallsjo') Object.assign(s, carryMemory(place, s));

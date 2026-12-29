@@ -1,4 +1,4 @@
-import type { Tile } from '../iso/types';
+import type { Tile } from '../state/tile';
 import type { DamOutcome } from '../systems/dam';
 import type { Place } from './place';
 

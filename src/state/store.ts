@@ -34,7 +34,7 @@ export class GameStore {
     return this.current;
   }
 
-  /** The tuning values in effect right now (defaults plus debug panel overrides). */
+  /** The tuning values in effect right now. */
   get tuningValues(): Tuning {
     return this.tuning();
   }
@@ -95,7 +95,7 @@ export class GameStore {
     return this.loadFrom(text);
   }
 
-  /** Loads a save from JSON text (e.g. pasted into the debug panel). Returns an error message or null. */
+  /** Loads a save from JSON text. Returns an error message or null. */
   loadFrom(text: string): string | null {
     try {
       this.current = this.options.adapt(deserialize(text));
