@@ -1,6 +1,7 @@
 import storyJson from '../../content/ink/main.ink';
 import type { Beat } from '../../content/data/cinematics';
 import type { NpcId } from '../../content/data/npcs';
+import type { WalkerId } from '../../content/data/walkers';
 import { DEFAULT_TUNING } from '../../content/data/tuning';
 import type { SaveStorage } from '../state/save';
 import { DialogueRunner } from '../systems/dialogue';
@@ -46,6 +47,7 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     },
     arrived: () => life.open(),
     chapterOver: () => void told.push('Chapter over'),
+    morning: () => converse('morning', []),
     died: () => void told.push('died'),
   };
   let seed = 11;
@@ -147,6 +149,20 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
       const s = life.subject();
       if (s?.kind !== 'look' || s.thing.inspect !== inspect) throw new Error(`At ${inspect} she could only ${JSON.stringify(s?.name)}`);
       converse(inspect, picks, life.lookAt());
+    },
+    /** Runs to someone who walks, and says this to them. */
+    call(who: WalkerId, picks: string[]): void {
+      for (let n = 0; n < 1200; n++) {
+        const s = life.subject();
+        if (s?.kind === 'call' && s.walker.id === who) return converse(`walks_${who}`, picks, life.callTo(s.walker));
+        const w = life.walkers?.all.find((q) => q.id === who);
+        if (!w || w.state !== 'north') throw new Error(`${who} is not on the road`);
+        const { signe } = life;
+        // Up the road by way of the gate, as one must.
+        if (signe.y > 48 && w.y < 47) walkTo(36, 46, 0.8);
+        else life.update(DT, w.x - signe.x, w.y - signe.y);
+      }
+      throw new Error(`Never reached ${who}`);
     },
     /** An evening in Runhem's hall. The wood may run out before the picks do: then it throws. */
     evening(picks: string[]): void {

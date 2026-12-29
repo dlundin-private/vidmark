@@ -280,6 +280,26 @@ Drafts by Claude, open to change:
 - **After the evening** she can sleep, or get up in the night. Step 4 replaces that choice with the open door and the footprints.
 - **Left for their steps:** asking for Offerings in the hall (steps 5 and 6), and using what was heard (step 4).
 
+### Step 4, done 29 December 2026
+
+After an evening in the hall some of them get up and walk north. Signe wakes to an open door and footprints, and can go out after them or go back to sleep. Two nights can be played, and lost. The rules are in `src/systems/night.ts`, who walks in `content/data/walkers.ts`, how they move in `src/kallsjo/walkers.ts`, and their words in `content/ink/nights.ink`.
+
+Drafts by Claude, open to change:
+
+- **Who walks:** as in the table above. If the dam broke, two from Järnfors walk each night as well, and nothing she has heard turns them.
+- **Calling:** the road waits while she chooses what to say. Each thing can be tried once on each of them in a night. A wrong one makes them walk a third faster.
+- **The hall-bell** hangs broken from the start. Mended (1 Power) and rung, once a night, it turns the two neighbours. The others stand and listen for six seconds.
+- **The north gate:** with Strengthen in a gatepost by day, everyone is nine squares further back when she wakes.
+- **Kin's Calm** makes one of them stand still for ten seconds.
+- **A Keepsake told aloud** turns everyone within 13 squares. It is gone from her afterwards, and gives no Power.
+- **Taking everything** works on those she knows by name, not on the neighbours or the people from Järnfors. Nobody sees it.
+- **Sten can't be called** by anything that can be heard so far: his name comes in step 6. Only a Keepsake told aloud, or taking everything, keeps him.
+- **Going back to sleep**, or leaving Runhem, lets everyone who is still walking go.
+- **The morning** is a scene in the hall, with empty places on the bench. It never counts them. Those who are left talk about it by day, and nobody who is gone can be listened to or talked to again.
+- **Saves:** evenings sat before there were nights are forgotten, so that both nights can be played. What was heard is kept.
+- **Not built:** mending wind-torn poles, and leaving a Weave on the road. Craft has nothing to hold on to in snow.
+- **Left for step 7:** the third night. After the third evening she sleeps until morning.
+
 Built in this order (Daniel). Step 4 is where the chapter shows if it is good to play: after it, stop and play the first two nights before going on.
 
 ## What it must answer

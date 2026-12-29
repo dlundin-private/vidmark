@@ -28,6 +28,12 @@ EXTERNAL remembers(who, key)   // Signe remembers this about someone (an impress
 EXTERNAL evening_number()      // which evening in Runhem's hall this is, from 1
 EXTERNAL tellings_left()       // how many tellings there is still wood for
 EXTERNAL can_tell(who)         // has something left to tell, and hasn't told anything tonight
+EXTERNAL is_gone(who)          // walked north, or was taken: not here any more
+EXTERNAL can_say(who, id)      // Signe has heard this, and has not tried it on this walker tonight
+EXTERNAL can_empty(who)        // this walker is someone she knows (content/data/npcs.ts)
+EXTERNAL can_tell_aloud()      // she has a Keepsake left that she knows of
+EXTERNAL nobody_walked_far()   // everyone who walked last night came home as themselves
+EXTERNAL thing_mended(id)      // a thing on this map, by its id there, was broken and is whole
 
 // --- Changing ----------------------------------------------------------------
 EXTERNAL set_flag(name, value)
@@ -36,5 +42,7 @@ EXTERNAL offer(who)            // record an Offering from this person
 EXTERNAL hollow_person(who)         // Signe takes everything from this person: they become a Hollow
 EXTERNAL hear(id)              // Signe has heard this in the hall: takes a telling (content/data/heard.ts)
 EXTERNAL go_to_bed()           // the evening is over
+EXTERNAL say_to(who, id)       // calls a walker with something heard; true if they turn round
+EXTERNAL tell_aloud(id)        // tells a Keepsake in the snow: it is lost, and gives no Power
 EXTERNAL keep_promise(id)      // Signe kept a promise
 EXTERNAL remember(who, key)    // Signe forms an impression of someone (texts: content/data/impressions.ts)

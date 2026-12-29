@@ -5,7 +5,7 @@ import type { Body } from './scene';
 // The people of Vidmark, the same whichever page they are on: Signe, Lilja,
 // and those who live in Kallsjö, Järnfors and Runhem. Where they are and why is up to the game.
 
-export type Villager = 'torvald' | 'ebbe' | 'hermit' | 'gerda' | 'olle' | 'hollow' | 'edda' | 'brita' | 'halvar' | 'gudmund' | 'clerk' | 'arn' | 'knut' | 'thief' | 'ylva' | 'ragna' | 'eskil' | 'sten' | 'hedda' | 'nils' | 'vidar';
+export type Villager = 'torvald' | 'ebbe' | 'hermit' | 'gerda' | 'olle' | 'hollow' | 'edda' | 'brita' | 'halvar' | 'gudmund' | 'clerk' | 'arn' | 'knut' | 'thief' | 'ylva' | 'ragna' | 'eskil' | 'sten' | 'hedda' | 'nils' | 'vidar' | 'neighbour-a' | 'neighbour-b' | 'gorge-a' | 'gorge-b';
 type Turned = Body & { face: number };
 
 const VILLAGERS: Record<Villager, { size: number; coat: RGB; hood: RGB; wide: number }> = {
@@ -29,6 +29,10 @@ const VILLAGERS: Record<Villager, { size: number; coat: RGB; hood: RGB; wide: nu
   hedda: { size: 1, coat: [122, 106, 62], hood: [96, 128, 110], wide: 0.09 },
   nils: { size: 1.1, coat: [146, 122, 88], hood: [150, 92, 62], wide: 0.06 },
   vidar: { size: 1.14, coat: [112, 118, 130], hood: [74, 80, 94], wide: 0.02 },
+  'neighbour-a': { size: 1, coat: [128, 74, 82], hood: [206, 186, 150], wide: 0.09 },
+  'neighbour-b': { size: 1.08, coat: [82, 96, 72], hood: [112, 82, 60], wide: 0.04 },
+  'gorge-a': { size: 0.98, coat: [92, 100, 122], hood: [168, 156, 150], wide: 0.07 },
+  'gorge-b': { size: 1.09, coat: [104, 92, 80], hood: [70, 72, 82], wide: 0.02 },
   thief: { size: 1.06, coat: [70, 66, 62], hood: [42, 40, 42], wide: 0.02 },
 };
 

@@ -58,6 +58,7 @@ At one end of the bench there is a bowl with nobody by it. They all leave room f
 { people_carried() >= 3:
     You try to listen, but somebody is talking over them. It is a while before you understand that nobody else can hear it. By then the first of the wood has burned.
 }
+{ went_north(): They sit a little further apart than they did. If you hadn't been here before, you wouldn't see it. }
 { emptied_in_runhem(): There is one on the bench who sits as they were put. The others talk round it. }
 -> choose
 
@@ -85,17 +86,17 @@ You leave them to it. Behind you somebody laughs, at something you will not get 
 
 = fire_out
 The fire falls in on itself. They get up, one after the other, and find their coats in the dark.
-{ not is_hollowed("nils"): Nils is humming. }
+{ not is_hollowed("nils") and not is_gone("nils"): Nils is humming. }
 -> END
 
 // It takes no time. But everyone is here.
 = take_whom
-+ {not is_hollowed("ylva")} [Ylva] -> take_everything("ylva", "Ylva")
-+ {not is_hollowed("ragna")} [Ragna] -> take_everything("ragna", "Ragna")
-+ {not is_hollowed("eskil")} [Eskil] -> take_everything("eskil", "Eskil")
-+ {not is_hollowed("sten")} [Sten] -> take_everything("sten", "Sten")
-+ {not is_hollowed("hedda")} [Hedda] -> take_everything("hedda", "Hedda")
-+ {not is_hollowed("nils")} [Nils] -> take_everything("nils", "Nils")
++ {not is_hollowed("ylva") and not is_gone("ylva")} [Ylva] -> take_everything("ylva", "Ylva")
++ {not is_hollowed("ragna") and not is_gone("ragna")} [Ragna] -> take_everything("ragna", "Ragna")
++ {not is_hollowed("eskil") and not is_gone("eskil")} [Eskil] -> take_everything("eskil", "Eskil")
++ {not is_hollowed("sten") and not is_gone("sten")} [Sten] -> take_everything("sten", "Sten")
++ {not is_hollowed("hedda") and not is_gone("hedda")} [Hedda] -> take_everything("hedda", "Hedda")
++ {not is_hollowed("nils") and not is_gone("nils")} [Nils] -> take_everything("nils", "Nils")
 + [Nobody] -> choose
 
 // --- Ylva ---
@@ -161,10 +162,10 @@ Eskil: Grandmother was standing there. She didn't tell me off. She said: what co
 -> choose
 
 = eskil_law
-He looks for his grandmother first. Then he whispers.
+{ is_gone("ragna") or is_hollowed("ragna"): He looks at the place where his grandmother sits. Then he whispers anyway. | He looks for his grandmother first. Then he whispers. }
 Eskil: The well belongs to the house to the east, and the house to the south may draw from it until midsummer. That's how I learned it. Last year.
 Signe: Ragna says that it belongs to both of them.
-Eskil: That's how it goes this year. I said it the old way, and she said I'd got it wrong. She said it's always been both.
+Eskil: That's how it goes this year. I said it the old way, and she said that I'd got it wrong. She said it's always been both.
 Eskil: So now I know two.
 ~ hear("old_law")
 -> choose
@@ -195,7 +196,7 @@ Sten: And the light went all over the place. I said, hold it still. And they sai
 { has_flag("heard_goat_call"): -> hedda_tarn }
 Hedda: I don't tell things. I can do the call.
 She does it, very low, because she is indoors. Two notes, the second one higher. Out in the dark a goat answers her, and people laugh.
-{ not is_hollowed("nils"): Nils laughs, too, a little after the others. }
+{ not is_hollowed("nils") and not is_gone("nils"): Nils laughs, too, a little after the others. }
 Hedda: It's my grandmother's. You don't call them by their names, they only argue.
 Hedda: It works on children as well. You would see him come over the ridge, running, with all of them after him.
 She picks something off her sleeve, and nobody asks her anything.
@@ -224,6 +225,9 @@ Nils: And it was no trouble to give!
 { not is_hollowed("hedda"): Hedda gets up and goes out to the goats. }
 ~ hear("feet")
 -> choose
+
+=== function went_north() ===
+~ return is_gone("ragna") or is_gone("eskil") or is_gone("sten") or is_gone("nils")
 
 === function emptied_in_runhem() ===
 ~ return is_hollowed("ylva") or is_hollowed("ragna") or is_hollowed("eskil") or is_hollowed("sten") or is_hollowed("hedda") or is_hollowed("nils")

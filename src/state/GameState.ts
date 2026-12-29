@@ -4,7 +4,7 @@ import { NPCS, type NpcId } from '../../content/data/npcs';
 import type { Tile } from './tile';
 
 /** Bump when the shape changes, and add a migration in save.ts. */
-export const STATE_VERSION = 8;
+export const STATE_VERSION = 9;
 
 /**
  * kept: Signe still has it. burned: spent for Power; gone.

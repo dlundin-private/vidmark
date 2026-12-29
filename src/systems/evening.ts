@@ -29,6 +29,9 @@ export const seenInRunhem = (s: Readonly<GameState>): boolean =>
 /** She can sit down with them tonight. */
 export const canSit = (s: Readonly<GameState>, t: Tuning): boolean => s.map === 'runhem' && eveningsSat(s) < t.evenings;
 
+/** Those who come in tonight and know what they see. */
+export const present = (s: Readonly<GameState>): NpcId[] => TELLERS.filter((id) => !s.npcs[id].hollowed && !s.npcs[id].gone);
+
 /** Enough lives in her to drown out the hall for a while. */
 export const echoesTalk = (s: Readonly<GameState>, t: Tuning): boolean => A.echoes(s as GameState).length >= t.echoesTalkAt;
 
@@ -44,7 +47,7 @@ export const nextFrom = (s: Readonly<GameState>, who: NpcId): Heard | undefined 
 
 /** One telling each an evening, while there is wood. */
 export const canTell = (s: Readonly<GameState>, who: NpcId): boolean =>
-  tellingsLeft(s) > 0 && !s.npcs[who].hollowed && !s.flags[tonight(who)] && nextFrom(s, who) !== undefined;
+  tellingsLeft(s) > 0 && !s.npcs[who].hollowed && !s.npcs[who].gone && !s.flags[tonight(who)] && nextFrom(s, who) !== undefined;
 
 /** She has listened to one of them to the end. */
 export function hear(s: GameState, id: string): void {

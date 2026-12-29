@@ -11,6 +11,7 @@ import { endChapterTwo, startChapterTwo } from './chapters';
 import { DialogueRunner } from './dialogue';
 import { canTell, echoesTalk, heard, sitDown, TELLERS, tellingsLeft } from './evening';
 import { HEARD } from '../../content/data/heard';
+import { WALKERS } from '../../content/data/walkers';
 import { rememberedPeople } from './impressions';
 
 // The first conversations in Runhem (docs/chapter-3-runhem.md, step 2), after
@@ -286,5 +287,76 @@ describe('an evening in the hall', () => {
     expect(third()).toMatch(/two sisters[^]*no trouble to give[^]*You could tell them how it was/);
     expect(third(burn('swim'))).not.toContain('You could tell them');
     expect(third(leftFor('hollow'))).toContain('the girl who was asleep');
+  });
+});
+
+describe('the words of the night', () => {
+  const clean = (lines: string[], what: string) => {
+    for (const line of lines) expect(line, what).toMatch(/^[^{}|]*[.!?”"]$/);
+  };
+  const play = ({ store }: ReturnType<typeof arrive>, knot: string, pick: (options: string[]) => number) => {
+    const runner = new DialogueRunner(storyJson, store);
+    const lines: string[] = [];
+    runner.start(knot);
+    for (let step = runner.next(), n = 0; step.kind !== 'end'; step = runner.next()) {
+      if (n++ > 100) throw new Error(`${knot} never stops`);
+      if (step.kind === 'line') lines.push(step.text);
+      else runner.choose(pick(step.options));
+    }
+    return lines;
+  };
+
+  it('has an answer to everything she could say, from everyone who walks', () => {
+    for (const w of WALKERS) for (const h of HEARD) {
+      const g = arrive();
+      g.store.update((s) => { s.flags[`heard_${h.id}`] = true; s.flags[`walk_${w.id}`] = 10; });
+      const lines = play(g, `walks_${w.id}`, () => 0);
+      clean(lines, `${w.id} ${h.id}`);
+      expect(lines.length).toBeGreaterThan(2);
+      expect(g.store.state.flags[`walk_${w.id}`], `${w.id} ${h.id}`).toBe(w.npc && h.calls === w.npc ? 'home' : 10);
+    }
+  });
+
+  it('can tell each of her Keepsakes aloud but her name', () => {
+    for (const [i, id] of (['swim', 'coat', 'story', 'shame', 'whyYouLeft'] as const).entries()) {
+      const g = arrive();
+      g.store.update((s) => { s.flags.walk_sten = 10; });
+      let first = true;
+      const lines = play(g, 'walks_sten', (options) => {
+        if (!first) return expect(options.length).toBe(6), i;
+        first = false;
+        return options.findIndex((o) => o.includes('of your own'));
+      });
+      clean(lines, id);
+      expect(g.store.state.keepsakes[id].status, id).toBe('burned');
+    }
+  });
+
+  it('has a morning for every way a night can end, and never counts them', () => {
+    for (const night of [1, 2] as const) {
+      const out = WALKERS.filter((w) => w.night === night);
+      const seen = new Set<string>();
+      for (const fate of ['home', 'gone', 'hollow'] as const) for (const ylva of [false, true]) for (const odd of [false, true]) {
+        const g = arrive(undefined, 'broken');
+        if (ylva) g.take('ylva');
+        g.store.update((s) => {
+          s.flags.runhem_nights = night;
+          out.forEach((w, i) => {
+            const what = fate === 'hollow' && !w.npc ? 'home' : odd && i % 2 ? 'home' : fate;
+            s.flags[`walk_${w.id}`] = what;
+            if (w.npc && what === 'gone') s.npcs[w.npc].gone = true;
+            if (w.npc && what === 'hollow') s.npcs[w.npc].hollowed = true;
+          });
+        });
+        const lines = play(g, 'morning', () => 0);
+        clean(lines, `${night} ${fate}`);
+        expect(lines.join(' ').includes('as full as it was')).toBe(fate === 'home');
+        seen.add(lines.join('\n'));
+        // The day after, and the evening after that, with some of them not there.
+        clean(g.hear(...PEOPLE.filter((id) => !g.store.state.npcs[id].gone)).split('\n'), 'day');
+        clean(evening(g).split('\n'), 'evening');
+      }
+      expect(seen.size).toBeGreaterThan(7);
+    }
   });
 });

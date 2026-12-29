@@ -10,6 +10,7 @@ import type { MapObject } from '../systems/tiledMap';
 import type { WorldModel } from '../systems/world';
 import type { Foe } from './foes';
 import type { Place } from './place';
+import type { Walker } from './walkers';
 
 // Aiming Craft by hand, as in One Night: tap a spell, tap where. What a spell
 // is allowed to do, costs and changes is the same as ever (src/systems/craft.ts);
@@ -68,17 +69,18 @@ function thingAt(c: Caster, x: number, y: number, within: number, will: (o: MapO
 /** Where Kin would land: something living, her or another. */
 export interface KinAimed extends Point {
   r: number;
-  plan: { ok: true; kin: Extract<KinPlan, { ok: true }>; foe?: Foe } | { ok: false; reason: string };
+  plan: { ok: true; kin: Extract<KinPlan, { ok: true }>; foe?: Foe; walker?: Walker } | { ok: false; reason: string };
 }
 
 /** Kin works on the living: whoever is nearest where she points, if they are near enough to touch. */
-export function aimKin(c: Caster, action: KinAction, foes: readonly Foe[], tx: number, ty: number): KinAimed {
+export function aimKin(c: Caster, action: KinAction, foes: readonly Foe[], tx: number, ty: number, walkers: readonly Walker[] = []): KinAimed {
   const { signe, t } = c;
-  type Who = Point & { target: KinTarget; foe?: Foe };
+  type Who = Point & { target: KinTarget; foe?: Foe; walker?: Walker };
   const all: Who[] = [
     { x: signe.x, y: signe.y, target: { kind: 'self' } },
     ...c.people.map((p): Who => ({ x: p.x, y: p.y, target: { kind: 'person', id: p.id } })),
     ...foes.filter((f) => !f.down && f.state !== 'drown').map((f): Who => ({ x: f.x, y: f.y, target: { kind: 'creature', id: f.id }, foe: f })),
+    ...walkers.filter((w) => !w.down).map((w, i): Who => ({ x: w.x, y: w.y, target: { kind: 'creature', id: i }, walker: w })),
   ];
   // People stand up from their feet: a tap on a head is a tap on them.
   const far = (w: Point) => Math.min(Math.hypot(w.x - tx, w.y - ty), Math.hypot(w.x - tx, w.y - 1 - ty));
@@ -86,8 +88,9 @@ export function aimKin(c: Caster, action: KinAction, foes: readonly Foe[], tx: n
   if (far(who) > 1.1) return { x: tx, y: ty, r: 0.6, plan: no('Kin works on the living. Tap yourself, or someone close.') };
   const at = { x: who.x, y: who.y, r: 0.6 };
   if (Math.hypot(who.x - signe.x, who.y - signe.y) > t.reach) return { ...at, plan: no('Too far. Kin needs you close.') };
+  if (who.walker && (action === 'heal' || action === 'bolster')) return { ...at, plan: no('There is nothing wrong with their body. It is only going the wrong way.') };
   const plan = planKin(c.state, t, action, who.target);
-  return { ...at, plan: plan.ok ? { ok: true, kin: plan, ...(who.foe ? { foe: who.foe } : {}) } : plan };
+  return { ...at, plan: plan.ok ? { ok: true, kin: plan, ...(who.foe ? { foe: who.foe } : {}), ...(who.walker ? { walker: who.walker } : {}) } : plan };
 }
 
 export function aim(c: Caster, spell: Spell, tx: number, ty: number): Aimed {

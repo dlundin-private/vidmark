@@ -94,10 +94,10 @@ function put(id, type, x, y, w = 1, h = 1, more = {}) {
 }
 
 put(1, 'longhall', 30, 60, 13, 3, { rest: true });
-put(2, 'hall-bell', 45, 63);
+put(2, 'hall-bell', 45, 63, 1, 1, { broken: true, inspect: 'hall_bell' });
 put(3, 'well', 49, 57);
-put(4, 'gatepost', 33, 47);
-put(5, 'gatepost', 38, 47);
+put(4, 'gatepost', 33, 47, 1, 1, { inspect: 'north_gate' });
+put(5, 'gatepost', 38, 47, 1, 1, { inspect: 'north_gate' });
 put(6, 'cairn', 18, 24, 1, 1, { broken: true });
 put(7, 'mark-stone', 40, 7);
 put(8, 'sled', 32, 8, 2, 1);

@@ -100,4 +100,7 @@ export const CRAFTABLES: Record<string, CraftableDef> = {
   // The cramp-thieves: the iron ties in the crest, and what lies about up there to push.
   cramp: { mendLevel: 1 },
   'windlass-cart': { pushable: true, mendLevel: 1 },
+  // Runhem: the bell that calls people home, and the gate that can hold them up.
+  'hall-bell': { mendLevel: 1 },
+  gatepost: {},
 };

@@ -208,7 +208,8 @@ export class Moor extends Props {
     if (night > 0) rag(`rgba(206,112,104,${0.62 * night})`);
   }
 
-  protected drawBell(wx: number, wy: number): void {
+  /** `broken`: it hangs by one ear, and its rope is in the snow. */
+  protected drawBell(wx: number, wy: number, broken: boolean): void {
     const { g } = this;
     const u = this.v.s;
     const x = this.sx(wx);
@@ -227,6 +228,19 @@ export class Moor extends Props {
     g.stroke();
     this.blob(x, y - u * 1.8, u * 0.6, u * 0.07, this.lit([216, 226, 238], wx, wy));
     const swing = Math.sin(this.t * 0.9) * u * 0.02;
+    g.save();
+    if (broken) {
+      g.strokeStyle = this.lit([150, 128, 92], wx, wy);
+      g.lineWidth = u * 0.045;
+      g.beginPath();
+      g.moveTo(x + u * 0.12, y + u * 0.06);
+      g.quadraticCurveTo(x + u * 0.5, y + u * 0.3, x + u * 0.72, y + u * 0.08);
+      g.quadraticCurveTo(x + u * 0.86, y - u * 0.04, x + u * 0.98, y + u * 0.12);
+      g.stroke();
+      g.translate(x - u * 0.1, y - u * 1.64);
+      g.rotate(0.62);
+      g.translate(-(x - u * 0.1), -(y - u * 1.64));
+    }
     g.fillStyle = this.lit([150, 112, 58], wx, wy);
     g.beginPath();
     g.moveTo(x - u * 0.1, y - u * 1.62);
@@ -235,6 +249,7 @@ export class Moor extends Props {
     g.quadraticCurveTo(x + u * 0.24, y - u * 1.2, x + u * 0.1, y - u * 1.62);
     g.fill();
     this.blob(x + swing * 2, y - u * 0.93, u * 0.08, u * 0.08, this.lit([84, 62, 40], wx, wy));
+    g.restore();
   }
 
   protected drawWell(wx: number, wy: number): void {

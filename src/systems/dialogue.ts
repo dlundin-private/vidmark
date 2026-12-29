@@ -3,6 +3,7 @@ import { KEEPSAKES, type KeepsakeId } from '../../content/data/keepsakes';
 import { NPCS, type NpcId } from '../../content/data/npcs';
 import * as A from '../state/actions';
 import { canTell, eveningsSat, goToBed, hear, tellingsLeft } from './evening';
+import { canSay, nobodyLost, sayTo, tellAloud, walkerDef } from './night';
 import { knitCost, restsLeft, saveDam, type DamRoute } from './dam';
 import type { GameStore } from '../state/store';
 
@@ -111,6 +112,12 @@ export class DialogueRunner {
     story.BindExternalFunction('evening_number', () => eveningsSat(s()), true);
     story.BindExternalFunction('tellings_left', () => tellingsLeft(s()), true);
     story.BindExternalFunction('can_tell', (who: unknown) => canTell(s(), npc(who)), true);
+    story.BindExternalFunction('is_gone', (who: unknown) => !!s().npcs[npc(who)].gone, true);
+    story.BindExternalFunction('can_say', (who: unknown, id: unknown) => canSay(s(), walkerDef(String(who)).id, String(id)), true);
+    story.BindExternalFunction('can_empty', (who: unknown) => walkerDef(String(who)).npc !== undefined, true);
+    story.BindExternalFunction('can_tell_aloud', () => KEEPSAKES.some((k) => !k.hiddenUntilLate && A.hasKeepsake(s(), k.id)), true);
+    story.BindExternalFunction('nobody_walked_far', () => nobodyLost(s()), true);
+    story.BindExternalFunction('thing_mended', (id: unknown) => s().world.objects[String(id)]?.broken === false, true);
     story.BindExternalFunction('has_domain', (d: unknown) => s().domains.includes(String(d) as never), true);
     story.BindExternalFunction('dam_rests', () => restsLeft(s()), true);
     story.BindExternalFunction('dam_cost', (route: unknown) => {
@@ -149,6 +156,10 @@ export class DialogueRunner {
     }, false);
     story.BindExternalFunction('go_to_bed', () => {
       this.store.update((st) => goToBed(st));
+    }, false);
+    story.BindExternalFunction('say_to', (who: unknown, id: unknown) => this.store.update((st) => sayTo(st, walkerDef(String(who)).id, String(id))), false);
+    story.BindExternalFunction('tell_aloud', (id: unknown) => {
+      this.store.update((st) => tellAloud(st, keepsake(id)));
     }, false);
     story.BindExternalFunction('keep_promise', (id: unknown) => {
       this.store.update((st) => A.keepPromise(st, String(id)));

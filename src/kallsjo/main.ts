@@ -16,6 +16,7 @@ import * as A from '../state/actions';
 import { browserStorage } from '../state/save';
 import { DialogueRunner } from '../systems/dialogue';
 import { seenInRunhem, TELLERS, tellingsLeft } from '../systems/evening';
+import { nightDue } from '../systems/night';
 import { trackTiles } from '../systems/tracks';
 import { WeaveScreen } from '../screens/WeaveScreen';
 import { KallsjoFigures, type Stir } from './figures';
@@ -27,6 +28,7 @@ import { firesOf, isNight, lightOf } from './light';
 import { reachOf, type Magic } from './magic';
 import { SpellBar } from './spellbar';
 import { footOf, makePlaces, PLANKS } from './place';
+import type { Walker } from './walkers';
 import { continueOldSave, hasOldSave, nearStore } from './saves';
 
 // The game: walk in Kallsjö, in Järnfors and on Runhem's moor, talk to those who
@@ -68,6 +70,7 @@ const film = new Film();
 /** The hall in Runhem from the inside, while an evening lasts. */
 const hall = new Hall();
 let inHall = false;
+let morningHall = false;
 const hud = new Hud({ act, journal: () => openJournal(), menu });
 /** Something has the screen, and the walking waits. */
 const busy = () => dialogue.isOpen || journal.isOpen || death.isOpen || weaves.isOpen || film.isOpen || hud.asking;
@@ -160,6 +163,7 @@ function live(): void {
     },
     arrived: () => life.open(),
     chapterOver: (chapter) => (chapter === 1 ? northward() : theEnd()),
+    morning,
     died: (lines) => {
       letGo();
       bar.clear();
@@ -210,7 +214,9 @@ function act(): void {
       { label: 'Take everything', run: () => life.takeFrom(it.foe) },
       { label: 'Let it be', run: () => undefined },
     ]);
-  } else if (it.kind === 'talk') dialogue.open(it.who, life.talkTo(it.who));
+  } else if (it.kind === 'call') dialogue.open(`walks_${it.walker.id}`, life.callTo(it.walker));
+  else if (it.kind === 'ring') life.ring();
+  else if (it.kind === 'talk') dialogue.open(it.who, life.talkTo(it.who));
   else if (it.kind === 'look') dialogue.open(it.thing.inspect!, life.lookAt());
   else if (life.hunted) hud.say(life.foes!.kind === 'thief' ? 'Not with them so close.' : 'Not with the wolves so close.');
   else {
@@ -237,16 +243,24 @@ function evening(): void {
       if (life.eveningGoesOn(before)) return listen('evening.choose');
       const taken = A.echoes(store.state).length > A.echoes(before).length;
       hud.ask('', taken ? 'Nobody says anything after that. They go, and they do not turn their backs to you.' : 'The hall is dark, and it smells of smoke and wet wool. What you were told is in your journal, under People.', [
-        { label: 'Sleep until morning', main: true, run: () => sleep('morning') },
-        { label: 'Get up in the night', run: () => sleep('night') },
+        { label: 'Sleep', main: true, run: () => {
+          inHall = false;
+          life.rest(nightDue(store.state) ? 'night' : 'morning');
+        } },
       ]);
     });
   };
-  const sleep = (until: 'morning' | 'night') => {
-    inHall = false;
-    life.rest(until);
-  };
   listen('evening');
+}
+
+/** The morning after a night: the hall again, and who is on the bench. */
+function morning(): void {
+  letGo();
+  bar.clear();
+  inHall = morningHall = true;
+  dialogue.open('morning', () => {
+    inHall = morningHall = false;
+  });
 }
 
 function openJournal(): void {
@@ -278,7 +292,7 @@ function northward(): void {
 
 /** Chapter 2 is over: as far as the story is written, but not as far as she can walk. */
 function theEnd(): void {
-  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem. You can walk there, by day and by night, meet its people and sit with them for three evenings, but what happens at night is not written yet. Your game is kept.', [
+  hud.ask('The end, for now', 'Chapter 2 is over. The road goes on north, to Runhem. You can walk there, by day and by night, meet its people, sit with them in the evening, and go out after those who walk north in the night. Two nights are written so far. Your game is kept.', [
     { label: 'Go north to Runhem', main: true, run: () => life.travel('runhem') },
     { label: 'Stay in Järnfors a while', run: () => undefined },
     { label: 'Start over', run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
@@ -395,10 +409,10 @@ for (const type of ['pointerup', 'pointercancel'] as const) {
 function onSubject(px: number, py: number): boolean {
   const it = life.subject();
   if (!it) return false;
-  const p = it.kind === 'take' ? it.foe : it.kind === 'talk' ? life.people.find((q) => q.id === it.who)! : footOf(it.thing);
+  const p = it.kind === 'take' ? it.foe : it.kind === 'call' ? it.walker : it.kind === 'talk' ? life.people.find((q) => q.id === it.who)! : footOf(it.thing);
   const v = cam.view(innerWidth, innerHeight);
   const { x, y } = onScreen(p.x, p.y);
-  return Math.abs(px - x) < v.s * (it.kind === 'talk' ? 0.8 : 1.5) && py < y + v.s * 0.6 && py > y - v.s * 2.2;
+  return Math.abs(px - x) < v.s * (it.kind === 'talk' || it.kind === 'call' ? 0.8 : 1.5) && py < y + v.s * 0.6 && py > y - v.s * 2.2;
 }
 
 function wish(): [number, number] {
@@ -492,12 +506,12 @@ function frame(dt: number, whole = 0): void {
   const dpr = canvas.width / innerWidth;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const kept = { coat: A.hasKeepsake(store.state, 'coat'), swim: A.hasKeepsake(store.state, 'swim') };
-  figures.draw(g, scene, signe, place.people as Life['people'], kept, v, innerWidth, innerHeight, dt, clock, light.wind, {
+  figures.draw(g, scene, signe, place.people as (Life['people'][number] | Walker)[], kept, v, innerWidth, innerHeight, dt, clock, light.wind, {
     foes: life.foes?.all ?? [],
     thieves: life.foes?.kind === 'thief',
     tell: DEFAULT_TUNING.foeTell,
     aim: aiming(),
-    tracks: tracks.squares,
+    tracks: life.walkers?.prints() ?? tracks.squares,
     effect: (id) => store.state.world.objects[id]?.effect?.kind ?? null,
   });
 }
@@ -505,15 +519,17 @@ function frame(dt: number, whole = 0): void {
 function drawHall(dt: number): void {
   const s = store.state;
   const left = tellingsLeft(s);
+  const evenings = !morningHall;
   const bowl = s.flags.bowl_moved ? 'hers' : 'end';
   const dpr = canvas.width / innerWidth;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   hud.update(dt, null, true);
   sound.setFireNearness(0.4 + 0.2 * left);
   hall.draw(g, {
-    bench: TELLERS.map((who) => ({ who: who as Villager, hollow: s.npcs[who].hollowed })),
+    bench: TELLERS.map((who) => ({ who: who as Villager, hollow: s.npcs[who].hollowed, gone: !!s.npcs[who].gone })),
     speaker: NPCS.find((n) => n.name === dialogue.speaker)?.id ?? null,
-    fire: Math.min(1, left / DEFAULT_TUNING.tellings),
+    // In the morning somebody has just lit it.
+    fire: evenings ? Math.min(1, left / DEFAULT_TUNING.tellings) : 0.7,
     coat: A.hasKeepsake(s, 'coat'),
     bowl,
     shunned: seenInRunhem(s),

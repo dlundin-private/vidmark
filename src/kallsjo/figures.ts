@@ -5,6 +5,7 @@ import type { MapObject } from '../systems/tiledMap';
 import { CRAFT, KIN } from '../look/icons';
 import type { Foe } from './foes';
 import type { Person } from './life';
+import type { Walker } from './walkers';
 import type { Aimed, KinAimed, Magic } from './magic';
 import { BEYOND, footOf, hides, type Place, PLANKS, wildHides } from './place';
 
@@ -79,7 +80,7 @@ export class KallsjoFigures extends Cast {
     for (const q of this.planks) if (place.map.ground[q.y1 * w + q.x0] === 0) q.y1 += 0.4;
   }
 
-  draw(g: G, scene: Scene, signe: Body & { face: number }, people: readonly Person[], kept: Kept, v: View, w: number, h: number, dt: number, t: number, wind: number, stir: Stir): void {
+  draw(g: G, scene: Scene, signe: Body & { face: number }, people: readonly (Person | Walker)[], kept: Kept, v: View, w: number, h: number, dt: number, t: number, wind: number, stir: Stir): void {
     this.begin(g, scene, v, w, h, t);
     this.wind = wind;
     const moor = this.place.map.numbers.moor !== undefined;
@@ -98,7 +99,7 @@ export class KallsjoFigures extends Cast {
     const bottom = v.camY + h / 2 / (v.s * v.ys) + 5;
     for (const p of people) {
       if (p.x < left || p.x > right || p.y < top || p.y > bottom) continue;
-      list.push({ y: p.y, f: () => (p.id === 'lilja' ? this.lilja(p, p.stride, { known: kept.swim, hollow: p.hollow, water: false, cold: false }) : this.villager(p.id as Villager, p, p.stride, p.hollow)) });
+      list.push({ y: p.y, f: () => (p.id === 'lilja' ? this.lilja(p, p.stride, { known: kept.swim, hollow: p.hollow, water: false, cold: false }) : this.villager('look' in p ? p.look : (p.id as Villager), p, p.stride, p.hollow)) });
     }
     for (const f of stir.foes) list.push({ y: f.y, f: () => this.drawFoe(f, stir.thieves) });
     for (const o of this.place.things) {
@@ -312,7 +313,7 @@ export class KallsjoFigures extends Cast {
       case 'longhall': return this.drawLonghall(x, y, o.footprint.w / 2);
       case 'turf-house': return this.drawTurfHouse(x, y, o.footprint.w / 2, o.id);
       case 'road-pole': return this.drawPole(x, y, o.id, this.wind);
-      case 'hall-bell': return this.drawBell(x, y);
+      case 'hall-bell': return this.drawBell(x, y, o.broken);
       case 'well': return this.drawWell(x, y);
       case 'grave': return this.drawGrave(x, y, o.id);
       case 'mark-stone': return this.drawMarkStone(x, y);

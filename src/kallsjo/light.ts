@@ -1,13 +1,11 @@
 import type { Fire, Sky } from '../look/scene';
 import type { GameState } from '../state/GameState';
+import { FLAG_RUNHEM_NIGHT } from '../systems/night';
 import type { TiledMap } from '../systems/tiledMap';
 import { footOf } from './place';
 
 // What light a district lies in, and how far one sees in it. Runhem has nights;
 // by day and by night it is the same map (docs/chapter-3-runhem.md).
-
-/** Set while it is night in Runhem. */
-export const FLAG_RUNHEM_NIGHT = 'runhem_night';
 
 export interface Light {
   sky: Sky;

@@ -102,6 +102,20 @@ export const DEFAULT_TUNING = {
   /** So many people's Echoes, and one telling each evening is lost to them. */
   echoesTalkAt: 3,
 
+  // --- Nights on Runhem's moor (chapter 3) ---
+  /** Squares a second: those who walk north, how much faster for each wrong call, and those on their way home. */
+  walkerSpeed: 1.1,
+  walkerHurry: 0.35,
+  walkerHome: 2.4,
+  /** How near Signe must be to call to someone, in squares, and how far a memory told aloud is heard. */
+  callReach: 3,
+  earshot: 13,
+  /** Seconds they stand and listen to the hall-bell, and to Kin's Calm. */
+  bellHolds: 6,
+  walkerCalmSeconds: 10,
+  /** How much further back the held gate keeps them, in squares. */
+  gateHolds: 9,
+
   // --- Magic aimed by hand, and fights as they happen (docs/new-look.md, step 4) ---
   /** How far she reaches with Craft, in squares, and with the Range modifier. */
   reach: 5.5,

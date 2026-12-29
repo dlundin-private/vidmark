@@ -121,4 +121,13 @@ describe('GameStore', () => {
     expect(store.save()).toBe(false);
     expect(store.load()).toBeNull();
   });
+
+  it('starts the evenings in Runhem over in a save from before there were nights, and keeps what was heard', () => {
+    const s = createNewGame(DEFAULT_TUNING.basePower);
+    Object.assign(s.flags, { runhem_evenings: 3, tellings_left: 0, bowl_moved: true, heard_feet: true, story_told: 'truth' });
+    const file = { ...JSON.parse(serialize(s)), version: 8 };
+    expect(deserialize(JSON.stringify(file)).flags).toEqual({ heard_feet: true, story_told: 'truth' });
+    // One made after does not.
+    expect(deserialize(serialize(s)).flags.runhem_evenings).toBe(3);
+  });
 });

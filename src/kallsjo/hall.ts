@@ -9,6 +9,8 @@ import type { Fire, Point, Scene } from '../look/scene';
 export interface Sitting {
   who: Villager;
   hollow: boolean;
+  /** Walked north: nobody sits there. */
+  gone: boolean;
 }
 
 export interface Evening {
@@ -64,6 +66,7 @@ export class Hall extends Cast {
     const place = (i: number) => x0 + gap * i;
     const talks = e.bench.findIndex((b) => b.who === e.speaker);
     e.bench.forEach((b, i) => {
+      if (b.gone) return;
       const wants = i === talks ? 1 : 0;
       const l = (this.lean.get(b.who) ?? 0) + (wants - (this.lean.get(b.who) ?? 0)) * (1 - Math.exp(-5 * dt));
       this.lean.set(b.who, l);

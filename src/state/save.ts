@@ -49,6 +49,12 @@ const MIGRATIONS: Record<number, (state: Record<string, unknown>) => Record<stri
   6: withEveryone,
   // 8: the people of Runhem.
   7: withEveryone,
+  // 9: nights in Runhem. The evenings she sat there before there were any don't count; what she heard stays.
+  8: (s) => {
+    const flags = { ...((s.flags ?? {}) as Record<string, unknown>) };
+    for (const key of ['runhem_evenings', 'tellings_left', 'bowl_moved']) delete flags[key];
+    return { ...s, flags };
+  },
 };
 
 export function serialize(state: GameState, now = new Date()): string {

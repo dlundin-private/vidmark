@@ -174,7 +174,7 @@ export function chapterTwoEnding(r: ChapterTwoRecord): Beat[] {
   beats.push({
     picture: 'northPass',
     title: 'Chapter 3: Runhem',
-    lines: ['North of the gorge the Tithe road climbs on, toward Runhem of the storytellers, and Kronvall beyond.', 'You can go there, and hear what its people tell in the evenings. What happens at night is not yet written. Everything you did is kept.'],
+    lines: ['North of the gorge the Tithe road climbs on, toward Runhem of the storytellers, and Kronvall beyond.', 'You can go there, hear what its people tell in the evenings, and follow those who walk in the night. Two nights are written so far. Everything you did is kept.'],
   });
   return beats;
 }

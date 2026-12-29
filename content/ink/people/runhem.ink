@@ -72,7 +72,7 @@
     { flag("why_you_left_for") == "hollow":
         Ylva: There was one who never took her eyes off the wall. Everyone who comes in owes a story, so I told one for her. Somebody had to.
     - else:
-        Ylva: She paid what she owed, that one. She told us how she learned to swim. Ask Eskil. He tells it best.
+        Ylva: She paid what she owed, that one. She told us how she learned to swim. {is_gone("eskil"): Eskil told it best. | Ask Eskil. He tells it best.}
     }
     -> talk
 * {has_flag("why_you_left_for") and not has_keepsake("whyYouLeft") and not has_flag("why_filled")} [Tell her where you are going] Signe: I'm going north. I'm going to...
@@ -327,13 +327,13 @@
 
 = talk
 + {carries_echoes()} [Take everything] -> take_everything("hedda", "Hedda")
-* {not remembers("hedda", "husband")} [Ask about the man by the path] Signe: Who's that, over there?
+* {not remembers("hedda", "husband") and not is_gone("nils")} [Ask about the man by the path] Signe: Who's that, over there?
     ~ remember("hedda", "husband")
     Hedda: Nils. My husband.
     She scratches a goat behind the ear for some time.
     Hedda: We talk about the goats.
     -> talk
-* {remembers("nils", "wedding") and not remembers("hedda", "wedding")} [Ask about the saint at her wedding] Signe: Nils says that the saint came to your wedding.
+* {remembers("nils", "wedding") and not remembers("hedda", "wedding") and not is_gone("nils")} [Ask about the saint at her wedding] Signe: Nils says that the saint came to your wedding.
     ~ remember("hedda", "wedding")
     Hedda: There were nine people and a dog at my wedding.
     She looks across at him. He lifts a hand and smiles.
@@ -469,6 +469,17 @@
 { who == "ragna" and is_hollowed("eskil"): Ragna: The boy has stopped counting. Four evenings of law, and nobody to have it from me. }
 { who == "hedda" and is_hollowed("nils"): Hedda: Nils stands there like he always did. It was evening before I noticed. }
 { who == "nils" and is_hollowed("hedda"): Nils: Hedda has stopped calling them. They come anyway, and look at her. }
+// Those who walked north.
+{ who == "hedda" and is_gone("nils"): Hedda: They keep telling me how gladly he went. I've stopped saying that he had no coat on. }
+{ who == "eskil" and is_gone("ragna"): Eskil: Grandmother walked up. I know it as far as the third evening. After that there's nobody to ask. }
+{ who == "ragna" and is_gone("eskil"): Ragna: The boy walked up. They've told me how fine it was, and I've said it after them. And then I went in and counted the bowls. }
+{ who == "sten" and went_north(): Sten: Am I to say the ones who walk? They're not dead. They're not anything I have a word for. }
+{ who == "nils" and went_north(): Nils: Have you heard? They went up in the night! They sang! }
+{ who == "vidar" and went_north(): Vidar: They thanked me. They always do. }
+{ who == "ylva" and went_north():
+    Ylva: They went so gladly, all of them. And it was...
+    She looks at the bowls. She has put out too many.
+}
 { is_hollowed("ylva"):
     { who == "ragna": Ragna: Nobody told anything last night. We sat there and looked at each other. }
     { who == "eskil": Eskil: Ylva didn't ask me if I'd eaten. }
