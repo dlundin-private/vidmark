@@ -1,11 +1,10 @@
-import type { Footprint, Tile } from '../iso/types';
-import { unionFootprint } from '../iso/depth';
+import type { Tile } from '../state/tile';
 
 /**
  * Walks a character tile by tile. The logical position (`tile`) is always a
  * whole tile: it switches to the next tile when a step finishes. In between,
- * `visual` gives the interpolated position for rendering, snapped to
- * `stepsPerTile` increments so the sprite moves in whole-pixel steps.
+ * `visual` gives the interpolated position for rendering, in
+ * `stepsPerTile` steps.
  */
 export class TileWalker {
   private current: Tile;
@@ -97,12 +96,6 @@ export class TileWalker {
       x: this.current.x + (this.next.x - this.current.x) * t,
       y: this.current.y + (this.next.y - this.current.y) * t,
     };
-  }
-
-  /** Footprint for depth sorting: both tiles while between them, so nothing in front can cover it. */
-  get footprint(): Footprint {
-    const here: Footprint = { x: this.current.x, y: this.current.y, w: 1, h: 1 };
-    return this.next ? unionFootprint(here, { x: this.next.x, y: this.next.y, w: 1, h: 1 }) : here;
   }
 
   private startNextStep(): void {

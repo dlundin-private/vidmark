@@ -3,7 +3,7 @@ import { KEEPSAKES } from './keepsakes';
 import { NPCS, type NpcId } from './npcs';
 
 // The words of the intro and of the end of chapter 1. Each beat names its
-// picture (src/scenes/tableaux.ts). The intro introduces Signe without giving
+// picture (src/kallsjo/pictures.ts). The intro introduces Signe without giving
 // the magic away (Daniel); the end reflects what she did in chapter 1.
 // ALL TEXT IS A FIRST DRAFT by Claude, for Daniel to rewrite.
 

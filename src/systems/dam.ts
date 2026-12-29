@@ -1,7 +1,7 @@
 import { KEEPSAKES, type KeepsakeId } from '../../content/data/keepsakes';
 import { NPCS, type NpcId } from '../../content/data/npcs';
 import type { Tuning } from '../../content/data/tuning';
-import type { Tile } from '../iso/types';
+import type { Tile } from '../state/tile';
 import * as A from '../state/actions';
 import type { GameState, WeaveAnchor } from '../state/GameState';
 

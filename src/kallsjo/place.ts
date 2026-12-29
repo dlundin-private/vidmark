@@ -1,13 +1,13 @@
 import jarnfors from '../../assets/maps/jarnfors-near.json';
 import near from '../../assets/maps/kallsjo-near.json';
 import { ICE, LAND, OPEN, ROCK, SOLID, THIN, type Body, type Point } from '../look/scene';
-import { type IsoMap, type MapObject, parseTiledMap, type TiledJson } from '../systems/tiledMap';
+import { type TiledMap, type MapObject, parseTiledMap, type TiledJson } from '../systems/tiledMap';
 import { showing, type WorldModel } from '../systems/world';
 
-// A district for the new look (Kallsjö, Järnfors): the Tiled map as ground to draw and to walk on.
+// A district (Kallsjö, Järnfors): the Tiled map as ground to draw and to walk on.
 // No DOM and no pictures in here, so it can be tested.
 
-/** Ground frames (tileset order in scripts/generate-placeholders.mjs). */
+/** Ground frames (tileset order, as in assets/maps/tiles.png). */
 const ICE_FRAMES = new Set([4, 5, 10, 11]); // ice, the ice road, and the ice under the jetty
 const WATER = 6;
 const ROCK_FRAME = 12;
@@ -44,7 +44,7 @@ export const TALL: Record<string, number> = {
 export const BEHIND = 1 / 0.76;
 
 /** The hermit's way is one row of thick ice; a step beside it holds too. */
-export function onRoute(map: IsoMap, x: number): boolean {
+export function onRoute(map: TiledMap, x: number): boolean {
   return Math.abs(x - (map.numbers.safeRouteX! + 0.5)) < 1.2;
 }
 
@@ -89,7 +89,7 @@ export function hides(o: MapObject, x: number, y: number): boolean {
 }
 
 export class Place {
-  readonly map: IsoMap;
+  readonly map: TiledMap;
   readonly w: number;
   readonly h: number;
   readonly ground: Uint8Array;
@@ -120,7 +120,7 @@ export class Place {
   private blocks: { x: number; y: number; w: number; h: number }[] = [];
 
   constructor(json: TiledJson = near as unknown as TiledJson) {
-    this.map = parseTiledMap(json, 'orthogonal');
+    this.map = parseTiledMap(json);
     this.w = this.map.width;
     this.h = this.map.height;
     const size = this.w * this.h;
@@ -366,7 +366,7 @@ export class Place {
 
 export type Places = Record<string, Place>;
 
-/** Every district the new look has, by its map's name. */
+/** Every district there is, by its map's name. */
 export function makePlaces(): Places {
   return { kallsjo: new Place(), jarnfors: new Place(jarnfors as unknown as TiledJson) };
 }

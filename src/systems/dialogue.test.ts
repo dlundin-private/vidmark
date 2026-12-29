@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { updateQuests } from './quests';
-import jarnforsJson from '../../assets/maps/jarnfors.json';
+import jarnforsJson from '../../assets/maps/jarnfors-near.json';
 import { parseTiledMap, type TiledJson } from './tiledMap';
 import storyJson from '../../content/ink/main.ink';
 import { DEFAULT_TUNING } from '../../content/data/tuning';

@@ -1,6 +1,5 @@
 // Tuning values for Power, costs, wounds and Craft. All are starting values to
 // tune through play, not final (docs/design.md, "Vertical slice: core mechanics").
-// The in-game debug panel can override any of them live; see src/systems/tuning.ts.
 
 export const DEFAULT_TUNING = {
   /** Max Power before any Offering. Not in the design doc; a starting guess so Signe can use Craft at all. */
@@ -84,15 +83,9 @@ export const DEFAULT_TUNING = {
   /** Power to hold it with raw Craft: more than she has without burning something. */
   damRawCost: 8,
 
-  // --- Combat (design: "Combat: turn-based on the isometric grid") ---
-  /** Actions Signe gets each turn: move, use an ability, or interact (design: two). */
-  combatActions: 2,
-  /** Tiles one move action takes her. */
-  combatMoveTiles: 3,
+  // --- Fights ---
   /** Starving wolves on the ice road. */
   wolfCount: 3,
-  /** Tiles a wolf runs in one turn. */
-  wolfMoveTiles: 3,
   /** Hits (a pushed crate, a marker) before a wolf runs off. */
   wolfHitsToFlee: 2,
   /** Wounds from one bite. */
@@ -100,7 +93,7 @@ export const DEFAULT_TUNING = {
   /** One-time reserve from hollowing a wolf: a smaller life than a person's (decided by Daniel). */
   wolfHollowingReserve: 2,
 
-  // --- The new look: magic aimed by hand, and fights as they happen (docs/new-look.md, step 4) ---
+  // --- Magic aimed by hand, and fights as they happen (docs/new-look.md, step 4) ---
   /** How far she reaches with Craft, in squares, and with the Range modifier. */
   reach: 5.5,
   reachExtended: 9,
@@ -123,67 +116,3 @@ export const DEFAULT_TUNING = {
 
 export type Tuning = typeof DEFAULT_TUNING;
 export type TuningKey = keyof Tuning;
-
-/** Short explanations shown next to each value in the debug panel. */
-export const TUNING_LABELS: Record<TuningKey, string> = {
-  basePower: 'Max Power with no Offerings',
-  powerPerOffering: 'Max Power per Offering',
-  hollowingReserve: 'Reserve from one hollowing',
-  restPenaltyPerEcho: 'Power a rest refills less, per Echo',
-  burnSwim: 'Burn: the swim',
-  burnCoat: 'Burn: the coat',
-  burnStory: 'Burn: the story',
-  burnShame: 'Burn: the shame',
-  burnWhyYouLeft: 'Burn: why you left',
-  burnName: 'Burn: your name',
-  seenRange: 'A hollowing is seen within (tiles)',
-  hungerAtPower: 'Echoes murmur at or below this Power',
-  maxWounds: 'Wounds before Signe falls',
-  woundsHealedByRest: 'Wounds healed per rest',
-  woundsFromBreakingThrough: 'Wounds from breaking through ice',
-  strengthenCost: 'Strengthen cost',
-  weakenCost: 'Weaken cost',
-  mendCost: 'Mend cost',
-  pushTilesPerPower: 'Push: tiles per Power',
-  craftRange: 'Craft reach (tiles)',
-  craftRangeExtended: 'Reach with Range modifier',
-  areaTargetCost: 'Weave: extra cost for area',
-  modifierCost: 'Weave: cost per modifier',
-  trainedDiscountPerLevel: 'Weave discount per trained level',
-  effectRests: 'Rests an effect lasts',
-  durationExtraRests: 'Extra rests from Duration',
-  iceRefreezeRests: 'Rests until broken ice refreezes',
-  sightRadius: 'Map: tiles she takes in around her',
-  sketchMemorySteps: 'Map: steps remembered between stops',
-  weaveSlots: 'Weaves carried at once',
-  skillLevel2At: 'Uses to reach skill level 2',
-  skillLevel3At: 'Uses to reach skill level 3',
-  kinBolsterCost: 'Kin: Strengthen (body) cost',
-  kinCalmCost: 'Kin: Calm cost',
-  kinHealCost: 'Kin: Heal cost',
-  kinSenseCost: 'Kin: Sense cost',
-  kinCalmSeconds: 'Kin: seconds a foe stays calm',
-  damRests: 'Dam: rests between bell and break',
-  damKnitCost: 'Dam: Power to knit it (Kin + Craft)',
-  damHoldCost: "Dam: Power to hold it with Gudmund's keeping",
-  damRawCost: 'Dam: Power to hold it with raw Craft',
-  combatActions: 'Fight: actions per turn',
-  combatMoveTiles: 'Fight: tiles per move',
-  wolfCount: 'Fight: wolves in the pack',
-  wolfMoveTiles: 'Fight: tiles a wolf runs',
-  wolfHitsToFlee: 'Fight: hits before a wolf flees',
-  wolfBiteWounds: 'Fight: wounds per bite',
-  wolfHollowingReserve: 'Reserve from hollowing a wolf',
-  reach: 'New look: Craft reach (squares)',
-  reachExtended: 'New look: reach with Range',
-  patch: 'New look: surface, half width',
-  patchArea: 'New look: area, half width',
-  patchSize: 'New look: Size adds',
-  slideOnIce: 'New look: a Push slides on ice',
-  slideOnLand: 'New look: a Push slides on land',
-  foeTell: 'New look: seconds before a leap',
-  foeLeap: 'New look: speed of a leap',
-  foeStun: 'New look: seconds stunned',
-  foeRest: 'New look: seconds to recover',
-  biteGrace: 'New look: seconds between bites',
-};

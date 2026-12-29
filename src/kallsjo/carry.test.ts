@@ -1,23 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import oldJarnfors from '../../assets/maps/jarnfors.json';
-import old from '../../assets/maps/kallsjo.json';
 import { JF_WAS_PLACES, JF_WAS_SIZE, JF_WAS_THINGS } from '../../content/data/jarnfors-was';
 import { WAS, WAS_PLACES, WAS_THINGS } from '../../content/data/kallsjo-was';
 import { DEFAULT_TUNING } from '../../content/data/tuning';
-import type { Tile } from '../iso/types';
+import type { Tile } from '../state/tile';
 import { ICE } from '../look/scene';
 import * as A from '../state/actions';
 import { ExploredMap } from '../state/explored';
 import { createNewGame, type GameState } from '../state/GameState';
 import { REST_KEY, SAVE_KEY, serialize, type SaveStorage } from '../state/save';
 import { GameStore } from '../state/store';
-import { parseTiledMap, type TiledJson } from '../systems/tiledMap';
 import { carryOver } from './carry';
+import { FIRST_JARNFORS, FIRST_KALLSJO } from './first-version';
 import { makePlaces } from './place';
 import { continueOldSave, hasOldSave, NEAR_REST_KEY, NEAR_SAVE_KEY, nearStore } from './saves';
 
-const was = parseTiledMap(old as unknown as TiledJson);
-const wasJarnfors = parseTiledMap(oldJarnfors as unknown as TiledJson);
+const listed = (places: Readonly<Record<string, readonly [number, number]>>) => Object.entries(places).map(([id, [x, y]]) => ({ id, name: id, tile: { x, y } }));
+const wasPlaces = listed(WAS_PLACES);
+const wasSize = { width: WAS.size, height: WAS.size };
+const jfSize = { width: JF_WAS_SIZE, height: JF_WAS_SIZE };
 const places = makePlaces();
 const place = places.kallsjo!;
 const placeAt = (id: string) => place.map.places.find((p) => p.id === id)!.tile;
@@ -38,26 +38,26 @@ function fakeStorage(): SaveStorage & { data: Map<string, string> } {
 }
 
 describe('carrying an old save over to the new Kallsjö', () => {
-  it('knows where everything stood on the old map', () => {
-    expect(was.width).toBe(WAS.size);
-    expect([was.numbers.bandY0, was.numbers.bandY1, was.numbers.safeRouteX, was.numbers.iceRoadX0! + 1]).toEqual([WAS.bandY0, WAS.bandY1, WAS.safeRouteX, WAS.iceRoadX]);
-    expect(Object.fromEntries(was.places.map((p) => [p.id, [p.tile.x, p.tile.y]]))).toEqual(WAS_PLACES);
-    const things = new Map(was.objects.map((o) => [o.id, [o.footprint.x, o.footprint.y]]));
-    for (const [id, at] of Object.entries(WAS_THINGS)) expect(things.get(Number(id)), id).toEqual(at);
+  it('knows only things the old maps had', () => {
+    for (const [was, first] of [[WAS_THINGS, FIRST_KALLSJO], [JF_WAS_THINGS, FIRST_JARNFORS]] as const) {
+      const ids = new Set(first.things.map((o) => o.id));
+      expect(Object.keys(was).filter((id) => !ids.has(Number(id)))).toEqual([]);
+    }
   });
 
   it('puts her down by the same place as she stood at', () => {
-    for (const p of was.places) expect(apart(standsAt(p.tile.x, p.tile.y), placeAt(p.id)), p.name).toBeLessThan(3.5);
+    for (const p of wasPlaces) expect(apart(standsAt(p.tile.x, p.tile.y), placeAt(p.id)), p.name).toBeLessThan(3.5);
   });
 
   it('puts her down on her feet wherever she stood, on the same side of the cracked ice', () => {
     const wrong: string[] = [];
-    for (let y = 3; y < 256; y += 11) for (let x = 3; x < 256; x += 11) {
-      if (was.isBlocked(x, y) || (y >= WAS.bandY0 && y <= WAS.bandY1)) continue;
+    expect(FIRST_KALLSJO.stood.length).toBeGreaterThan(150);
+    for (const { x, y, ice } of FIRST_KALLSJO.stood) {
+      if (y >= WAS.bandY0 && y <= WAS.bandY1) continue;
       const t = standsAt(x, y);
       const north = t.y < place.map.numbers.bandY0!;
       // East of 185 is the hermit's point, beside the cracks.
-      const onLake = x < 185 && [4, 5, 10].includes(was.ground[y * 256 + x]!);
+      const onLake = x < 185 && ice;
       if (!place.isFree(t.x + 0.5, t.y + 0.5) || place.ice[t.y * place.w + t.x] === 1 || (onLake && north !== y < WAS.bandY0)) wrong.push(`${x},${y} -> ${t.x},${t.y}`);
     }
     expect(wrong).toEqual([]);
@@ -88,7 +88,7 @@ describe('carrying an old save over to the new Kallsjö', () => {
   });
 
   it('draws the journal map again from what she had sketched', () => {
-    const s = carryOver(played((g) => void A.sketchSeen(g, [{ x: 125, y: 200 }], 14, was, was.places)), places);
+    const s = carryOver(played((g) => void A.sketchSeen(g, [{ x: 125, y: 200 }], 14, wasSize, wasPlaces)), places);
     const map = ExploredMap.fromBase64(s.sketched.tiles, place.w, place.h);
     expect(map.has(placeAt('home').x, placeAt('home').y)).toBe(true);
     expect(map.has(placeAt('hermit').x, placeAt('hermit').y)).toBe(false);
@@ -147,7 +147,7 @@ describe('carrying an old save over to the new Kallsjö', () => {
       A.setPosition(g, { x: 91, y: 63 }); // by Gudmund
       A.setObjectBroken(g, 354, false);
       A.moveObject(g, 356, { x: 22, y: 64 });
-      A.sketchSeen(g, [{ x: 91, y: 63 }], 14, wasJarnfors, wasJarnfors.places);
+      A.sketchSeen(g, [{ x: 91, y: 63 }], 14, jfSize, listed(JF_WAS_PLACES));
     })));
     const store = nearStore(storage, () => DEFAULT_TUNING, places);
     expect(continueOldSave(storage, store, places)).toBe(null);
@@ -160,14 +160,9 @@ describe('carrying an old save over to the new Kallsjö', () => {
     expect(state.elsewhere.kallsjo!.world.objects[5]).toEqual({ broken: false });
   });
 
-  it('knows where everything stood in the old Järnfors, and puts her on her feet there, whatever has been flooded', () => {
-    expect(wasJarnfors.width).toBe(JF_WAS_SIZE);
-    expect(Object.fromEntries(wasJarnfors.places.map((p) => [p.id, [p.tile.x, p.tile.y]]))).toEqual(JF_WAS_PLACES);
-    const things = new Map(wasJarnfors.objects.map((o) => [o.id, [o.footprint.x, o.footprint.y]]));
-    for (const [id, at] of Object.entries(JF_WAS_THINGS)) expect(things.get(Number(id)), id).toEqual(at);
+  it('puts her on her feet wherever she stood in Järnfors, whatever has been flooded', () => {
     const wrong: string[] = [];
-    for (const outcome of [null, 'relief', 'broken'] as const) for (let y = 3; y < 128; y += 9) for (let x = 3; x < 128; x += 9) {
-      if (wasJarnfors.isBlocked(x, y)) continue;
+    for (const outcome of [null, 'relief', 'broken'] as const) for (const { x, y } of FIRST_JARNFORS.stood) {
       const s = carryOver(played((g) => {
         g.chapter = 2;
         A.travel(g, 'jarnfors');
@@ -180,7 +175,7 @@ describe('carrying an old save over to the new Kallsjö', () => {
     expect(wrong).toEqual([]);
   });
 
-  it('carries Järnfors over in a save the new look made before it had Järnfors, and leaves its Kallsjö alone', () => {
+  it('carries Järnfors over in a save made before the new Järnfors was there, and leaves its Kallsjö alone', () => {
     const s = carryOver(played((g) => {
       g.chapter = 2;
       A.travel(g, 'jarnfors');

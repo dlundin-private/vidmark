@@ -1,7 +1,7 @@
 import { NPCS, type NpcId } from '../../content/data/npcs';
 import { keepsakeDef, type KeepsakeId } from '../../content/data/keepsakes';
 import type { Tuning } from '../../content/data/tuning';
-import type { Tile } from '../iso/types';
+import type { Tile } from './tile';
 import { ExploredMap } from './explored';
 import type { CraftEffect, FlagValue, GameState, SavedWeave, SkillId, WeaveAnchor } from './GameState';
 

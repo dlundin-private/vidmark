@@ -1,7 +1,7 @@
 import type { CraftAction, WeaveModifier, WeaveTarget } from '../../content/data/craft';
 import { KEEPSAKES, type Domain, type KeepsakeId } from '../../content/data/keepsakes';
 import { NPCS, type NpcId } from '../../content/data/npcs';
-import type { Tile } from '../iso/types';
+import type { Tile } from './tile';
 
 /** Bump when the shape changes, and add a migration in save.ts. */
 export const STATE_VERSION = 7;
@@ -160,9 +160,9 @@ export interface GameState {
   impressions: Partial<Record<NpcId, string[]>>;
   /** Her journal map: tiles she has sketched (explored.ts, base64 bits) and places she has found (map place ids). */
   sketched: { tiles: string; places: string[] };
-  /** The chapter she is in (content/data/chapters.ts). */
+  /** The chapter she is in. */
   chapter: number;
-  /** The map she is on (src/systems/maps.ts). `world`, `sketched` and `position` belong to it. */
+  /** The map she is on. `world`, `sketched` and `position` belong to it. */
   map: string;
   /** The other maps she has been on, as she left them. */
   elsewhere: Record<string, MapMemory>;

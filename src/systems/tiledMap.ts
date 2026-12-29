@@ -1,4 +1,4 @@
-import type { Footprint, Tile } from '../iso/types';
+import type { Footprint, Tile } from '../state/tile';
 import type { WalkGrid } from './pathfinding';
 
 /** The subset of the Tiled JSON format we read. */
@@ -33,7 +33,7 @@ interface TiledObject {
   width: number;
   height: number;
   properties?: TiledProperty[];
-  /** A line of points (the paths of the new look's maps). */
+  /** A line of points (the paths). */
   polyline?: { x: number; y: number }[];
 }
 
@@ -42,8 +42,6 @@ export interface MapObject {
   name: string;
   /** Kind of object (Tiled's class/type): "boathouse", "birch", "npc"... */
   type: string;
-  /** Texture key of the sprite to draw. */
-  sprite: string;
   footprint: Footprint;
   /** Person id (content/data/npcs.ts) if this object is someone Signe can talk to. */
   npc: string | null;
@@ -61,9 +59,7 @@ export interface MapObject {
 }
 
 /** A Tiled map reduced to what the world needs: ground frames, collision and objects. */
-export interface IsoMap extends WalkGrid {
-  readonly tileWidth: number;
-  readonly tileHeight: number;
+export interface TiledMap extends WalkGrid {
   /** Tileset frame index per tile (row-major), or -1 for no tile. */
   readonly ground: readonly number[];
   readonly objects: readonly MapObject[];
@@ -88,11 +84,9 @@ const LAYER_PLACES = 'places';
 // Tiled stores flip flags in the top bits of each gid.
 const GID_MASK = 0x1fffffff;
 
-/** The old maps are isometric; the ones for the new look (docs/new-look.md) are orthogonal. */
-export function parseTiledMap(json: TiledJson, orientation: 'isometric' | 'orthogonal' = 'isometric'): IsoMap {
-  if (json.orientation !== orientation) {
-    throw new Error(`Expected an ${orientation} map, got "${json.orientation}"`);
-  }
+/** Reads a map seen from above (Tiled calls it orthogonal). */
+export function parseTiledMap(json: TiledJson): TiledMap {
+  if (json.orientation !== 'orthogonal') throw new Error(`Expected a map seen from above, got "${json.orientation}"`);
   const { width, height } = json;
   const firstgid = json.tilesets[0]?.firstgid ?? 1;
 
@@ -108,14 +102,12 @@ export function parseTiledMap(json: TiledJson, orientation: 'isometric' | 'ortho
   const objects: MapObject[] = (objectLayer?.objects ?? []).map((o) => ({
     id: o.id,
     name: o.name,
-    sprite: stringProperty(o.properties, 'sprite') ?? o.name,
     npc: stringProperty(o.properties, 'npc') ?? null,
     type: o.type || o.name,
     broken: boolProperty(o.properties, 'broken'),
     rest: boolProperty(o.properties, 'rest'),
     inspect: stringProperty(o.properties, 'inspect') ?? null,
     show: stringProperty(o.properties, 'show') ?? null,
-    // Isometric object coordinates are measured along the tile axes in tile-height units.
     footprint: {
       x: Math.round(o.x / json.tileheight),
       y: Math.round(o.y / json.tileheight),
@@ -146,8 +138,6 @@ export function parseTiledMap(json: TiledJson, orientation: 'isometric' | 'ortho
     height,
     numbers,
     places,
-    tileWidth: json.tilewidth,
-    tileHeight: json.tileheight,
     ground,
     objects,
     spawn,

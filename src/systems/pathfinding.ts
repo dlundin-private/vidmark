@@ -1,4 +1,4 @@
-import type { Tile } from '../iso/types';
+import type { Tile } from '../state/tile';
 
 /** What pathfinding needs to know about the map. */
 export interface WalkGrid {

@@ -1,6 +1,6 @@
-// Where things stood on the old, larger map of Kallsjö (assets/maps/kallsjo.json),
-// for carrying old saves over to the new one (src/kallsjo/carry.ts) without
-// loading all of the old map. A test checks it against that map.
+// Where things stood on the first version's larger map of Kallsjö, for carrying
+// its saves over to the map of today (src/kallsjo/carry.ts). That map is gone
+// (docs/first-version.md), so these numbers must never change.
 
 type At = readonly [x: number, y: number];
 

@@ -3,7 +3,7 @@ import { MEETINGS } from '../../content/data/meetings';
 import type { KinAction } from '../../content/data/kin';
 import { NPCS, peopleOf, type NpcId, type SpotName } from '../../content/data/npcs';
 import { PLACES } from '../../content/data/places';
-import type { Tile } from '../iso/types';
+import type { Tile } from '../state/tile';
 import { ICE, type Body } from '../look/scene';
 import type { Effect } from '../audio/sound';
 import * as A from '../state/actions';
@@ -20,7 +20,7 @@ import { questsWouldChange, updateQuests, view as questView } from '../systems/q
 import { afterKnut, FLAG_THIEVES, letThievesGo, thievesDue, thievesStopped } from '../systems/thieves';
 import type { MapObject } from '../systems/tiledMap';
 import { FLAG_ICE_ROAD_OPEN, FLAG_KNOWS_SAFE_ROUTE, WorldModel } from '../systems/world';
-import { encodeTrackStarts } from '../systems/combat';
+import { encodeTrackStarts } from '../systems/tracks';
 import { Foes, type Foe } from './foes';
 import { aim, aimKin, type Aimed, type Caster, type KinAimed, type Magic } from './magic';
 import { onRoute, PLANKS, type Place } from './place';

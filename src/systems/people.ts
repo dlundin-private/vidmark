@@ -1,5 +1,5 @@
 import type { NpcId } from '../../content/data/npcs';
-import type { Footprint, Tile } from '../iso/types';
+import type { Tile } from '../state/tile';
 import { isBeside } from './interaction';
 import { TileWalker } from './movement';
 import { findPath, NEIGHBOUR_OFFSETS, type WalkGrid } from './pathfinding';
@@ -98,11 +98,6 @@ export class PeopleSim {
   /** Where someone logically stands. */
   tileOf(id: NpcId): Tile {
     return this.person(id).walker.tile;
-  }
-
-  /** Someone's footprint for depth sorting: both tiles while between them. */
-  footprintOf(id: NpcId): Footprint {
-    return this.person(id).walker.footprint;
   }
 
   /** Interpolated position for drawing. */

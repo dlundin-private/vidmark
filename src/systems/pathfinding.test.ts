@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findPath, type WalkGrid } from './pathfinding';
-import type { Tile } from '../iso/types';
+import type { Tile } from '../state/tile';
 
 /** Builds a grid from rows of '.' (free) and '#' (blocked). */
 function grid(...rows: string[]): WalkGrid {

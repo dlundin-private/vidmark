@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import old from '../../assets/maps/kallsjo.json';
-import { parseTiledMap, type TiledJson } from '../systems/tiledMap';
+import { WAS_PLACES } from '../../content/data/kallsjo-was';
+import { FIRST_KALLSJO } from './first-version';
 import { footOf, hides, Place, WALK, wildHides } from './place';
 
 const place = new Place();
-const was = parseTiledMap(old as unknown as TiledJson);
 const spawn = { x: place.map.spawn.x + 0.5, y: place.map.spawn.y + 0.5 };
 
 /** Seconds to walk from her door to everywhere, on a grid of half squares. */
@@ -41,16 +40,25 @@ const worth = [
   ...place.map.objects.filter((o) => o.npc || o.inspect || o.rest).map((o) => ({ what: o.name, ...footOf(o) })),
 ];
 
-describe('Kallsjö in the new look', () => {
+describe('Kallsjö', () => {
   it('has every person, place and thing of the old map, under the same ids', () => {
-    expect(place.map.places.map((p) => p.id).sort()).toEqual(was.places.map((p) => p.id).sort());
-    const things = was.objects.filter((o) => !/^(mountain|birch|ice-marker)/.test(o.type));
+    expect(place.map.places.map((p) => p.id).sort()).toEqual(Object.keys(WAS_PLACES).sort());
+    const things = FIRST_KALLSJO.things.filter((o) => !/^(mountain|birch|ice-marker)/.test(o.type));
     const now = new Map(place.map.objects.map((o) => [o.id, o]));
     for (const o of things) {
       const n = now.get(o.id);
       expect([n?.type, n?.npc, n?.inspect, n?.rest, n?.broken, n?.show], `${o.name} ${o.id}`).toEqual([o.type, o.npc, o.inspect, o.rest, o.broken, o.show]);
     }
     expect(now.size).toBe(place.map.objects.length);
+  });
+
+  it('has people where their words put them: Lilja out on the ice, Torvald fishing by open water', () => {
+    const at = (npc: string) => place.map.objects.find((o) => o.npc === npc)!.footprint;
+    const frame = (x: number, y: number) => place.map.ground[y * place.w + x]!;
+    const [lilja, torvald] = [at('lilja'), at('torvald')];
+    expect([4, 5, 10]).toContain(frame(lilja.x, lilja.y));
+    const near = [-2, -1, 0, 1, 2].flatMap((dy) => [-2, -1, 0, 1, 2].map((dx) => frame(torvald.x + dx, torvald.y + dy)));
+    expect(near).toContain(6);
   });
 
   it('can be walked to every person, place and thing worth finding, in 25 seconds or less', () => {
