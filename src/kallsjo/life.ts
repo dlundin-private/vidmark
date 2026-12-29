@@ -22,6 +22,7 @@ import type { MapObject } from '../systems/tiledMap';
 import { FLAG_ICE_ROAD_OPEN, FLAG_KNOWS_SAFE_ROUTE, WorldModel } from '../systems/world';
 import { encodeTrackStarts } from '../systems/tracks';
 import { Foes, type Foe } from './foes';
+import { FLAG_RUNHEM_NIGHT, isNight } from './light';
 import { aim, aimKin, type Aimed, type Caster, type KinAimed, type Magic } from './magic';
 import { onRoute, PLANKS, type Place } from './place';
 import { floodSquares } from './water';
@@ -267,7 +268,7 @@ export class Life {
     }
     if (!best) return null;
     return best.rest && !best.broken
-      ? { kind: 'rest', thing: best, name: best.type === 'house' ? 'Rest at home' : best.type === 'inn' ? 'Rest at the inn' : 'Rest here' }
+      ? { kind: 'rest', thing: best, name: best.type === 'house' ? 'Rest at home' : best.type === 'inn' ? 'Rest at the inn' : best.type === 'longhall' ? 'Rest in the hall' : 'Rest here' }
       : { kind: 'look', thing: best, name: LOOKS[best.inspect!] ?? 'Look closer' };
   }
 
@@ -329,23 +330,26 @@ export class Life {
     const { state } = this.store;
     if (chapterOneCanEnd(state)) return 'Rest at home? The road across the ice is open now. Anything could come over it by morning.';
     if (chapterTwoCanEnd(state)) return 'Rest at the inn? Whatever the dam is now, there is nothing left here that needs you. In the morning the road north is open.';
+    if (state.map === 'runhem') return `${isNight(state) ? 'It is the middle of the night. The fire in the hall is still in.' : 'There is a bench by the fire, and nobody in the hall yet: that part of the story is not written.'} Power refills when you rest, a wound heals, and what your magic has done fades.`;
     return `Rest ${state.map === 'kallsjo' ? 'by the fire' : 'at the inn'}? Power refills, a wound heals, and what your magic has done fades.`;
   }
 
-  /** A night by the fire. In Järnfors it brings the bell, or the break, nearer. */
-  rest(): void {
+  /** A night by the fire. In Järnfors it brings the bell, or the break, nearer. In Runhem she can be up again before morning. */
+  rest(until: 'morning' | 'night' = 'morning'): void {
     const { store, tell } = this;
     const ending = chapterOneCanEnd(store.state);
     const endingTwo = chapterTwoCanEnd(store.state);
     // Asleep with them still up on the crest: that is letting them.
     if (this.foes?.kind === 'thief' && this.foes.hunting) return this.letThem(true);
     store.update(A.restAtHome);
+    if (store.state.map === 'runhem') store.update((s) => A.setFlag(s, FLAG_RUNHEM_NIGHT, until === 'night'));
     const night = store.update((s, t) => restInJarnfors(s, t));
     this.save();
     store.saveRestPoint();
     if (ending) return this.endChapter();
     if (endingTwo) return this.endSecondChapter();
     if (night) return this.damNight(night);
+    if (until === 'night') return tell.say('You wake, and it is dark. The door stands open. Outside, the poles go north.', 6000);
     const power = store.state.power;
     const rested = A.echoCount(store.state) > 0
       ? `You rest by the fire, but other lives crowd in around it. Power refills to ${power}. You will remember this.`
@@ -371,6 +375,8 @@ export class Life {
     this.store.rebuild((s) => {
       A.setPosition(s, at);
       A.travel(s, map);
+      // Two days on the road: she comes back to Runhem by daylight.
+      delete s.flags[FLAG_RUNHEM_NIGHT];
     });
     this.store.save();
     this.tell.arrived();
@@ -877,7 +883,22 @@ export class Life {
     const north = my < -0.3 && s.y < 1.2;
     if (!south && !north) return;
     this.warned = 6;
+    if (state.map === 'runhem') {
+      if (north) return tell.say('The poles end here. The road goes on, down toward a grey plain. Not yet.');
+      this.stop();
+      return tell.ask('', 'The road south: two days down to Järnfors, and two days back.', [
+        { label: 'Stay in Runhem', main: true, run: () => undefined },
+        { label: 'Go back to Järnfors', run: () => this.travel('jarnfors') },
+      ]);
+    }
     if (state.map === 'jarnfors') {
+      if (north && state.chapter > 2) {
+        this.stop();
+        return tell.ask('', 'The gorge, and the Tithe road going on up out of it.', [
+          { label: 'Go north to Runhem', main: true, run: () => this.travel('runhem') },
+          { label: 'Not yet', run: () => undefined },
+        ]);
+      }
       if (north) return tell.say('The ice goes on into the gorge, and nobody has walked on it. There is nothing for you out there.');
       this.stop();
       return tell.ask('', 'The Tithe road goes south from here: four days to Kallsjö, and four days back.', [

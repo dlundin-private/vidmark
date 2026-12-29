@@ -42,7 +42,7 @@ Protagonist: **Signe**. Sister: **Lilja**. Father: **Torvald**. Slice NPCs: **Eb
 ## Tech stack
 
 - **TypeScript** (strict), built with **Vite**. No engine: a WebGL2 shader for the ground, a 2D canvas for the figures, HTML for the screens.
-- **Tiled** maps as JSON in `assets/maps/`. They are `kallsjo-near.json` and `jarnfors-near.json`, written by the scripts in `scripts/` (`npm run gen:map`).
+- **Tiled** maps as JSON in `assets/maps/`. They are `kallsjo-near.json`, `jarnfors-near.json` and `runhem-near.json`, written by the scripts in `scripts/` (`npm run gen:map`).
 - **Ink** (`inkjs`) for all dialogue. Stories in `content/ink/`, compiled to JSON at build time.
 - Local saves only (JSON). No backend, no analytics, no external services.
 

@@ -150,7 +150,7 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     },
     /** Walks to her bed for the district, and sleeps. */
     rest(): void {
-      const bed = place.things.find((o) => o.rest && !o.broken && (o.type === 'inn' || o.type === 'house'))!.footprint;
+      const bed = place.things.find((o) => o.rest && !o.broken && (o.type === 'inn' || o.type === 'house' || o.type === 'longhall'))!.footprint;
       // Someone may be standing in the way: they move on.
       for (let tries = 0; !walkTo(bed.x + bed.w / 2, bed.y + bed.h + 0.6, 0.8); tries++) {
         if (tries > 20) throw new Error('No way to bed');

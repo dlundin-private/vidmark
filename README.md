@@ -10,14 +10,14 @@
 
 | | What it is |
 | --- | --- |
-| [**Vidmark**](https://dlundin-private.github.io/vidmark/) | The game: chapters 1 and 2, seen from above and drawn live |
+| [**Vidmark**](https://dlundin-private.github.io/vidmark/) | The game: chapters 1 and 2, and the start of 3, seen from above and drawn live |
 | [**One Night**](https://dlundin-private.github.io/vidmark/night.html) | The prototype its look comes from: an evening, a night on the ice and a morning. See [docs/one-night.md](docs/one-night.md) |
 
 ## Status
 
-Chapters 1 and 2 can be played: Kallsjö, with the wolves on the ice road, and Järnfors, with its dam and the ways to save it or lose it.
+Chapters 1 and 2 can be played: Kallsjö, with the wolves on the ice road, and Järnfors, with its dam and the ways to save it or lose it. After them the road goes on to Runhem, the place of chapter 3. Its town and moor can be walked by day and by night, but nobody lives there yet.
 
-The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapter 3 is not written yet; what is decided about it is in [docs/chapter-3-runhem.md](docs/chapter-3-runhem.md). All dialogue is a first draft.
+The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapter 3 is being built in eight steps, and the first is done: [docs/chapter-3-runhem.md](docs/chapter-3-runhem.md). All dialogue is a first draft.
 
 ## How to play
 
@@ -32,7 +32,8 @@ The move from isometric pixel art to this look is finished: [docs/new-look.md](d
 | Sound (starts muted) | Speaker, at the top | |
 
 - The game saves when Signe stops, and after every conversation.
-- Resting at home, or at the inn in Järnfors, refills her Power and heals a wound.
+- Resting at home, at the inn in Järnfors or in Runhem's hall refills her Power and heals a wound.
+- In Runhem she can rest until morning, or only until it is dark. At night, follow the poles.
 - The dark, cracked ice doesn't bear her everywhere. Falling through costs a wound; the third sends her back to her last rest.
 - A spell costs nothing if nothing would come of it: the mark on the ground turns grey. With something after her, taking aim slows time down.
 - The wolves crouch before they leap. Step aside, open the ice under them, or push something into them. When half the pack is out of it, the rest run.

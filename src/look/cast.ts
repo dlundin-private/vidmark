@@ -1,5 +1,5 @@
 import type { RGB } from './brush';
-import { Props } from './props';
+import { Moor } from './moor';
 import type { Body } from './scene';
 
 // The people of Vidmark, the same whichever page they are on: Signe, Lilja,
@@ -25,7 +25,7 @@ const VILLAGERS: Record<Villager, { size: number; coat: RGB; hood: RGB; wide: nu
   thief: { size: 1.06, coat: [70, 66, 62], hood: [42, 40, 42], wide: 0.02 },
 };
 
-export class Cast extends Props {
+export class Cast extends Moor {
   /** `coat`: she still has the red one. */
   protected signe(b: Turned, stride: number, o: { coat: boolean; water: boolean; cold: boolean }): void {
     this.person(b, stride, { size: 1, coat: o.coat ? [212, 44, 34] : [112, 118, 134], hood: o.coat ? [176, 32, 28] : [96, 70, 48], skin: [238, 200, 172], wide: o.coat ? 0.1 : -0.05, water: o.water, ...(o.coat ? { scarf: [240, 196, 120] as RGB } : {}), shiver: o.cold ? 1 : 0 });

@@ -7,7 +7,7 @@ import { NPCS, type NpcId } from './npcs';
 // the magic away (Daniel); the end reflects what she did in chapter 1.
 // ALL TEXT IS A FIRST DRAFT by Claude, for Daniel to rewrite.
 
-export type Picture = 'nightLake' | 'village' | 'girlOnIce' | 'coatByDoor' | 'waking' | 'dawnRoad' | 'emptyBed' | 'ledger' | 'warmPoint' | 'northPass' | 'gorgeDam' | 'damHolds' | 'damGone';
+export type Picture = 'nightLake' | 'village' | 'girlOnIce' | 'coatByDoor' | 'waking' | 'dawnRoad' | 'emptyBed' | 'ledger' | 'warmPoint' | 'northPass' | 'gorgeDam' | 'damHolds' | 'damGone' | 'moorHall';
 
 export interface Beat {
   picture: Picture;
@@ -109,6 +109,17 @@ export const ARRIVALS: Record<string, (last: ChapterRecord | undefined) => Beat[
       ],
     },
   ],
+  runhem: () => [
+    {
+      picture: 'moorHall',
+      title: 'Runhem',
+      lines: [
+        'Two days north of the gorge, the road comes up onto the moor.',
+        'Poles with rags on them show the way. Somebody keeps them straight.',
+        'At the end of them, smoke: one long roof, and a dozen low ones.',
+      ],
+    },
+  ],
 };
 
 /** "Why you left", as it forms (Daniel: she goes for a stranger if the swim is gone). */
@@ -163,7 +174,7 @@ export function chapterTwoEnding(r: ChapterTwoRecord): Beat[] {
   beats.push({
     picture: 'northPass',
     title: 'Chapter 3: Runhem',
-    lines: ['North of the gorge the Tithe road climbs on, toward Runhem of the storytellers, and Kronvall beyond.', 'Not yet written. Everything you did is kept.'],
+    lines: ['North of the gorge the Tithe road climbs on, toward Runhem of the storytellers, and Kronvall beyond.', 'You can go there. Its people and their story are not yet written. Everything you did is kept.'],
   });
   return beats;
 }

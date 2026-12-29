@@ -58,6 +58,7 @@ const STONE_HOUSES: Record<string, Parameters<Cast['drawStoneHouse']>[3]> = {
 
 export class KallsjoFigures extends Cast {
   private stride = 0;
+  private wind = 0;
   /** How much she can be seen through what she is behind: 1 is not at all. */
   private readonly clear = new Map<number, number>();
   /** Everything laid with planks: jetties, bridges, the walk over the spillway. */
@@ -80,8 +81,10 @@ export class KallsjoFigures extends Cast {
 
   draw(g: G, scene: Scene, signe: Body & { face: number }, people: readonly Person[], kept: Kept, v: View, w: number, h: number, dt: number, t: number, wind: number, stir: Stir): void {
     this.begin(g, scene, v, w, h, t);
+    this.wind = wind;
+    const moor = this.place.map.numbers.moor !== undefined;
     this.stride += Math.hypot(signe.vx, signe.vy) * dt * 2.7;
-    this.drawPeaks();
+    if (!moor) this.drawPeaks();
     this.drawWays();
     this.drawDam();
     for (const j of this.planks) this.drawPlanks(j);
@@ -122,12 +125,14 @@ export class KallsjoFigures extends Cast {
         y: tree.y,
         f: () => {
           g.globalAlpha = a;
-          this.drawSpruce(tree.x, tree.y, tree.size, tree.mist);
+          if (tree.drift) this.drawDrift(tree.x, tree.y, tree.size, tree.mist, i);
+          else this.drawSpruce(tree.x, tree.y, tree.size, tree.mist);
           g.globalAlpha = 1;
         },
       });
     });
     this.stand(list);
+    if (moor) this.drawDistance(this.place.w, this.place.h);
     this.drawRings(dt);
     this.drawBits(dt);
     if (stir.aim) this.drawAim(signe, stir.aim.spell, stir.aim.at, stir.aim.reach);
@@ -281,7 +286,7 @@ export class KallsjoFigures extends Cast {
       case 'tree-spruce': return this.drawSpruce(x, y, 1.3 + (o.id % 5) * 0.08);
       case 'ruin': return this.drawRuin(x, y, o.footprint.w / 2, o.id);
       case 'statue': return this.drawStatue(x, y);
-      case 'cairn': return this.drawCairn(x, y);
+      case 'cairn': return o.broken ? this.drawFallenCairn(x, y) : this.drawCairn(x, y);
       case 'net-rack': return this.drawRack(x, y, !o.broken);
       case 'boat': return this.drawBoat(x, y, o.broken);
       case 'sled': case 'tithe-sled': return this.drawSled(x, y);
@@ -291,7 +296,9 @@ export class KallsjoFigures extends Cast {
       case 'firepit': return this.drawFire(x, y, 1.1);
       case 'net-ice': return this.drawNetHole(x, y);
       case 'torch-burnt': return this.drawTorch(x, y);
-      case 'lantern': return this.drawLantern(x, y);
+      case 'lantern':
+        this.drawLantern(x, y);
+        return this.drawFarLight(x, y - 1.6);
       case 'sluice-cart': return this.drawCart(x, y, [120, 126, 138], false);
       case 'windlass-cart': return this.drawCart(x, y, [92, 70, 52], true);
       case 'relief-plug': return under ? undefined : this.drawBlocks(x, y, 2, 1.5, 'H');
@@ -302,6 +309,20 @@ export class KallsjoFigures extends Cast {
       case 'cot': return this.drawCot(x, y, o.broken);
       case 'dam-crack': return this.drawCrack(x, y);
       case 'cramp': return this.drawCramp(x, y);
+      case 'longhall': return this.drawLonghall(x, y, o.footprint.w / 2);
+      case 'turf-house': return this.drawTurfHouse(x, y, o.footprint.w / 2, o.id);
+      case 'road-pole': return this.drawPole(x, y, o.id, this.wind);
+      case 'hall-bell': return this.drawBell(x, y);
+      case 'well': return this.drawWell(x, y);
+      case 'grave': return this.drawGrave(x, y, o.id);
+      case 'mark-stone': return this.drawMarkStone(x, y);
+      case 'gatepost': return this.drawGatepost(x, y, o.footprint.x < this.place.map.numbers.gateX0! ? 1 : -1);
+      case 'dyke': return this.drawDyke(x, y, o.footprint.w / 2, o.id);
+      case 'fence': return this.drawFence(x, y, o.footprint.w / 2);
+      case 'goat-shed': return this.drawGoatShed(x, y, o.footprint.w / 2);
+      case 'goat': return this.drawGoat(x, y, o.id);
+      case 'boulder': return this.drawBoulder(x, y, o.id);
+      case 'heather': return this.drawHeather(x, y, o.id);
     }
   }
 

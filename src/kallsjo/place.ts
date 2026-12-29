@@ -1,10 +1,11 @@
 import jarnfors from '../../assets/maps/jarnfors-near.json';
 import near from '../../assets/maps/kallsjo-near.json';
+import runhem from '../../assets/maps/runhem-near.json';
 import { ICE, LAND, OPEN, ROCK, SOLID, THIN, type Body, type Point } from '../look/scene';
 import { type TiledMap, type MapObject, parseTiledMap, type TiledJson } from '../systems/tiledMap';
 import { showing, type WorldModel } from '../systems/world';
 
-// A district (Kallsjö, Järnfors): the Tiled map as ground to draw and to walk on.
+// A district (Kallsjö, Järnfors, Runhem): the Tiled map as ground to draw and to walk on.
 // No DOM and no pictures in here, so it can be tested.
 
 /** Ground frames (tileset order, as in assets/maps/tiles.png). */
@@ -28,8 +29,11 @@ const THIN_STRESS = 0.32;
 export const WALK = 4.3;
 
 /** Round things one walks around. Everything else with a footprint is a block; the rest can be walked over. */
-const ROUND: Record<string, number> = { 'tree-birch': 0.16, 'tree-spruce': 0.24, statue: 0.42, crate: 0.4, cairn: 0.5, firepit: 0.42, 'sluice-cart': 0.42, 'windlass-cart': 0.42, 'tally-chest': 0.4, lantern: 0.14 };
-const FLAT = new Set(['ice-marker', 'reeds', 'net-ice', 'torch-burnt', 'npc', 'dam-crack', 'cramp']);
+const ROUND: Record<string, number> = {
+  'tree-birch': 0.16, 'tree-spruce': 0.24, statue: 0.42, crate: 0.4, cairn: 0.5, firepit: 0.42, 'sluice-cart': 0.42, 'windlass-cart': 0.42, 'tally-chest': 0.4, lantern: 0.14,
+  'road-pole': 0.1, 'hall-bell': 0.5, well: 0.6, grave: 0.24, gatepost: 0.2, 'mark-stone': 0.5, goat: 0.36, boulder: 0.36,
+};
+const FLAT = new Set(['ice-marker', 'reeds', 'net-ice', 'torch-burnt', 'npc', 'dam-crack', 'cramp', 'heather']);
 
 /**
  * How tall things are drawn, in squares: used to see through what she stands
@@ -39,6 +43,7 @@ export const TALL: Record<string, number> = {
   house: 3.05, 'house-small': 3.05, hut: 3.05, boathouse: 3.05, shelter: 3.05,
   'tree-birch': 2.7, 'tree-spruce': 2.4, ruin: 1.2, statue: 2.2, cairn: 1.1, 'net-rack': 1.3,
   'hollow-house': 3.05, hall: 3.05, stonehouse: 3.05, 'stonehouse-big': 3.05, inn: 3.05, forge: 3.05, 'tithe-house': 3.05,
+  longhall: 3.9, 'turf-house': 2.4, 'goat-shed': 1.4, 'mark-stone': 2.8, well: 2, 'hall-bell': 1.9,
 };
 /** Tilt of the ground (src/look/camera.ts): a thing this tall hides ground this far behind it. */
 export const BEHIND = 1 / 0.76;
@@ -54,6 +59,8 @@ export interface Wild {
   size: number;
   /** 0 at the edge of the forest, up to 1 deep inside it. */
   mist: number;
+  /** Not a spruce but heaped snow, where a moor ends. */
+  drift?: boolean;
 }
 
 /** How far the forest goes on past the edge of the map, as far as anyone can see from inside it. */
@@ -62,10 +69,12 @@ export const BEYOND = 16;
 const FOREST_ENDS = -3;
 /** A spruce of size 1, in squares, as src/look/figures.ts draws it. */
 const SPRUCE = { tall: 1.78, wide: 0.62 };
+const DRIFT = { tall: 0.8, wide: 0.9 };
 
-/** Whether a spruce covers someone standing at a point. */
+/** Whether a spruce, or a drift, covers someone standing at a point. */
 export function wildHides(t: Wild, x: number, y: number): boolean {
-  return Math.abs(x - t.x) < t.size * SPRUCE.wide + 0.2 && y < t.y && y > t.y - t.size * SPRUCE.tall * BEHIND;
+  const { tall, wide } = t.drift ? DRIFT : SPRUCE;
+  return Math.abs(x - t.x) < t.size * wide + 0.2 && y < t.y && y > t.y - t.size * tall * BEHIND;
 }
 
 export interface Way {
@@ -103,7 +112,7 @@ export class Place {
   private readonly dry: Uint8Array;
   /** Where it is laid with stone (255) or not. */
   readonly paved: Uint8Array;
-  /** The forest nobody gets through, from the edge of the valley and on. The furthest away first. */
+  /** The forest nobody gets through, from the edge of the valley and on; or a moor's drifts. The furthest away first. */
   readonly forest: Wild[];
   /** What is there now, where it is now, but not the people. */
   things: readonly MapObject[] = [];
@@ -154,7 +163,7 @@ export class Place {
       if (end.y <= 0) points.push({ x: end.x + 0.4, y: -5 });
       if (end.y >= this.h) points.push({ x: end.x - 0.5, y: this.h + BEYOND });
     }
-    this.forest = gorge ? [] : this.plant();
+    this.forest = gorge ? [] : this.plant(this.map.numbers.moor !== undefined);
   }
 
   /** The squares of a rectangle the map names by its corners, but for rock: what goes under when the water comes. */
@@ -261,7 +270,7 @@ export class Place {
     return this.map.objects.every((q) => q.id === o.id || q.footprint.x >= to.x + w || to.x >= q.footprint.x + q.footprint.w || q.footprint.y >= to.y + h || to.y >= q.footprint.y + q.footprint.h);
   }
 
-  private plant(): Wild[] {
+  private plant(moor: boolean): Wild[] {
     const wall = (x: number, y: number) => this.ground[this.at(x, y)] === ROCK;
     const random = (x: number, y: number, k: number) => {
       let h = Math.imul(x + 64, 374761393) + Math.imul(y + 64, 668265263) + Math.imul(k, 982451653);
@@ -278,13 +287,17 @@ export class Place {
       }
     }
     const trees: Wild[] = [];
-    for (let y = FOREST_ENDS; y < this.h + BEYOND; y++) {
+    for (let y = moor ? -BEYOND : FOREST_ENDS; y < this.h + BEYOND; y++) {
       for (let x = -BEYOND; x < this.w + BEYOND; x++) {
         if (!wall(x + 0.5, y + 0.5)) continue;
         let deep = 0;
         while (deep < 9 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => wall(x + 0.5 + dx! * (deep + 1), y + 0.5 + dy! * (deep + 1)))) deep++;
         // Tight at the edge, so that it reads as a wall; further in there is less to see.
         if (deep > 0 && (x + y) % 2) continue;
+        if (moor) {
+          if (deep < 6 && (deep === 0 || y % 2 === 0)) trees.push({ x: x + 0.5 + (random(x, y, 1) - 0.5) * 0.8, y: y + 0.7 + (random(x, y, 2) - 0.5) * 0.6, size: 0.8 + Math.min(3, deep) * 0.16 + random(x, y, 3) * 0.5, mist: Math.min(0.9, deep * 0.2), drift: true });
+          continue;
+        }
         const t: Wild = { x: x + 0.5 + (random(x, y, 1) - 0.5) * 0.9, y: y + 0.6 + (random(x, y, 2) - 0.5) * 0.8, size: 1.15 + Math.min(4, deep) * 0.14 + random(x, y, 3) * 0.75, mist: Math.min(0.92, Math.max(0, deep - 0.5) * 0.115 + random(x, y, 4) * 0.08) };
         while (t.size > 0.45 && keep.some((p) => wildHides(t, p.x, p.y))) t.size -= 0.1;
         trees.push(t);
@@ -368,5 +381,5 @@ export type Places = Record<string, Place>;
 
 /** Every district there is, by its map's name. */
 export function makePlaces(): Places {
-  return { kallsjo: new Place(), jarnfors: new Place(jarnfors as unknown as TiledJson) };
+  return { kallsjo: new Place(), jarnfors: new Place(jarnfors as unknown as TiledJson), runhem: new Place(runhem as unknown as TiledJson) };
 }

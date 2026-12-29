@@ -237,6 +237,18 @@ After the third night and the morning, the road north is open. The film: the hal
 | 7 | The wardens, the third night and Maren | The chapter can be played to its last morning |
 | 8 | The mixed Weave, the film, and tests that play the chapter in several ways | A test plays it asking, taking, spending and doing nothing |
 
+### Step 1, done 29 December 2026
+
+The town and the moor are in the game, after chapter 2: from the question at its end, from the bed at the inn, or from the lake north of the dam. The map comes from `scripts/generate-runhem-near.mjs`, its things are drawn in `src/look/moor.ts`, its light is in `src/kallsjo/light.ts`, and `src/kallsjo/runhem.test.ts` walks it.
+
+Drafts by Claude, open to change:
+
+- **Two roads of poles** leave the north gate and meet again under the north mark. The moor road passes the tarn, the old road passes the graves and the cairn. Together with the road from the south they have Eskil's forty-one poles. No pole is out of sight of the one before it, on a small phone, at night.
+- **The moor ends in drifts** and then only white, not in forest or rock.
+- **Night for now is a choice in the hall:** *Rest until it is dark*. Step 4 replaces it with the evening and the walkers.
+- **Placed already, but silent until their steps:** the hall-bell, the well, eleven graves without names, the fallen cairn, the goats, the open gate, the sled and its lanterns. They have the ids that saves will know them by.
+- **Ten places in the journal**, with a line each, and the arrival film.
+
 Built in this order (Daniel). Step 4 is where the chapter shows if it is good to play: after it, stop and play the first two nights before going on.
 
 ## What it must answer

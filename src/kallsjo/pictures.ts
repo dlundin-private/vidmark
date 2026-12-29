@@ -683,6 +683,40 @@ export class Pictures extends Cast {
     this.drawSnow(dt, 0.15);
   }
 
+  /** Runhem from the road: the poles going away toward it, and a great deal of nothing. */
+  protected moorHall(dt: number): void {
+    const { g, w, h, u } = this;
+    this.sky = DAY;
+    const y = h * 0.36;
+    this.wash([148, 164, 192], [222, 228, 236], 0, y);
+    this.wash([214, 223, 235], [238, 243, 249], y, h * 1.05);
+    // One long swell after another.
+    for (let i = 0; i < 4; i++) {
+      const top = y + h * (0.03 + i * 0.075);
+      g.fillStyle = `rgba(178,192,216,${0.5 - i * 0.06})`;
+      g.beginPath();
+      g.moveTo(-w * 0.1, top + u * 0.5);
+      g.bezierCurveTo(w * 0.25, top - u * (0.5 - i * 0.2), w * 0.6, top + u * (0.5 + i * 0.1), w * 1.1, top - u * 0.1);
+      g.bezierCurveTo(w * 0.7, top + u * (0.8 + i * 0.1), w * 0.3, top + u * 0.1, -w * 0.1, top + u * 0.5);
+      g.fill();
+    }
+    const houses = [[-3.1, 0.1, 24], [-2.1, 0.32, 21], [2.0, 0.28, 22], [2.9, 0.06, 25], [-1.2, 0.5, 23], [1.35, 0.55, 26]] as const;
+    this.near(w / 2, y + u * 0.35, 0.36, (x, wy) => this.drawLonghall(x, wy, 6));
+    for (const [dx, dy, seed] of houses) this.near(w / 2 + dx * u, y + (0.2 + dy) * u, 0.3 + dy * 0.12, (x, wy) => this.drawTurfHouse(x, wy, 2, seed));
+    const at = (k: number) => ({ x: w * (0.5 + 0.13 * Math.sin(k * 5.2) * (1 - k * 0.7)), y: h * 0.8 - (h * 0.8 - y - u * 0.75) * (1 - (1 - k) ** 1.8), r: (1 - k) ** 1.4 });
+    for (let i = 0; i <= 120; i++) {
+      const p = at(i / 120);
+      this.blob(p.x, p.y, u * 0.6 * p.r + 1, u * 0.22 * p.r + 0.6, 'rgb(188,199,218)');
+    }
+    for (let i = 9; i >= 0; i--) {
+      const p = at(0.08 + i * 0.09);
+      this.near(p.x + u * (0.25 + 1.0 * p.r), p.y, 0.24 + 1.0 * p.r, (x, wy) => this.drawPole(x, wy, i + 3, 0.3));
+    }
+    const walk = at(0.16 + 0.22 * (1 - Math.exp(-this.t / 18)));
+    this.near(walk.x, walk.y, 0.3 + 0.95 * walk.r, (x, wy) => this.signe(this.facing(x, wy, -Math.PI / 2, 0, -2), this.t * 5, { coat: true, water: false, cold: false }));
+    this.drawSnow(dt, 0.3);
+  }
+
   protected damHolds(dt: number): void {
     const { g, w, h, u } = this;
     this.sky = DAWN;

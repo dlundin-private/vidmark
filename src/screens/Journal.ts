@@ -23,6 +23,10 @@ export interface SketchSource {
   signe(): Tile;
   /** What nobody gets through is rock, not forest. */
   gorge?: boolean;
+  /** Open ground all round: what stops her there is only snow. */
+  moor?: boolean;
+  /** Trodden ways to draw as they run, in squares, where the map has no streets to go by. */
+  ways?: readonly (readonly Tile[])[];
 }
 
 type Page = 'quests' | 'map' | 'people' | 'hearth' | 'keepsakes';
@@ -311,13 +315,13 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
           if (fr === ROCK || obj.startsWith('mountain')) rock++;
           if (obj.startsWith('birch') || obj.startsWith('tree')) trees++;
           if (ROAD.has(fr) || fr === WOOD) roads++;
-          if (/house|hut|boathouse|shelter|ruin|^inn$|^forge$|^hall$/.test(obj)) houses++;
+          if (/house|hut|boathouse|shelter|ruin|^inn$|^forge$|hall$/.test(obj)) houses++;
         }
       }
       const i = cy * cw + cx;
       seen[i] = n / (CELL * CELL);
       if (n === 0) continue;
-      kind[i] = thin > n * 0.3 ? 'cracked' : ice + thin > n * 0.5 ? 'lake' : rock > n * 0.5 ? (src.gorge ? 'mountain' : 'forest') : trees > n * 0.2 ? 'forest' : 'land';
+      kind[i] = thin > n * 0.3 ? 'cracked' : ice + thin > n * 0.5 ? 'lake' : rock > n * 0.5 && !src.moor ? (src.gorge ? 'mountain' : 'forest') : trees > n * 0.2 ? 'forest' : 'land';
       road[i] = roads >= 2 ? 1 : 0;
       building[i] = houses > 0 ? 1 : 0;
     }
@@ -437,7 +441,7 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
   g.setLineDash([k * 0.25, k * 0.2]);
   for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) {
     const i = at(cx, cy);
-    if (!road[i] || !isSeen(cx, cy)) continue;
+    if (src.ways || !road[i] || !isSeen(cx, cy)) continue;
     const [x, y] = centre(cx, cy);
     for (const [dx, dy] of [[1, 0], [0, 1]]) {
       const j = at(cx + dx!, cy + dy!);
@@ -448,6 +452,18 @@ function drawSketch(canvas: HTMLCanvasElement, src: SketchSource, explored: Expl
       const [x2, y2] = centre(cx + dx!, cy + dy!);
       g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
     }
+  }
+  for (const way of src.ways ?? []) {
+    let down = false;
+    g.beginPath();
+    for (const p of way) {
+      const known = isSeen(Math.floor(p.x / CELL), Math.floor(p.y / CELL));
+      const [x, y] = centre(p.x / CELL - 0.5, p.y / CELL - 0.5);
+      if (known && down) g.lineTo(x, y);
+      else g.moveTo(x, y);
+      down = known;
+    }
+    g.stroke();
   }
   g.setLineDash([]);
 

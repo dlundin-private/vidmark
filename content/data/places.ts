@@ -97,4 +97,16 @@ export const PLACES: Record<string, PlaceNote> = {
     learnedFlag: 'found_relief_cut',
     learned: 'Sealed at the top with a plug of mortared blocks. One letter cut into it: H.',
   },
+
+  // --- Runhem (chapter 3; scripts/generate-runhem-near.mjs) ---
+  'runhem-road': { found: 'The road from the south, over the moor. Poles, and rags on the poles.' },
+  'long-hall': { found: 'The long hall. The door stands open, and there is a fire in there.' },
+  'hall-bell': { found: 'A bell by the hall. No name cast in it, and no year.' },
+  'runhem-well': { found: 'A well, kept open all winter.' },
+  'goat-pen': { found: 'Goats, at the edge of town. They looked up at me first.' },
+  'north-gate': { found: 'The north gate. Two rows of poles begin here, and part.' },
+  graves: { found: 'Graves on the moor. There is nothing written on any of them.' },
+  tarn: { found: 'A tarn, frozen, with reeds round it.' },
+  'moor-cairn': { found: 'A cairn by the old road. It has come down.' },
+  'north-mark': { found: 'A tall stone where the poles end. A sled, and lanterns, lit.' },
 };
