@@ -32,7 +32,7 @@ To look at one file without leaving `main`: `git show first-version-final:src/sc
 
 How it was played, with controls, fight rules and how the art was made, is in [its guide](https://github.com/dlundin-private/vidmark/blob/first-version-final/docs/classic.md). What the guide says about quests, asking and taking, and how the village changes still holds for the game today.
 
-To undo the removal, revert its merge commit: `git revert -m 1 <merge commit>` ("Remove the first version").
+To undo the removal, revert its merge: `git revert -m 1 fa904a7`.
 
 ## What was removed
 
