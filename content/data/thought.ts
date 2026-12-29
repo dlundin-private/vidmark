@@ -27,4 +27,4 @@ export function thoughtDef(id: ThoughtAction): ThoughtDef {
 }
 
 /** Those who have lost something without giving it to Signe: Remind has something to give back. */
-export const FADED: readonly NpcId[] = ['nils', 'vidar'];
+export const FADED: readonly NpcId[] = ['nils', 'sten', 'vidar'];

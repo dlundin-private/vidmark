@@ -1,7 +1,7 @@
 import { ECHO_INTERVAL_MS, MEETING_INTERVAL_MS, PERSON_IDLE_MS, PERSON_WALK_MS_PER_TILE } from '../config';
 import { MEETINGS } from '../../content/data/meetings';
 import type { KinAction } from '../../content/data/kin';
-import type { ThoughtAction } from '../../content/data/thought';
+import { FADED, type ThoughtAction } from '../../content/data/thought';
 import { NPCS, peopleOf, type NpcId, type SpotName } from '../../content/data/npcs';
 import { PLACES } from '../../content/data/places';
 import type { Tile } from '../state/tile';
@@ -114,7 +114,7 @@ const LOOKS: Record<string, string> = {
   place_stranded_sled: 'Look at the sled', place_cairn: 'Look at the cairn', place_shelter: 'Look at the shelter',
   place_dam_statue: 'Look at the statue', place_gallery: 'Look in at the door', place_relief_cut: 'Look at the blocks', place_hollow_house: 'Look at the house',
   place_apprentices_hall: 'Look at the lintel', place_tithe_house: 'Look at the slate', place_drawing_table: 'Look at the table', place_tally_sticks: 'Look in the chest',
-  place_dam_crack: 'Look at the crack', hall_bell: 'Look at the bell', north_gate: 'Look at the gate',
+  place_dam_crack: 'Look at the crack', hall_bell: 'Look at the bell', moor_cairn: 'Look at the cairn', last_grave: 'Look at the grave', tarn_pail: 'Look at the pail', goat_bell: 'Look in the reeds', north_gate: 'Look at the gate',
 };
 
 export class Life {
@@ -818,7 +818,7 @@ export class Life {
       const name = nameOf(id);
       const stays = NPCS.find((n) => n.id === id)!.wander.radius === 0;
       if (action === 'read') message = words(`read_${id}`);
-      else if (action === 'remind') message = ['ylva', 'nils', 'vidar'].includes(id) ? words(`remind_${id}`) : `${offeringOf(id)}. For a moment ${name} has it again. You see it come, and you see it go.`;
+      else if (action === 'remind') message = (id === 'ylva' || (FADED.includes(id) && !store.state.npcs[id].offered)) ? words(`remind_${id}`) : `${offeringOf(id)}. For a moment ${name} has it again. You see it come, and you see it go.`;
       else if (action === 'send') message = !stays && this.drive(id, t.sendsAway, t.sentSeconds) ? `${name} turns round, as if somebody had called, and goes to see.` : `${name} looks round, as if somebody had called.`;
       else message = this.drive(id, t.frightensAway, Infinity) ? `${name} looks at the snow behind you, and backs away from it. They won't come here again before you have rested.` : `${name} has nowhere to go. They turn their face away from you.`;
     } else if (walker) {

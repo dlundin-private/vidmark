@@ -46,7 +46,7 @@ export function sitDown(s: GameState, t: Tuning): void {
 }
 
 /** What someone would tell next, if she has not heard it all. */
-export const nextFrom = (s: Readonly<GameState>, who: NpcId): Heard | undefined => HEARD.find((h) => h.from === who && !s.flags[heardFlag(h.id)] && !(h.given && s.npcs[who].offered));
+export const nextFrom = (s: Readonly<GameState>, who: NpcId): Heard | undefined => HEARD.find((h) => h.from === who && !h.found && !s.flags[heardFlag(h.id)] && !(h.given && s.npcs[who].offered));
 
 /** One telling each an evening, while there is wood. */
 export const canTell = (s: Readonly<GameState>, who: NpcId): boolean =>

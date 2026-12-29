@@ -298,6 +298,11 @@ Lanterns. And behind them brown water, over everything there was. There is nothi
 Tove, says Ylva. It goes over her whole face, and she laughs, and looks round for someone to tell it to.
 Then she is standing there with her mouth a little open. "I was going to say something," she says.
 -> END
+=== remind_sten ===
+~ set_flag("heard_disa", true)
+"Hold it still," says Sten. And then: "Disa." He says it to the last stone, quite calmly, as if she had only been round the corner.
+Then his mouth goes on moving, and there is nothing in it. But you heard.
+-> END
 === remind_nils ===
 Nils stops smiling. "He was here," he says. "He had my mittens on."
 Then somebody seems to smooth it over, from the inside. He looks at the mallet, and at you. "Fine day!"

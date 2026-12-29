@@ -189,6 +189,7 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'gave', text: 'Tove, laughing so that she had to put her spoon down. Ylva had never told it to anyone. Now she keeps the place at the end of the bench for you.', cold: 'She gave you the only one she had never told. It opened Thought in you.' },
       { key: 'bargain', text: 'A promise: if you find Tove in Kronvall, tell her that it was only a story. Ylva doesn\'t remember that she asked.' },
       { key: 'forgot', text: '"Tove. That\'s a nice name. Is she somebody of yours?"' },
+      { key: 'disa', text: "She told Sten about Disa, a little differently every evening, until there was nobody in it. So that no more children would be fetched." },
     ],
   },
   ragna: {
@@ -201,6 +202,11 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'line', text: 'A line in the law that nobody understands: what is given before the third gift is given.' },
       { key: 'chair', text: 'Ansgar kept the hall a hundred years ago. Nobody has told her that he is dead, so he owns a chair.' },
       { key: 'gave', text: 'She gave you the line she made herself. It was no trouble.' },
+      { key: 'plot', text: "The last grave is Ylva's, in the law. She never said for whom." },
+      { key: 'said', text: "She is going to tell them that she doesn't know. She and Eskil will say it together." },
+      { key: 'east', text: "You told her what the law is about the well. The second time she said it, you couldn't hear that it was yours." },
+      { key: 'handed', text: "She has handed it over, all four evenings. She looks rested." },
+      { key: 'given', text: "She gave you the line she made herself, so that a woman could keep her field. She knows that it is gone." },
     ],
   },
   eskil: {
@@ -218,6 +224,8 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'tove', text: "The bowl is for Tove, Ylva's daughter. She walked north last winter. She was happy. One is not supposed to ask." },
       { key: 'ansgar', text: 'He says that Ansgar comes by in the spring, and sits on the wall.' },
       { key: 'gave', text: 'He gave you the seven poles, and what came after. It was no trouble.' },
+      { key: 'recited', text: "He knows the law about the well as it was last year. \"I don't get things wrong. I count them.\"" },
+      { key: 'teller', text: "He is the law-teller now. He hasn't had time to count the poles." },
     ],
   },
   sten: {
@@ -230,6 +238,10 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'lost', text: 'He dug the last one himself. It was a small one. He can\'t find the name.' },
       { key: 'ansgar', text: 'There is no grave for Ansgar. Nobody has asked for one.' },
       { key: 'gave', text: 'He gave you the first grave he dug. It was no trouble.' },
+      { key: 'named', text: "\"Disa. She had red mittens. She had one.\"" },
+      { key: 'madeup', text: "You gave him a name for the last one. He was so happy that he had to sit down." },
+      { key: 'silence', text: "He is going to let them hear that there is one missing." },
+      { key: 'given', text: "He gave you the first grave he dug: \"Now lean.\" He is learning how to hold a spade again." },
     ],
   },
   hedda: {
@@ -241,6 +253,10 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'sled', text: 'She was there when the Tithe sled stopped, and went over to the children on it.' },
       { key: 'bell', text: 'A goat lost its bell out by the tarn. "It can stay there."' },
       { key: 'gave', text: 'She gave you the two notes. It was no trouble.' },
+      { key: 'truth', text: "You did the call for her, the way he did it. She held on to Nils's coat with both hands." },
+      { key: 'lie', text: "You told her that he never said a word. She claps her hands for the goats now." },
+      { key: 'leave', text: "You gave her the bell, and didn't say where it had been. She didn't ask." },
+      { key: 'given', text: "She gave you the two notes. She couldn't use them any more, now that she knew who it was." },
     ],
   },
   nils: {
@@ -251,6 +267,7 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'sleep', text: 'He sleeps well now. In the mornings his boots are wet.' },
       { key: 'awake', text: 'He doesn\'t remember what used to keep him awake. "Isn\'t that good?"' },
       { key: 'gave', text: 'He gave you what he never said by the tarn. It was no trouble.' },
+      { key: 'given', text: "He gave you ten steps, by the tarn, and nine years of not saying so." },
     ],
   },
   vidar: {

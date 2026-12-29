@@ -317,6 +317,36 @@ Drafts by Claude, open to change:
 - **Remind** works on those who have given her a memory, and on Nils and Vidar, who have lost one. It turns Nils round on the road. Sten's missing name is left for step 6.
 - **In a fight** all four work as in the table, by the rules of the wolves. There is nobody left to fight in chapter 3 until the wardens come (step 7), so this has only been tried in tests.
 
+### Step 6, done 29 December 2026
+
+The three quests can be played, each to several ends. When they start and end is in `content/data/quests.ts`, their words are in `content/ink/runhem-quests.ink`, and `src/kallsjo/runhem-quests.test.ts` plays every ending. What has been settled by day is said in the hall the same evening, and takes no telling.
+
+Drafts by Claude, open to change:
+
+**1. And one more (Sten)**
+
+- **What happened:** the eleventh is Disa, eight. She got off the Tithe sled at the north mark and walked home, as far as the cairn. Ylva and Sten buried her at night, so that nobody would fetch another child. Then Ylva told it to Sten a little differently every evening, until there was nobody in it. The autumn after, she made her bargain with Kronvall.
+- **Ways:** mend the cairn and ask Ylva; or have it from Ragna's law and Sten's second telling, and ask Ylva; or *Remind* Sten; or take everything from Ylva.
+- **Ends:** her name; "Anna", a made-up one; or the place left empty. Signe can show him how the name is written: the first writing in Runhem, on the last grave.
+- **At night** *Disa* calls Sten home. *Anna* does not: now he has them all, and can give every one of them away. Remind turns him, too.
+
+**2. What the boy said (Hedda and Nils)**
+
+- **What happened:** he had gone out after a goat, and did the goat-call. Hedda heard him call. Nils heard a boy calling a goat, and didn't look up. Both of them are right.
+- **Ways:** the milk pail on the slope and the bell in the reeds, in either order; or Kin's Sense on Hedda; or taking everything from Nils.
+- **Ends:** the truth; "he never said a word", for both; or the bell and nothing said. After the truth they share a house, and the other one stands dark. After the lie Hedda stops calling the goats.
+- **If Nils has walked north,** Hedda can still be told, by herself.
+
+**3. The law-teller's line (Ragna)**
+
+- **What happened:** the law about the well is not the line she made up. It is a second one, which has been filled in for her.
+- **Ways:** ask Eskil by day, or hear him in the hall; or take everything from him. If he walks north before anyone has asked him, it is lost.
+- **Ends:** she says in the hall that she doesn't know, and Eskil says the law with her; Signe chooses the line, and a fence goes up by the well; or Eskil takes over, at ten, and stops counting the poles.
+
+**What they give** can be asked for once the quest has ended: Sten after a name (either one), Hedda after the truth, Nils after the truth or the lie, Ragna after the first two ends. These have their own words in the journal, not "it was no trouble".
+
+New on the map: a milk pail (210), a goat-bell (211) and a fence (212). A thing can now look different once something has happened (`changes` on the map): the stone with a name, and the dark house.
+
 Built in this order (Daniel). Step 4 is where the chapter shows if it is good to play: after it, stop and play the first two nights before going on.
 
 ## What it must answer

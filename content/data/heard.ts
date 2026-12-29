@@ -14,6 +14,8 @@ export interface Heard {
   calls?: NpcId;
   /** It is the memory they give as an Offering: once given it is not theirs to tell, and does not call them. */
   given?: true;
+  /** Nobody tells it in the evening: she finds it out by day (content/ink/runhem-quests.ink). */
+  found?: true;
 }
 
 export const HEARD: readonly Heard[] = [
@@ -23,9 +25,10 @@ export const HEARD: readonly Heard[] = [
   { id: 'line', from: 'ragna', calls: 'ragna', given: true, text: '"A wall stands where it stood." Ragna made that line herself, so that Elin could keep a field.' },
   { id: 'count', from: 'eskil', calls: 'eskil', given: true, text: 'He was lost in the snow, and found a pole, and said: one. "What comes after seven?"' },
   { id: 'old_law', from: 'eskil', text: 'He knows the law about the well as it was last year. It was another law. He has not told anyone.' },
-  // Sten is called by the eleventh name, and that is not to be had by listening (step 6).
   { id: 'names', from: 'sten', text: 'Ten names, and Vidar, who has no stone. And then the whole hall answered: "And one more."' },
   { id: 'lantern', from: 'sten', text: 'When he dug the last grave, someone held the lantern for him, and could not hold it still.' },
+  { id: 'disa', from: 'ylva', calls: 'sten', found: true, text: 'Disa, eight. She got off the sled and walked home, as far as the cairn. Hers is the last grave.' },
+  { id: 'anna', from: 'sten', found: true, text: '"Anna." You made her up, and he thanked you for it.' },
   { id: 'goat_call', from: 'hedda', calls: 'hedda', given: true, text: 'Two notes, the second one higher. It brought the goats home, and a boy running in front of them.' },
   { id: 'called', from: 'hedda', text: 'She heard her son call for her from the tarn. Nils was nearer, and says that he never said a word.' },
   { id: 'feet', from: 'nils', calls: 'nils', text: '"He said that his feet were cold."' },

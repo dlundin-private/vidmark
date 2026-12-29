@@ -1,7 +1,7 @@
 // The people of Runhem (chapter 3). From docs/chapter-3-runhem.md. Their first
 // conversations: who they are, what they let slip, and how what Signe did in
 // Kallsjö and Järnfors reaches them. The evenings in the hall, the walkers,
-// Ylva's gift and the side quests come in later build steps.
+// Ylva's gift and the quests have files of their own.
 // ALL TEXT IS A FIRST DRAFT by Claude, for Daniel to rewrite.
 
 // --- Ylva: keeps the hall, and other people's stories for them. Holds Thought.
@@ -63,6 +63,7 @@
     Ylva: That place is taken.
     She says it kindly, and a little too soon.
     -> talk
++ {has_flag("quest_one-more_started") and not has_flag("heard_disa") and (has_flag("read_moor_cairn") or remembers("ragna", "plot") or has_flag("heard_lantern"))} [Ask about the last grave] -> q_ylva_grave
 * {not remembers("ylva", "peg")} [Ask about the empty peg by the door] Signe: That peg is worn smooth. What hangs there?
     ~ remember("ylva", "peg")
     Ylva: Nothing, now. His coat hung there, the man who kept the hall a long time ago. He gave it to a child, they say. He was always giving it to someone.
@@ -162,7 +163,7 @@
     -> talk
 * {not remembers("ragna", "well")} [Ask who owns the well] Signe: Whose is this?
     ~ remember("ragna", "well")
-    Ragna: It belongs to the house to the east. And to the house to the south.
+    Ragna: It belongs to the house to the east. And to the house to the south. They both have it from me.
     Signe: Which?
     Ragna: They fought about it for years. Then the saint came by, and each of them gave it to the other. And it was no trouble to give.
     -> no_trouble ->
@@ -182,7 +183,13 @@
     Signe: Then he's dead.
     Ragna: Nobody has come and told me so. Until somebody does, he owns a chair.
     -> talk
-* {not has_offered("ragna")} [Ask if she would give you something] Signe: Is there anything you would give me? To keep?
+* {has_flag("quest_one-more_started") and not remembers("ragna", "plot")} [Ask who owns the last grave] -> q_plot
+* {has_flag("quest_law_started") and not has_flag("law_told") and (has_flag("heard_old_law") or has_flag("eskil_recited"))} [Tell her how Eskil learned it] -> q_ragna_law
+* {not has_offered("ragna") and flag("law_told") == "eskil"} [Ask if she would give you something] Signe: Is there anything you would give me? To keep?
+    Ragna: You'd have to ask the boy. I've put it all down.
+    -> talk
+* {not has_offered("ragna") and (flag("law_told") == "said" or flag("law_told") == "east")} [Ask if she would give you something] -> q_ragna_gives
+* {not has_offered("ragna") and not has_flag("law_told")} [Ask if she would give you something] Signe: Is there anything you would give me? To keep?
     Ragna: One line. I'd be glad to be rid of it, too. But then I'd have to be sure which one it was, and so would you.
     -> talk
 * {can_lean("ragna")} [Ask, and lean on it a little] -> leaned_on("ragna", "Ragna")
@@ -193,7 +200,7 @@
 === eskil ===
 { is_hollowed("eskil"): -> hollowed("Eskil") }
 { flag("met_eskil"):
-    Eskil: It's all right. I'd finished.
+    { flag("law_told") == "eskil": Eskil: I can't talk long. There are two men waiting to hear about a wall. | Eskil: It's all right. I'd finished. }
 - else:
     ~ set_flag("met_eskil", true)
     ~ remember("eskil", "met")
@@ -265,6 +272,11 @@
     Signe: Did you?
     Eskil: He let me hold his stick. It was heavy. Things aren't heavy when you dream them.
     -> talk
+* {has_flag("quest_law_started") and not has_flag("law_told") and not has_flag("heard_old_law") and not has_flag("eskil_recited")} [Ask how he learned the one about the well] -> q_eskil_recites
+* {flag("law_told") == "eskil" and not remembers("eskil", "teller")} [Ask how many poles there are] Signe: Are there still forty-one?
+    ~ remember("eskil", "teller")
+    Eskil: I haven't had time.
+    -> talk
 * {not has_offered("eskil")} [Ask if he would give you something] Signe: Is there anything you would give me? To keep?
     Eskil: It's all Grandmother's, what I've got. I'm only holding it.
     -> talk
@@ -306,10 +318,14 @@
     ~ remember("sten", "one_more")
     He takes off his cap.
     Sten: Karin. Per. Ingrid. Little Per. Olof. Elin. Jakob. Marta. Anders. Tilda.
-    Sten: And one more.
-    He puts his cap back on. Ten names. There are eleven stones.
+    { flag("sten_told"):
+    - "true": Sten: Disa.
+    - "madeup": Sten: Anna!
+    - else: Sten: And one more.
+    }
+    He puts his cap back on. {has_flag("sten_told"): There are eleven stones. | Ten names. There are eleven stones.}
     -> talk
-* {remembers("sten", "one_more") and not remembers("sten", "lost")} [Ask who the last one is] Signe: Who is one more?
+* {remembers("sten", "one_more") and not remembers("sten", "lost") and not has_flag("sten_told")} [Ask who the last one is] Signe: Who is one more?
     ~ remember("sten", "lost")
     Sten: I dug it. I know I did. The ground was like iron, and it was a small one.
     Sten: I get that far every evening. I think, now it'll come. And then I say one more.
@@ -318,7 +334,11 @@
     ~ remember("sten", "ansgar")
     Sten: Not here. I've dug for everyone, and my father before me. Nobody has asked us to dig for him.
     -> talk
-* {not has_offered("sten")} [Ask if he would give you something] Signe: Is there anything you would give me? To keep?
+* {has_flag("quest_one-more_started") and has_flag("heard_disa") and flag("sten_told") != "true"} [Tell him her name] -> q_sten_true
+* {has_flag("quest_one-more_started") and not has_flag("sten_told")} [Make up a name for him] -> q_sten_madeup
+* {has_flag("quest_one-more_started") and not has_flag("sten_told")} [Tell him to leave it empty] -> q_sten_silence
+* {not has_offered("sten") and (flag("sten_told") == "true" or flag("sten_told") == "madeup")} [Ask if he would give you something] -> q_sten_gives
+* {not has_offered("sten") and flag("sten_told") != "true" and flag("sten_told") != "madeup"} [Ask if he would give you something] Signe: Is there anything you would give me? To keep?
     Sten: The first one I dug, perhaps. But they go in order, and I've one missing. Ask me when I've got them all.
     -> talk
 * {can_lean("sten")} [Ask, and lean on it a little] -> leaned_on("sten", "Sten")
@@ -329,7 +349,7 @@
 === hedda ===
 { is_hollowed("hedda"): -> hollowed("Hedda") }
 { flag("met_hedda"):
-    Hedda: You again. Count your buttons.
+    Hedda: You again. {flag("boy_told") == "truth": Sit down, if you like. | Count your buttons.}
 - else:
     ~ set_flag("met_hedda", true)
     ~ remember("hedda", "met")
@@ -341,6 +361,7 @@
     Hedda: I know who you are, I've heard it sung. They're only goats. There's nothing in them you'd want.
 }
 -> runhem_reacts("hedda") ->
+-> q_boy_adds_up ->
 -> talk
 
 = talk
@@ -373,7 +394,11 @@
     Signe: I could look for it.
     Hedda: We don't go to the tarn.
     -> talk
-* {not has_offered("hedda")} [Ask if she would give you something] Signe: Is there anything you would give me? To keep?
+* {has_flag("quest_boy_started") and has_flag("knows_call") and not has_flag("boy_told")} [Tell her what he called] -> q_hedda_truth
+* {has_flag("quest_boy_started") and (has_flag("read_tarn") or has_flag("knows_call")) and not has_flag("boy_told")} [Tell her that he never said a word] -> q_hedda_lie
+* {has_flag("quest_boy_started") and has_flag("found_goat_bell") and not has_flag("boy_told")} [Give her the bell, and say nothing] -> q_hedda_leave
+* {not has_offered("hedda") and flag("boy_told") == "truth"} [Ask if she would give you something] -> q_hedda_gives
+* {not has_offered("hedda") and flag("boy_told") != "truth"} [Ask if she would give you something] Signe: Is there anything you would give me? To keep?
     Hedda: I've one thing. I use it every morning.
     -> talk
 * {can_lean("hedda")} [Ask, and lean on it a little] -> leaned_on("hedda", "Hedda")
@@ -383,7 +408,7 @@
 === nils ===
 { is_hollowed("nils"): -> hollowed("Nils") }
 { flag("met_nils"):
-    Nils: Fine day!
+    { flag("boy_told") == "truth": Nils: It's cold today. | Nils: Fine day! }
 - else:
     ~ set_flag("met_nils", true)
     ~ remember("nils", "met")
@@ -400,23 +425,24 @@
 
 = talk
 + {carries_echoes()} [Take everything] -> take_everything("nils", "Nils")
-* {not remembers("nils", "wedding")} [Ask about him and Hedda] Signe: You and Hedda keep the goats?
+* {not remembers("nils", "wedding") and flag("boy_told") != "truth"} [Ask about him and Hedda] Signe: You and Hedda keep the goats?
     ~ remember("nils", "wedding")
     Nils: Twenty years. You should have seen the wedding! The whole town came. The saint came, and asked what we would give each other, and we gave it. And it was no trouble to give.
     -> no_trouble ->
     -> talk
-* {not remembers("nils", "sleep")} [Ask why he is so cheerful] Signe: You're in a good mood.
+* {not remembers("nils", "sleep") and flag("boy_told") != "truth"} [Ask why he is so cheerful] Signe: You're in a good mood.
     ~ remember("nils", "sleep")
     Nils: I sleep! I didn't, for years. Now I lie down, and then it's morning.
     He looks down.
     Nils: My boots are wet, though. Every morning. I can't think why.
     -> talk
-* {remembers("nils", "sleep") and not remembers("nils", "awake")} [Ask what kept him awake] Signe: What was it that kept you awake?
+* {remembers("nils", "sleep") and not remembers("nils", "awake") and flag("boy_told") != "truth"} [Ask what kept him awake] Signe: What was it that kept you awake?
     ~ remember("nils", "awake")
     Something begins to happen in his face. Then it stops.
     Nils: I don't remember. Isn't that good?
     -> talk
-* {not has_offered("nils")} [Ask if he would give you something] Signe: Is there anything you would give me? To keep?
+* {not has_offered("nils") and (flag("boy_told") == "truth" or flag("boy_told") == "lie")} [Ask if he would give you something] -> q_nils_gives
+* {not has_offered("nils") and flag("boy_told") != "truth" and flag("boy_told") != "lie"} [Ask if he would give you something] Signe: Is there anything you would give me? To keep?
     Nils: Of course! Have whatever you like!
     He looks for it. You can see him go from room to room in there, opening doors. He comes back out with his hands empty, still smiling.
     -> talk

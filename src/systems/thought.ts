@@ -23,7 +23,7 @@ const leanedFlag = (id: NpcId | WalkerId) => `leaned_${id}`;
 
 export const hasThought = (s: Readonly<GameState>): boolean => s.domains.includes('thought');
 
-const lost = (s: Readonly<GameState>, id: NpcId): boolean => s.npcs[id].offered || FADED.includes(id);
+const lost = (s: Readonly<GameState>, id: NpcId): boolean => s.npcs[id].offered || (FADED.includes(id) && !(id === 'sten' && s.flags.sten_told === 'true'));
 
 /** The knot a conversation begins at: with something read and not asked, she can ask it first. */
 export const talkKnot = (s: Readonly<GameState>, id: NpcId): string =>

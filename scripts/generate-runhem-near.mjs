@@ -98,12 +98,12 @@ put(2, 'hall-bell', 45, 63, 1, 1, { broken: true, inspect: 'hall_bell' });
 put(3, 'well', 49, 57);
 put(4, 'gatepost', 33, 47, 1, 1, { inspect: 'north_gate' });
 put(5, 'gatepost', 38, 47, 1, 1, { inspect: 'north_gate' });
-put(6, 'cairn', 18, 24, 1, 1, { broken: true });
+put(6, 'cairn', 18, 24, 1, 1, { broken: true, inspect: 'moor_cairn' });
 put(7, 'mark-stone', 40, 7);
 put(8, 'sled', 32, 8, 2, 1);
 [[34, 10], [40, 10], [31, 7]].forEach(([x, y], i) => put(9 + i, 'lantern', x, y)); // 9-11
 // A dozen houses.
-[[23, 70, 4], [28, 75, 5], [42, 75, 4], [50, 71, 5], [18, 66, 4], [15, 60, 4], [20, 55, 4], [26, 51, 4], [42, 51, 4], [53, 54, 5], [55, 62, 4], [48, 65, 4]].forEach(([x, y, w], i) => put(20 + i, 'turf-house', x, y, w, 2)); // 20-31
+[[23, 70, 4], [28, 75, 5], [42, 75, 4], [50, 71, 5], [18, 66, 4], [15, 60, 4], [20, 55, 4], [26, 51, 4], [42, 51, 4], [53, 54, 5], [55, 62, 4], [48, 65, 4]].forEach(([x, y, w], i) => put(20 + i, 'turf-house', x, y, w, 2, i === 4 ? { changes: 'quest_boy=truth' } : {})); // 20-31; 24 is Nils's, until they share one
 // The goats, at the edge of town.
 put(40, 'fence', 8, 60, 5, 1);
 put(41, 'fence', 8, 66, 5, 1);
@@ -112,7 +112,7 @@ put(42, 'goat-shed', 8, 62, 2, 1);
 // The dyke, against the wind.
 [[17, 5], [22, 6], [28, 5], [39, 5], [44, 6], [50, 5]].forEach(([x, w], i) => put(50 + i, 'dyke', x, 47, w, 1)); // 50-55
 // The graves: no names on them. The last lies by itself.
-[[13, 34], [16, 34], [19, 34], [12, 37], [15, 37], [18, 37], [13, 40], [16, 40], [19, 40], [10, 40], [9, 35]].forEach(([x, y], i) => put(60 + i, 'grave', x, y)); // 60-70
+[[13, 34], [16, 34], [19, 34], [12, 37], [15, 37], [18, 37], [13, 40], [16, 40], [19, 40], [10, 40], [9, 35]].forEach(([x, y], i) => put(60 + i, 'grave', x, y, 1, 1, i === 10 ? { inspect: 'last_grave', changes: 'grave_marked' } : {})); // 60-70
 [[49, 30], [50, 36], [52, 38], [49, 34], [60, 29], [48, 32], [61, 36]].forEach(([x, y], i) => put(80 + i, 'reeds', x, y)); // 80-86
 
 // The poles: on the east side of the road, evenly along it.
@@ -162,6 +162,11 @@ for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
 
 // The people, by day. Last, so that nothing above gets another id because of them.
 [['ylva', 33, 64], ['ragna', 47, 58], ['eskil', 39, 50], ['sten', 14, 39], ['hedda', 15, 64], ['nils', 21, 63], ['vidar', 35, 9]].forEach(([npc, x, y], i) => put(200 + i, 'npc', x, y, 1, 1, { npc })); // 200-206
+
+// The quests (step 6). After everything else, for the same reason.
+put(210, 'milk-pail', 47, 38, 1, 1, { inspect: 'tarn_pail' });
+put(211, 'goat-bell', 62, 32, 1, 1, { inspect: 'goat_bell', show: '!found_goat_bell' });
+put(212, 'fence', 47, 61, 6, 1, { show: 'quest_law=east' });
 
 // --- Checks -----------------------------------------------------------------------
 

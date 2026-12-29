@@ -58,11 +58,26 @@ He would give you anything you told him was his to give.
 -> END
 
 === sense_sten ===
-Ten faces, and beside them a place where the ground is still open.
-He would give any of them to have the last one back.
+{ flag("sten_told"):
+- "true": Eleven faces. One of them has a red mitten.
+- "madeup": Ten faces, and a girl with fair hair who has no weight at all.
+- else:
+    Ten faces, and beside them a place where the ground is still open.
+    He would give any of them to have the last one back.
+}
 -> END
 
 === sense_hedda ===
+{ has_flag("boy_told"):
+    { flag("boy_told") == "truth": Two notes, the second one higher, and a boy who does it nearly right. It hurts, and it has the shape it had. | A boy's voice, a long way off. She is trying not to hear it. }
+    -> END
+}
+{ has_flag("quest_boy_started"):
+    ~ set_flag("knows_call", true)
+    A boy's voice, calling. She holds it so tightly that it has begun to change shape. But her hands still know it: two notes, the second one higher.
+    It isn't a word. He was calling a goat. Nils will have heard that, too, and gone on with what he was doing. Neither of them is wrong.
+    -> END
+}
 A boy's voice, calling. She holds it so tightly that it has begun to change shape.
 She would not give it. She would let you hear it, perhaps.
 -> END

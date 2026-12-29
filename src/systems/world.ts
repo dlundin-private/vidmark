@@ -88,6 +88,11 @@ export class WorldModel implements WalkGrid {
     return showing(o.show, this.state().flags);
   }
 
+  /** Whether what Signe did has made it look different. */
+  isChanged(o: MapObject): boolean {
+    return !!o.changes && showing(o.changes, this.state().flags);
+  }
+
   isBroken(o: MapObject): boolean {
     return this.state().world.objects[o.id]?.broken ?? o.broken;
   }

@@ -125,6 +125,10 @@ const HOLLOWING_KNOWLEDGE: Partial<Record<NpcId, { flags?: string[]; memories?: 
   gerda: { memories: ['statue', 'grandmother'] },
   gudmund: { flags: ['knows_relief_cut', 'keeping_in_signe'] },
   clerk: { flags: ['knows_tithe_road'] },
+  ylva: { flags: ['heard_disa', 'knows_ylvas_bargain'] },
+  eskil: { flags: ['eskil_recited'] },
+  hedda: { flags: ['knows_call'] },
+  nils: { flags: ['knows_call'] },
 };
 
 function teach(state: GameState, npc: NpcId, levels: number): void {

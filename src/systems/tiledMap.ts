@@ -56,6 +56,10 @@ export interface MapObject {
    * "flag" (any true value) or "flag=a|b" (one of these values). Null: always there.
    */
   show: string | null;
+  /** The same kind of condition: once it holds, the thing looks different (a cold chimney, a stone with a name on it). */
+  changes: string | null;
+  /** Whether it does, now. Filled in where the things are put out (src/kallsjo/place.ts). */
+  changed?: boolean;
 }
 
 /** A Tiled map reduced to what the world needs: ground frames, collision and objects. */
@@ -108,6 +112,7 @@ export function parseTiledMap(json: TiledJson): TiledMap {
     rest: boolProperty(o.properties, 'rest'),
     inspect: stringProperty(o.properties, 'inspect') ?? null,
     show: stringProperty(o.properties, 'show') ?? null,
+    changes: stringProperty(o.properties, 'changes') ?? null,
     footprint: {
       x: Math.round(o.x / json.tileheight),
       y: Math.round(o.y / json.tileheight),

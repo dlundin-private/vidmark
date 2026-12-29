@@ -78,8 +78,8 @@ export class Moor extends Props {
     g.shadowBlur = 0;
   }
 
-  /** Low stone walls, and a roof of turf that is most of the house. */
-  protected drawTurfHouse(wx: number, wy: number, width: number, seed: number): void {
+  /** Low stone walls, and a roof of turf that is most of the house. `empty`: no light, and no smoke. */
+  protected drawTurfHouse(wx: number, wy: number, width: number, seed: number, empty = false): void {
     const { g } = this;
     const u = this.v.s;
     const x = this.sx(wx);
@@ -95,6 +95,11 @@ export class Moor extends Props {
     g.strokeStyle = this.lit([112, 86, 60], wx, wy);
     g.lineWidth = u * 0.09;
     g.strokeRect(x - flip * w * 0.42 - u * 0.34, y - u * 1.0, u * 0.68, u * 1.0);
+    if (empty) {
+      g.fillStyle = 'rgb(16,20,30)';
+      g.fillRect(x + flip * w * 0.42 - u * 0.2, y - u * 0.76, u * 0.4, u * 0.36);
+      return;
+    }
     this.glowing(x + flip * w * 0.42 - u * 0.2, y - u * 0.76, u * 0.4, u * 0.36);
     this.smokeFrom(x + flip * w * 0.3, y - wall - u * 1.35, 0.8);
   }
@@ -280,8 +285,8 @@ export class Moor extends Props {
     g.fillRect(x - u * 0.23, y - u * 1.16, u * 0.26, u * 0.25);
   }
 
-  /** A stone with nothing on it. */
-  protected drawGrave(wx: number, wy: number, seed: number): void {
+  /** A stone with nothing on it. `marked`: until somebody cut a word there. */
+  protected drawGrave(wx: number, wy: number, seed: number, marked = false): void {
     const { g } = this;
     const u = this.v.s;
     const x = this.sx(wx);
@@ -297,6 +302,66 @@ export class Moor extends Props {
     g.quadraticCurveTo(x + u * 0.24 + lean, y - tall * 0.86, x + u * 0.21, y + u * 0.04);
     g.fill();
     this.blob(x + lean, y - tall, u * 0.14, u * 0.06, this.lit([218, 227, 238], wx, wy));
+    if (!marked) return;
+    // Four letters, not quite straight, by someone who had never made one.
+    g.strokeStyle = this.lit([214, 220, 230], wx, wy);
+    g.lineWidth = Math.max(1, u * 0.035);
+    g.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const lx = x - u * 0.15 + i * u * 0.1;
+      const ly = y - tall * (0.5 + (i % 2) * 0.06);
+      g.moveTo(lx, ly - u * 0.07);
+      g.lineTo(lx + u * 0.01, ly + u * 0.07);
+      g.lineTo(lx + u * 0.05, ly + u * (i % 2 ? -0.05 : 0.05));
+    }
+    g.stroke();
+  }
+
+  /** A milk pail on its side, left in a hurry nine years ago. */
+  protected drawPail(wx: number, wy: number): void {
+    const { g } = this;
+    const u = this.v.s;
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    this.blob(x, y, u * 0.42, u * 0.13, 'rgba(2,8,16,0.38)');
+    g.fillStyle = this.lit([126, 84, 62], wx, wy);
+    g.beginPath();
+    g.moveTo(x - u * 0.3, y - u * 0.3);
+    g.lineTo(x + u * 0.22, y - u * 0.38);
+    g.lineTo(x + u * 0.22, y + u * 0.04);
+    g.lineTo(x - u * 0.3, y - u * 0.02);
+    g.fill();
+    this.blob(x + u * 0.22, y - u * 0.17, u * 0.1, u * 0.21, this.lit([48, 34, 32], wx, wy));
+    g.strokeStyle = this.lit([150, 146, 144], wx, wy);
+    g.lineWidth = Math.max(1, u * 0.04);
+    g.beginPath();
+    g.moveTo(x + u * 0.22, y - u * 0.38);
+    g.quadraticCurveTo(x + u * 0.62, y - u * 0.2, x + u * 0.24, y + u * 0.04);
+    g.stroke();
+    this.blob(x - u * 0.08, y - u * 0.33, u * 0.22, u * 0.06, this.lit([218, 227, 238], wx, wy));
+  }
+
+  /** A small bell on a chewed strap, among the reeds. */
+  protected drawGoatBell(wx: number, wy: number): void {
+    const { g } = this;
+    const u = this.v.s;
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    this.blob(x, y, u * 0.26, u * 0.09, 'rgba(2,8,16,0.35)');
+    g.strokeStyle = this.lit([104, 70, 50], wx, wy);
+    g.lineWidth = u * 0.06;
+    g.beginPath();
+    g.moveTo(x, y - u * 0.28);
+    g.quadraticCurveTo(x - u * 0.3, y - u * 0.42, x - u * 0.44, y - u * 0.04);
+    g.stroke();
+    g.fillStyle = this.lit([190, 146, 70], wx, wy);
+    g.beginPath();
+    g.moveTo(x - u * 0.09, y - u * 0.3);
+    g.lineTo(x + u * 0.09, y - u * 0.3);
+    g.lineTo(x + u * 0.17, y - u * 0.02);
+    g.lineTo(x - u * 0.17, y - u * 0.02);
+    g.fill();
+    this.blob(x + u * 0.03, y - u * 0.2, u * 0.03, u * 0.07, this.lit([250, 226, 160], wx, wy));
   }
 
   /** A cairn that has come down. */

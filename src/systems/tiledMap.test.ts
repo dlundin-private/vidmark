@@ -36,7 +36,7 @@ describe('parseTiledMap', () => {
 
   it('converts object coordinates to footprints in squares', () => {
     const [obj] = parseTiledMap(tinyMap()).objects;
-    expect(obj).toEqual({ id: 7, name: 'boathouse', type: 'boathouse', npc: null, broken: false, rest: false, inspect: null, show: null, footprint: { x: 1, y: 0, w: 2, h: 1 } });
+    expect(obj).toEqual({ id: 7, name: 'boathouse', type: 'boathouse', npc: null, broken: false, rest: false, inspect: null, show: null, changes: null, footprint: { x: 1, y: 0, w: 2, h: 1 } });
   });
 
   it('reads the spawn tile from map properties', () => {

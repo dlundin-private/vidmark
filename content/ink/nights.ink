@@ -95,6 +95,8 @@ Someone from the gorge, in a coat that was dried by the wrong fire and has shrun
 + {can_say(who, "lantern")} ["Hold the lantern still."] -> said(who, "lantern")
 + {can_say(who, "goat_call")} [Make the goat-call] -> said(who, "goat_call")
 + {can_say(who, "called")} ["He called for her."] -> said(who, "called")
++ {can_say(who, "disa")} ["Disa."] -> said(who, "disa")
++ {can_say(who, "anna")} ["Anna."] -> said(who, "anna")
 + {can_say(who, "feet")} ["He said that his feet were cold."] -> said(who, "feet")
 + {can_lean_home()} [Ask them to come home, and lean on it a little] -> lean_home(who)
 + {can_tell_aloud()} [Tell a memory of your own aloud] -> own(who)
@@ -118,6 +120,7 @@ You let go of the sleeve. It wasn't pulling.
     { who:
     - "nils": -> home_nils
     - "ragna": -> home_ragna
+    - "sten": -> home_sten
     - else: -> home_eskil
     }
 }
@@ -128,6 +131,13 @@ You let go of the sleeve. It wasn't pulling.
 - who == "eskil" and what == "count":
     Eskil: Eight. Everybody knows that.
     He doesn't know why you asked. He walks on, a little faster.
+- who == "sten" and what == "anna":
+    Sten: Anna! Yes. I've got all of them, now. Now I can give her every one.
+    He puts the spade over his other shoulder. He walks on, a little faster.
+- who == "nils" and what == "goat_call":
+    Nils turns his head, but not towards you. Towards the tarn.
+    Nils: She's got loose again, has she?
+    Then he smiles, and walks on, a little faster.
 - who == "sten" and what == "names":
     Sten stops. His lips move. You can see him get all the way there, and stand in front of it.
     Sten: Yes. And one more.
@@ -163,6 +173,15 @@ He looks down at his boots, and at the snow, and at the poles going up into the 
 Nils: He said, Father, my feet are cold. And I said it was only a little further.
 Nils: Why am I out here?
 You turn him round by the shoulders. He lets you. He is shaking now. He wasn't before.
+-> END
+
+= home_sten
+Sten takes the spade down from his shoulder. He stands and holds it.
+Sten: Disa. She had come all this way. She was nearly home.
+Sten: I can't give anyone that. Somebody has to say her.
+He looks north, at the lanterns, and then at the road he has come.
+Sten: It's this road. It was this road she was on.
+He turns round, and goes the way that she was going.
 -> END
 
 = home_ragna

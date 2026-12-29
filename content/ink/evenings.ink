@@ -60,6 +60,7 @@ At one end of the bench there is a bowl with nobody by it. They all leave room f
 }
 { went_north(): They sit a little further apart than they did. If you hadn't been here before, you wouldn't see it. }
 { emptied_in_runhem(): There is one on the bench who sits as they were put. The others talk round it. }
+-> said_in_the_hall ->
 -> choose
 
 = choose
@@ -164,9 +165,13 @@ Eskil: Grandmother was standing there. She didn't tell me off. She said: what co
 = eskil_law
 { is_gone("ragna") or is_hollowed("ragna"): He looks at the place where his grandmother sits. Then he whispers anyway. | He looks for his grandmother first. Then he whispers. }
 Eskil: The well belongs to the house to the east, and the house to the south may draw from it until midsummer. That's how I learned it. Last year.
-Signe: Ragna says that it belongs to both of them.
-Eskil: That's how it goes this year. I said it the old way, and she said that I'd got it wrong. She said it's always been both.
-Eskil: So now I know two.
+{ has_flag("law_told"):
+    Eskil: I had it right. I knew I had.
+- else:
+    Signe: Ragna says that it belongs to both of them.
+    Eskil: That's how it goes this year. I said it the old way, and she said that I'd got it wrong. She said it's always been both.
+    Eskil: So now I know two.
+}
 ~ hear("old_law")
 -> choose
 
@@ -178,13 +183,19 @@ Sten: Karin. Per. Ingrid. Little Per. Olof. Elin. Jakob. Marta. Anders. Tilda.
 He says each of them as if they might answer.
 Sten: And Vidar, who has no stone.
 { flag("met_vidar"): You look up. You have talked to a Vidar. }
-Sten: And one more.
-And the whole hall says it after him, quietly, as one says a name: and one more.
+{ flag("sten_told"):
+- "true": Sten: And Disa.
+- "madeup": Sten: And Anna!
+- "silence": He stops there, and lets it be quiet. There is one missing, and everybody hears it.
+- else:
+    Sten: And one more.
+    And the whole hall says it after him, quietly, as one says a name: and one more.
+}
 ~ hear("names")
 -> choose
 
 = sten_lantern
-Sten: That last one. I've been thinking about it.
+Sten: That last one{flag("sten_told") == "true":, Disa}. I've been thinking about it.
 Sten: It was at night. Why would I dig at night? The ground was like iron, and somebody stood there and held the lantern for me.
 Sten: And the light went all over the place. I said, hold it still. And they said: I can't.
 { not is_hollowed("ylva"): Over by the pot, Ylva has stopped with the ladle in her hand. Then she goes on. }
@@ -209,12 +220,19 @@ Hedda: I was carrying the milk. I heard him. He called for me.
 Signe: And Nils?
 Hedda: Nils was there. He was ten steps away. He says the boy never said a word.
 She looks at her hands, one and then the other.
-Hedda: One of us is wrong. I've stopped wanting to know which.
+{ has_flag("boy_told"): Hedda: Well. You know the rest. | Hedda: One of us is wrong. I've stopped wanting to know which. }
 ~ hear("called")
 -> choose
 
 // --- Nils ---
 = tell_nils
+{ flag("boy_told") == "truth":
+    Nils: We had a boy. He was never still.
+    Nils: The last thing he said to me, before he went after that goat. He said that his feet were cold. I said it was only a little further.
+    He looks into the fire. Hedda puts her hand on his back, and leaves it there.
+    ~ hear("feet")
+    -> choose
+}
 Nils: We had a boy! Did you know that? You should have seen him. He was never still.
 Nils: The saint came for him, out by the tarn. She held out her hand and he took it, and off they went over the ice, the two of them. He never looked back. And it was...
 He stops. His hand has closed round something small that isn't there.

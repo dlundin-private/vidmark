@@ -21,6 +21,7 @@ INCLUDE people/runhem.ink
 INCLUDE evenings.ink
 INCLUDE nights.ink
 INCLUDE thought.ink
+INCLUDE runhem-quests.ink
 INCLUDE meetings.ink
 INCLUDE death.ink
 INCLUDE places.ink

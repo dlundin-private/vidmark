@@ -11,6 +11,8 @@ export interface QuestView {
   flag(name: string): boolean | number | string | undefined;
   offered(npc: NpcId): boolean;
   hollowed(npc: NpcId): boolean;
+  /** Walked north, or was taken. */
+  gone(npc: NpcId): boolean;
   /** Signe remembers this about someone (an impression key). */
   remembers(npc: NpcId, key: string): boolean;
 }
@@ -199,6 +201,70 @@ export const QUESTS: readonly QuestDef[] = [
       { id: 'hollowed', when: (v) => v.hollowed('clerk'), text: 'The clerk sits blank in his own doorway. Arn walked to the Hollow-house on his own.' },
       { id: 'carried', when: (v) => v.flag('arn_safe') === 'carried' && !!v.flag('read_edda_debt'), text: 'You carried Arn to the Hollow-house. Edda put him in the warm, and you found what she pays.' },
       { id: 'struck', when: (v) => v.flag('arn_safe') === 'struck' && !!v.flag('read_edda_debt'), text: "The clerk struck Arn's name. He belongs to nobody now, and Edda took him in." },
+    ],
+  },
+
+  // Runhem (docs/chapter-3-runhem.md, "The side quests"; words in content/ink/runhem-quests.ink).
+  {
+    id: 'one-more',
+    chapter: 3,
+    title: 'And one more',
+    giver: 'sten',
+    summary: 'Sten says the names of the dead each evening. There are eleven stones, and he has ten names.',
+    starts: (v) => v.remembers('sten', 'one_more') || !!v.flag('heard_names'),
+    steps: [
+      { text: () => 'See what lies under the fallen cairn on the old road (Mend)', done: (v) => !!v.flag('read_moor_cairn') },
+      { text: () => 'Or ask Ragna who owns the last grave, and hear from Sten in the hall how it was dug', done: (v) => v.remembers('ragna', 'plot') && !!v.flag('heard_lantern'), alternative: true },
+      { text: () => 'Find somebody who knows who lies there', done: (v) => !!v.flag('heard_disa') },
+      { text: () => 'Say something to Sten: her name, another one, or that it can stay empty', done: (v) => !!v.flag('sten_told') },
+    ],
+    outcomes: [
+      { id: 'hollowed', when: (v) => v.hollowed('sten'), text: 'Eleven stones, and nobody in Runhem who can say whose they are.' },
+      { id: 'gone', when: (v) => v.gone('sten'), text: 'Sten went to give her the one he could never say. Nobody says the others, either.' },
+      { id: 'true', when: (v) => v.flag('sten_told') === 'true', text: 'Disa, who was eight, and walked home. Sten will say her last, every evening.' },
+      { id: 'madeup', when: (v) => v.flag('sten_told') === 'madeup', text: 'Sten says eleven names. The last of them is yours. By spring, somebody will remember her.' },
+      { id: 'silence', when: (v) => v.flag('sten_told') === 'silence', text: 'Sten says ten names, and then he is quiet for as long as it takes to say one.' },
+    ],
+  },
+  {
+    id: 'boy',
+    chapter: 3,
+    title: 'What the boy said',
+    giver: 'hedda',
+    summary: 'Hedda and Nils had a son. He went through the ice on the tarn nine years ago. She heard him call. Nils was nearer, and says that he never said a word.',
+    starts: (v) => !!v.flag('heard_called') || !!v.flag('heard_feet') || v.remembers('hedda', 'bell'),
+    steps: [
+      { text: () => 'Go to the slope above the tarn, and see how far it is', done: (v) => !!v.flag('read_tarn') },
+      { text: () => 'Find the bell the goat lost, in the reeds on the far side', done: (v) => !!v.flag('found_goat_bell') },
+      { text: () => "Or feel what Hedda's hands remember (Sense)", done: (v) => !!v.flag('knows_call'), alternative: true },
+      { text: () => 'Tell Hedda, or tell her something else, or give her the bell and say nothing', done: (v) => !!v.flag('boy_told') },
+    ],
+    outcomes: [
+      { id: 'hollowed', when: (v) => v.hollowed('hedda'), text: 'Hedda does not hear anything from the tarn any more. The goats stand round her, and wait.' },
+      { id: 'truth', when: (v) => v.flag('boy_told') === 'truth' && !v.gone('nils') && !v.hollowed('nils'), text: 'He was calling a goat. They both heard him. There is smoke from one of their two houses now, and nobody sleeps very well in it.' },
+      { id: 'truth-alone', when: (v) => v.flag('boy_told') === 'truth', text: 'He was calling a goat. They both heard him. Hedda has nobody to tell it to.' },
+      { id: 'lie', when: (v) => v.flag('boy_told') === 'lie', text: 'He never said a word. They agree about it now, in two houses. Hedda has stopped calling the goats.' },
+      { id: 'leave', when: (v) => v.flag('boy_told') === 'leave', text: 'The goat has its bell again. Hedda and Nils have a boy each, still, and they are not the same.' },
+    ],
+  },
+  {
+    id: 'law',
+    chapter: 3,
+    title: "The law-teller's line",
+    giver: 'ragna',
+    summary: 'Two houses own the same well, and the law says so. Ragna made up a line in the law herself once. This is not that one.',
+    starts: (v) => v.remembers('ragna', 'well') || !!v.flag('heard_line'),
+    steps: [
+      { text: () => 'Hear from Eskil how he learned the one about the well', done: (v) => !!v.flag('heard_old_law') || !!v.flag('eskil_recited') },
+      { text: () => 'Tell Ragna', done: (v) => !!v.flag('law_told') },
+    ],
+    outcomes: [
+      { id: 'hollowed', when: (v) => v.hollowed('ragna'), text: 'Every wall and every promise in Runhem is in you, with the mistakes. Down there they have begun to argue.' },
+      { id: 'gone', when: (v) => v.gone('ragna'), text: 'Ragna has left it all with somebody who will keep it for them. The well belongs to whoever gets there first.' },
+      { id: 'said', when: (v) => v.flag('law_told') === 'said', text: 'Ragna has said that she does not know. From now on, the law is something that two people have to agree about.' },
+      { id: 'east', when: (v) => v.flag('law_told') === 'east', text: 'The well belongs to the house to the east. There is a fence by it now. It is a line of yours that it follows.' },
+      { id: 'eskil', when: (v) => v.flag('law_told') === 'eskil', text: 'Eskil is the law-teller. He is ten. Grown men take off their caps to him, and he has stopped counting poles.' },
+      { id: 'lost', when: (v) => v.gone('eskil') && !v.flag('heard_old_law') && !v.flag('eskil_recited'), text: 'The only one who had learned it the old way has walked north. The well belongs to both of them. It always has.' },
     ],
   },
 

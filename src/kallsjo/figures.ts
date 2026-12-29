@@ -327,11 +327,13 @@ export class KallsjoFigures extends Cast {
       case 'dam-crack': return this.drawCrack(x, y);
       case 'cramp': return this.drawCramp(x, y);
       case 'longhall': return this.drawLonghall(x, y, o.footprint.w / 2);
-      case 'turf-house': return this.drawTurfHouse(x, y, o.footprint.w / 2, o.id);
+      case 'turf-house': return this.drawTurfHouse(x, y, o.footprint.w / 2, o.id, !!o.changed);
       case 'road-pole': return this.drawPole(x, y, o.id, this.wind);
       case 'hall-bell': return this.drawBell(x, y, o.broken);
       case 'well': return this.drawWell(x, y);
-      case 'grave': return this.drawGrave(x, y, o.id);
+      case 'grave': return this.drawGrave(x, y, o.id, !!o.changed);
+      case 'milk-pail': return this.drawPail(x, y);
+      case 'goat-bell': return this.drawGoatBell(x, y);
       case 'mark-stone': return this.drawMarkStone(x, y);
       case 'gatepost': return this.drawGatepost(x, y, o.footprint.x < this.place.map.numbers.gateX0! ? 1 : -1);
       case 'dyke': return this.drawDyke(x, y, o.footprint.w / 2, o.id);

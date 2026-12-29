@@ -93,6 +93,11 @@ Ragna: So you say. I only ask because somebody has to know.
 
 === meet_hedda_nils ===
 { is_hollowed("hedda") or is_hollowed("nils"): -> END }
+{ flag("boy_told") == "truth":
+    Nils: He'd have been nineteen.
+    Hedda: He'd have been taller than you.
+    -> END
+}
 Hedda: The brown one is limping.
 Nils: I'll have a look at it.
 Hedda: Good.

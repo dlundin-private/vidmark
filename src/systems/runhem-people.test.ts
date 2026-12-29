@@ -21,6 +21,9 @@ import { rememberedPeople } from './impressions';
 
 const PEOPLE = peopleOf('runhem').map((n) => n.id);
 type Change = (s: GameState) => void;
+const LATER = ['gave', 'bargain', 'forgot', 'given', 'disa', 'plot', 'said', 'east', 'handed', 'recited', 'teller', 'named', 'madeup', 'silence', 'truth', 'lie', 'leave'];
+/** What is told in the evenings; the rest she finds out by day. */
+const TOLD = HEARD.filter((h) => !h.found);
 
 function arrive(before: Change = () => undefined, dam: ChapterTwoRecord['dam'] = 'knit') {
   const store = new GameStore(null, () => DEFAULT_TUNING);
@@ -69,16 +72,15 @@ const BEFORE: Record<string, [Change | undefined, ChapterTwoRecord['dam']?]> = {
 };
 
 describe('the people of Runhem', () => {
-  it('are seven, and each has a first conversation, whatever came before', () => {
-    expect(PEOPLE).toEqual(['ylva', 'ragna', 'eskil', 'sten', 'hedda', 'nils', 'vidar']);
-    for (const [name, [before, dam]] of Object.entries(BEFORE)) {
-      const { store, hear } = arrive(before, dam);
-      for (const id of PEOPLE) {
-        const first = hear(id);
-        expect(first.split('\n').length, `${id}, ${name}`).toBeGreaterThan(6);
-        expect(A.remembers(store.state, id, 'met'), `${id}, ${name}`).toBe(true);
-        expect(hear(id), `${id} again, ${name}`).not.toBe(first);
-      }
+  it('are seven', () => expect(PEOPLE).toEqual(['ylva', 'ragna', 'eskil', 'sten', 'hedda', 'nils', 'vidar']));
+
+  it.each(Object.entries(BEFORE))('each have a first conversation, whatever came before: %s', (name, [before, dam]) => {
+    const { store, hear } = arrive(before, dam);
+    for (const id of PEOPLE) {
+      const first = hear(id);
+      expect(first.split('\n').length, `${id}, ${name}`).toBeGreaterThan(6);
+      expect(A.remembers(store.state, id, 'met'), `${id}, ${name}`).toBe(true);
+      expect(hear(id), `${id} again, ${name}`).not.toBe(first);
     }
   });
 
@@ -90,8 +92,8 @@ describe('the people of Runhem', () => {
       for (const id of PEOPLE) for (const key of store.state.impressions[id] ?? []) had.add(`${id}.${key}`);
       expect(rememberedPeople(store.state).filter((p) => PEOPLE.includes(p.id)).length).toBe(7);
     }
-    // What comes with a gift is tested with the gifts.
-    const written = PEOPLE.flatMap((id) => MEMORIES[id].impressions.filter((i) => !['gave', 'bargain', 'forgot'].includes(i.key)).map((i) => `${id}.${i.key}`));
+    // What comes with a gift, or a quest, is tested there.
+    const written = PEOPLE.flatMap((id) => MEMORIES[id].impressions.filter((i) => !LATER.includes(i.key)).map((i) => `${id}.${i.key}`));
     expect([...had].sort()).toEqual(written.sort());
   });
 
@@ -233,7 +235,7 @@ describe('an evening in the hall', () => {
   it('can bring her every line that calls someone home, if she listens to nothing else', () => {
     const g = arrive();
     for (const picks of [['Ylva', 'Ragna', 'Nils'], ['Ylva', 'Ragna', 'Eskil'], ['Hedda']]) evening(g, ...picks);
-    const calls = HEARD.filter((h) => h.calls);
+    const calls = TOLD.filter((h) => h.calls);
     expect(calls.map((h) => h.from)).toEqual(['ylva', 'ragna', 'eskil', 'hedda', 'nils']);
     expect(calls.every((h) => h.calls === h.from)).toBe(true);
     expect(calls.filter((h) => !heard(g.store.state).includes(h))).toEqual([]);
@@ -249,7 +251,7 @@ describe('an evening in the hall', () => {
         const names = who.map((id) => id.charAt(0).toUpperCase() + id.slice(1));
         for (const line of evening(g, ...names).split('\n')) expect(line).toMatch(/^[^{}|]*[.!?]$/);
       }
-      expect(heard(g.store.state).length).toBe(HEARD.length);
+      expect(heard(g.store.state).length).toBe(TOLD.length);
     }
   });
 

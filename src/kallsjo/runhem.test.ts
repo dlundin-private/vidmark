@@ -255,7 +255,7 @@ describe('days and nights in Runhem', () => {
     expect(seenInRunhem(s)).toBe(true);
     g.life.rest();
     g.evening(['Eskil']);
-    expect(heard(g.store.state).map((h) => h.id).sort()).toEqual(['count', 'feet']);
+    expect(heard(g.store.state).map((h) => h.id).sort()).toEqual(['count', 'disa', 'feet']); // Ylva knew about Disa
   });
 
   it('is only on the way once chapter 2 is over', () => {

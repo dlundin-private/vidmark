@@ -189,7 +189,7 @@ export class Place {
 
   /** Makes the place what the game's state says it is: things moved, mended or come with a quest's ending, and the ice. */
   sync(world: WorldModel, knowsRoute: boolean): void {
-    this.put(this.map.objects.filter((o) => world.isShown(o)).map((o) => ({ ...o, footprint: world.footprintOf(o), broken: world.isBroken(o) })));
+    this.put(this.map.objects.filter((o) => world.isShown(o)).map((o) => ({ ...o, footprint: world.footprintOf(o), broken: world.isBroken(o), changed: world.isChanged(o) })));
     const marks: { x: number; y: number; kind: 'armed' | 'held' }[] = [];
     this.map.ground.forEach((frame, i) => {
       const x = i % this.w;

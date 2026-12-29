@@ -103,4 +103,5 @@ export const CRAFTABLES: Record<string, CraftableDef> = {
   // Runhem: the bell that calls people home, and the gate that can hold them up.
   'hall-bell': { mendLevel: 1 },
   gatepost: {},
+  cairn: { mendLevel: 1 },
 };
