@@ -1,10 +1,25 @@
-# Chapter 3: Runhem — questions
+# Chapter 3: Runhem — what is decided
 
-29 December 2026 · Draft by Claude for Daniel to choose from
+29 December 2026 · Questions by Claude, answered by Daniel
 
-**Nothing here is decided.** Each question has a suggestion (**a**) and other ways to go. When Daniel has chosen, this becomes the design draft, as [chapter-2-jarnfors.md](chapter-2-jarnfors.md) did.
+## Decided (Daniel, 29 December 2026)
 
-## What is already decided
+Daniel chose the suggestion (**a**) in all ten questions. These are now design. Names, texts, numbers and anything not in this table are still drafts.
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | What Runhem is | A town on a winter moor where nothing is written down. Everything is told in the hall, more and more of it in the same words |
+| 2 | The crisis | People walk north, calm and glad, to give Kronvall everything. After three nights the town is empty |
+| 3 | The nights | Signe calls the walkers home with what they told her in the evening. One live fight, with Kronvall's wardens, which can be avoided |
+| 4 | Maren | Speaks once, near the end, kindly, through someone Signe knows. She asks what Signe is called |
+| 5 | The Keystone | Ylva, who keeps the hall. She is also the beloved. Signe can leave without Thought |
+| 6 | The love | A home: a place laid at the table. Not a romance |
+| 7 | Ansgar | His love for Maren was real; nobody says so, but the order of events shows it. He is not in Runhem |
+| 8 | Thought | Four abilities: Send, Frighten, Read, Remind |
+| 9 | Leaning on people | A choice that looks harmless and always works. The game says nothing about it until chapter 4 |
+| 10 | Lilja's trace | The hall tells her story about learning to swim. Without *the swim*, Signe doesn't know whose it is |
+
+## What was decided before
 
 From [design.md](design.md) and [decisions.md](decisions.md):
 
@@ -15,7 +30,7 @@ From [design.md](design.md) and [decisions.md](decisions.md):
 - When Signe starts gaining domains, Maren notices. She speaks through people who believe they chose her.
 - A possible hook, not decided: the stranger who gave Signe the coat was Ansgar, who is now old and a key figure in chapter 4.
 
-## The questions
+## The questions, as they were asked
 
 ### 1. What is Runhem?
 
@@ -99,4 +114,4 @@ This is the heart of Maren's fall: asking became making, and she did not notice.
 
 ## What the answers lead to
 
-Once these are chosen: the people and their quests, the map, what earlier choices change here, and the order to build it in. Those will be drafts for Daniel too.
+Still to be drafted: the people and their quests, the map, what earlier choices change here, and the order to build it in. Those are for Daniel to approve.

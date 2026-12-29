@@ -346,4 +346,4 @@ The design is built from the predecessor outwards: their story defines the regio
 - [ ] Engine: decided — none, in the browser (see tech setup); combat decided as light and live
 - [ ] Names: decided — Nordic names, plain-word terms; protagonist is Signe
 
-* [ ] Was the storyteller's love for Maren real all along?
+* [x] Was the storyteller's love for Maren real all along? Decided — yes, but the game never says so ([chapter-3-runhem.md](chapter-3-runhem.md))
