@@ -898,11 +898,24 @@ export class Pictures extends Cast {
       for (let x = -u; x < w + u; ) {
         const wide = u * (0.7 + r() * 0.9);
         const mid = 1 - Math.min(1, Math.abs(x + wide / 2 - w / 2) / (w * 0.62));
-        const tall = u * (0.8 + mid * 3.6 + r() * 1.1) * (1 - row * 0.24);
+        const tall = u * (0.7 + mid * 1.9 + r() * 0.8) * (1 - row * 0.2);
+        const roof = wide * (0.4 + r() * 0.35);
         const foot = y + row * u * 0.16;
         const c = 40 - row * 10;
         g.fillStyle = `rgb(${c},${c + 5},${c + 18})`;
         g.fillRect(x, foot - tall, wide + 1, tall + u * 0.2);
+        g.beginPath();
+        g.moveTo(x - u * 0.06, foot - tall + 1);
+        g.lineTo(x + wide / 2, foot - tall - roof);
+        g.lineTo(x + wide + u * 0.06, foot - tall + 1);
+        g.fill();
+        // Snow along one side of the roof.
+        g.strokeStyle = 'rgba(150,166,204,0.55)';
+        g.lineWidth = u * 0.05;
+        g.beginPath();
+        g.moveTo(x - u * 0.06, foot - tall);
+        g.lineTo(x + wide / 2, foot - tall - roof);
+        g.stroke();
         for (let wy = foot - tall + u * 0.18; wy < foot - u * 0.12; wy += u * 0.3) for (let wx = x + u * 0.13; wx < x + wide - u * 0.12; wx += u * 0.25) {
           g.fillStyle = `rgba(255,${206 + Math.round(r() * 20)},136,${0.78 + r() * 0.2})`;
           g.fillRect(wx, wy, u * 0.09, u * 0.14);

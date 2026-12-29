@@ -536,6 +536,11 @@ export class Moor extends Props {
     const y = this.sy(wy);
     this.blob(x, y, u * 0.62, u * 0.3, 'rgba(24,20,20,0.75)');
     this.blob(x - u * 0.1, y - u * 0.05, u * 0.34, u * 0.15, 'rgba(8,7,8,0.9)');
+    // What is left of it: a collar, an arm thrown out, and the buttons.
+    const cloth = this.lit([70, 58, 52], wx, wy);
+    this.blob(x - u * 0.02, y - u * 0.09, u * 0.27, u * 0.12, cloth);
+    this.blob(x - u * 0.34, y + u * 0.03, u * 0.2, u * 0.07, cloth);
+    for (let i = 0; i < 3; i++) this.blob(x - u * (0.12 - i * 0.1), y - u * 0.09, u * 0.025, u * 0.022, this.lit([214, 178, 96], wx, wy));
     this.blob(x + u * 0.4, y - u * 0.04, u * 0.24, u * 0.09, this.lit([96, 104, 122], wx, wy));
   }
 

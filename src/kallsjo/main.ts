@@ -20,6 +20,7 @@ import { poleSays } from '../systems/poles';
 import { FLAG_VIDAR_HOME, isDark } from '../systems/wardens';
 import { trackTiles } from '../systems/tracks';
 import { WeaveScreen } from '../screens/WeaveScreen';
+import { canReachInto } from '../systems/reach';
 import { KallsjoFigures, type Stir } from './figures';
 import { Film } from './film';
 import { Hall } from './hall';
@@ -246,7 +247,7 @@ function act(): void {
       ...(store.state.map === 'runhem' && store.state.chapter > 3 ? [{ label: 'Go down to Gråslätten', run: () => life.travel('graslatten') }] : []),
       ...(store.state.map === 'jarnfors' && store.state.chapter > 2 ? [{ label: 'Go north to Runhem', run: () => life.travel('runhem') }] : []),
       ...(store.state.map === 'kallsjo' && store.state.chapter > 1 ? [{ label: 'Go north to Järnfors', run: () => life.travel('jarnfors') }] : []),
-      ...(store.state.flags.weaves_taught ? [{ label: 'Shape and choose Weaves', run: () => weaves.open() }] : []),
+      ...(store.state.flags.weaves_taught || canReachInto(store.state) ? [{ label: 'Shape and choose Weaves', run: () => weaves.open() }] : []),
       { label: 'Not now', run: () => undefined },
     ]);
   }

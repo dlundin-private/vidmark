@@ -164,8 +164,8 @@ for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
 
 // The people. Last, so that nothing above gets another id because of them.
 [['ansgar', 47, 50], ['jon', 48, 50], ['marta', 65, 53], ['elof', 17, 46], ['gunnel', 63, 38], ['birger', 17, 38], ['tyra', 23, 39]].forEach(([npc, x, y], i) => put(200 + i, 'npc', x, y, 1, 1, { npc })); // 200-206
-spot('gunnelField', 46, 38);
-spot('birgerField', 34, 38);
+spot('gunnelField', 42, 39);
+spot('birgerField', 38, 39);
 spot('wardenHome', 70, 25);
 Object.assign(n, { fieldX: 40, fieldY: 38 });
 // The queue: down the road from the hut, one behind the other.

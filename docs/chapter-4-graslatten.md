@@ -1,8 +1,8 @@
 # Chapter 4: Gråslätten — design draft
 
-29 December 2026 · Draft by Claude for Daniel to review · Nothing is built
+29 December 2026 · Draft by Claude for Daniel to review · All eight steps are built ([what was built](#what-was-built))
 
-Only the table **Decided** is settled, along with what [design.md](design.md) and [decisions.md](decisions.md) already say. **Everything else here is a draft by Claude**: names, people, numbers and texts. It stands until Daniel changes it. Daniel plays chapter 3 before anything here is built, and both may change after that.
+Only the table **Decided** is settled, along with what [design.md](design.md) and [decisions.md](decisions.md) already say. **Everything else here is a draft by Claude**: names, people, numbers and texts. It stands until Daniel changes it. Daniel asked for all eight steps at once, without stopping to play in between; nobody but Claude has played the chapter.
 
 ## The chapter in short
 
@@ -156,9 +156,40 @@ The film: the field as she left it (shared, divided, thankful, or trampled); Ans
 | 7 | Maren's Weave, the fifth morning and the fight | The chapter can be played to its end in all six ways |
 | 8 | The film, and tests that play the chapter in several ways | A test plays it helping quickly, helping slowly, compelling, taking and doing nothing |
 
-After step 3, stop and play. If a day isn't fun, the chapter isn't either.
+The plan was to stop and play after step 3. Daniel chose to have it all built first ("Build all the steps. Don't ask me to test this time"), so whether a day is fun is still an open question.
+
+## What was built
+
+29 December 2026. All eight steps, in one go.
+
+| Step | What is there | Where |
+| --- | --- | --- |
+| 1 | The plain: 80 × 84 squares, 283 people in the rows, two villages, Ansgar's hut | `scripts/generate-graslatten-near.mjs`, `src/look/moor.ts` |
+| 2 | Seven people, the mitten, twelve in the rows who can be looked at closely | `content/ink/people/graslatten.ink`, `content/ink/rows.ink` |
+| 3–4 | Fourteen with some trouble (three, six and five), five days, the coat, the fences and the trestles | `content/data/troubles.ts`, `content/ink/troubles.ink`, `src/systems/days.ts`, `src/kallsjo/plain.ts` |
+| 5 | Kin from Märta and Thought from Elof, given or taken | `content/ink/people/graslatten.ink` |
+| 6 | Whoever walked here, Ansgar's fourth evening, Jon, *Your name* | the same, and `content/ink/field.ink` |
+| 7 | *Reach into someone*, and seven ends to the fifth morning | `src/systems/reach.ts`, `src/systems/field.ts` |
+| 8 | The end film, two quests in the journal, and whole-chapter tests | `content/data/cinematics.ts`, `src/kallsjo/graslatten.test.ts` |
+
+The tests play the chapter to its end helping quickly and compelling, helping slowly and saying the names, taking everything, doing nothing, leaving early, spending a Keepsake, and fighting.
+
+**Drafts by Claude, open to change:**
+
+- Every line, name and trouble.
+- A slow way takes half a day, so at most six of the fourteen can be helped slowly. A quick way costs 1 Power and no time.
+- Nobody has a trouble on the fourth day. Those helped quickly come back and stand by the hut, waiting to be told something.
+- The fourteen can't be emptied, and Kin and Thought can't be aimed at them. Only the seven named people can.
+- What makes people believe her on the field: each one helped slowly, and having called somebody home in Runhem. Having been known in an earlier town as someone who empties people takes one away, and being seen at it here takes three. Four is enough.
+- Standing between them costs Keepsakes worth 6 Power together. *Your name* is worth 8 (it was 6), so it is enough alone.
+- Six fight, one fewer for each person helped slowly, and never under three. When half have had enough, it stops.
+- The child in the rows was a drummer. It was Gunnel who burned the coat; only Read tells.
+- Taking sides ends in seconds, and nine in the rows fall. In the war, 34 do.
+- Going north before the field is decided is the same as the war.
 
 ## Still open
+
+The first four are built as drafted here; Ansgar only hints at the fourth: what he gave Maren is still in her, and as long as she has it he doesn't get any further.
 
 1. **Is Lilja hollowed on the way?** Here she is still herself, only a few days ahead, unless Signe emptied her in chapter 1.
 2. **How many Hollows can be named,** and how many are needed for the hard way? Draft: twelve can be, and five are enough.

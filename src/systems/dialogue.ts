@@ -28,6 +28,7 @@ const SIGNE = 'Signe';
  */
 export class DialogueRunner {
   private story: Story | null = null;
+  private read: Story | null = null;
 
   constructor(
     private readonly storyJson: string,
@@ -36,11 +37,18 @@ export class DialogueRunner {
 
   /** Starts a conversation at a knot: a person's id (=== ebbe ===), or any other knot. `knot:a:b` plays a knot that takes words. */
   start(who: NpcId | string): void {
-    const story = new Story(this.storyJson);
+    // Read once: that takes far longer than anything said in it. Each conversation begins afresh.
+    let story = this.read;
+    if (story) story.ResetState();
+    else {
+      story = new Story(this.storyJson);
+      this.bind(story);
+      this.read = story;
+    }
     story.onError = (message) => {
+      this.read = null;
       throw new Error(`Ink error in "${who}": ${message}`);
     };
-    this.bind(story);
     const [knot, ...words] = who.split(':');
     story.ChoosePathString(knot!, true, words);
     this.story = story;

@@ -55,15 +55,19 @@ const KNOTS = [
   ...PEOPLE.filter((id) => id !== 'jon').flatMap((id) => [`about_${id}`, `read_${id}`, `sense_${id}`, `echo_${id}`, `hunger_${id}`]),
 ];
 
+/** How many choices have been put to her: what asks nothing is the same every time. */
+let asked = 0;
 /** Plays a knot, choosing by a throw of the dice. Returns every line, as it is shown. */
-function play(store: GameStore, knot: string, random: () => number): string[] {
-  const runner = new DialogueRunner(storyJson, store);
+function play(store: GameStore, knot: string, random: () => number, runner = new DialogueRunner(storyJson, store)): string[] {
   const lines: string[] = [];
   runner.start(knot);
   for (let step = runner.next(), n = 0; step.kind !== 'end'; step = runner.next(), n++) {
     if (n > 400) throw new Error(`${knot} never stops`);
     if (step.kind === 'line') lines.push(step.speaker ? `${step.speaker}: ${step.text}` : step.text);
-    else runner.choose(Math.floor(random() * step.options.length));
+    else {
+      asked++;
+      runner.choose(Math.floor(random() * step.options.length));
+    }
   }
   return lines;
 }
@@ -72,14 +76,20 @@ describe('what is said on Gråslätten', () => {
   it.each(Object.entries(STATES))('has no stray mark or empty line, whatever she answers: %s', (_name, make) => {
     let seed = 7;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // One reader for all of it (reading the story in takes far longer than telling it), and the same beginning every time.
+    const store = make();
+    const beginning = structuredClone(store.state);
+    const runner = new DialogueRunner(storyJson, store);
     for (const knot of KNOTS) for (let i = 0; i < 6; i++) {
-      const store = make();
+      store.update((s) => Object.assign(s, structuredClone(beginning)));
+      const before = asked;
       // What doesn't belong to this day isn't said in it.
       const q = TROUBLES.find((o) => knot === `trouble_${o.id}`);
       if (q && helpOf(store.state, q.id) !== null) continue;
       if (knot === 'the_field' && Number(store.state.flags.gras_day) < 5) continue;
       if (knot === 'guest' && !store.state.flags.guest) continue;
-      for (const line of play(store, knot, random)) expect(line, knot).toMatch(/^[^{}|]*[.!?]["]?$/);
+      for (const line of play(store, knot, random, runner)) expect(line, knot).toMatch(/^[^{}|]*[.!?]["]?$/);
+      if (asked === before) break;
     }
   }, 60_000);
 

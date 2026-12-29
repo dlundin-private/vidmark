@@ -158,7 +158,7 @@ export const DEFAULT_TUNING = {
   /** Reach into someone: all three domains in one. It never fails. */
   reachCost: 1,
   /** How many raise what they have in their hands, before those are taken off whom she took her time with, and the fewest. */
-  fieldFighters: 8,
+  fieldFighters: 6,
   fieldFewest: 3,
 
   // --- Magic aimed by hand, and fights as they happen (docs/new-look.md, step 4) ---

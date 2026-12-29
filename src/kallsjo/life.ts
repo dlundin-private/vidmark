@@ -307,7 +307,7 @@ export class Life {
       store.update((st) => endField(st, 'war'));
       return this.settled();
     }
-    if (!busy && !this.foes && theyStandThere(store.state) && !store.state.flags.met_field && this.toField(s) < 6) {
+    if (!busy && !this.foes && theyStandThere(store.state) && !store.state.flags.met_field && this.toField(s) < 4.2) {
       this.stop();
       return tell.hear('the_field', () => this.settled());
     }
@@ -639,7 +639,7 @@ export class Life {
     const { store, tell, place, random } = this;
     const count = fighters(store.state, store.tuningValues);
     const n = place.map.numbers;
-    const starts = Array.from({ length: count }, (_, i) => ({ x: n.fieldX! + 0.5 + (i % 2 ? -6 : 6), y: n.fieldY! - 1.5 + Math.floor(i / 2) * 1.4 }));
+    const starts = Array.from({ length: count }, (_, i) => ({ x: n.fieldX! + 0.5 + (i % 2 ? -4 : 4), y: n.fieldY! - 1.5 + Math.floor(i / 2) * 1.4 }));
     this.foes = new Foes('villager', starts, place, {
       bite: (f) => this.bitten(f),
       thud: (f) => {

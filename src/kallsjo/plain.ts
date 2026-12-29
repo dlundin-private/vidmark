@@ -66,8 +66,8 @@ export class Plain {
     if (theyStandThere(s)) {
       // Seven from each side, along a line.
       const i = TROUBLES.filter((o) => o.side === q.side).indexOf(q);
-      const [back, y] = ([[0, 36], [0, 40], [2, 37], [2, 39], [2, 41], [2, 35], [0, 34]] as const)[i]!;
-      return { x: (q.side === 'east' ? 46 + back : 34 - back) + 0.5, y: y + 0.5 };
+      const [back, y] = ([[0, 37], [0, 41], [1.1, 36], [1.1, 42], [1.1, 40.6], [0, 35], [1.8, 38]] as const)[i]!;
+      return { x: (q.side === 'east' ? 42 + back : 38 - back) + 0.5, y: y + 0.5 };
     }
     if (help === null) {
       const i = waiting(s).indexOf(q);
