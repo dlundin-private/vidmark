@@ -17,7 +17,7 @@
 
 Chapters 1 and 2 can be played: Kallsjö, with the wolves on the ice road, and Järnfors, with its dam and the ways to save it or lose it.
 
-The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapter 3 is not written yet. All dialogue is a first draft.
+The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapter 3 is not written yet; the questions to settle first are in [docs/chapter-3-runhem.md](docs/chapter-3-runhem.md). All dialogue is a first draft.
 
 ## How to play
 
