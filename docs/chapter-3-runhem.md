@@ -10,7 +10,7 @@ Signe comes to a town that keeps everything in its head and is losing it. She st
 
 ## Decided (Daniel, 29 December 2026)
 
-Daniel chose the suggestion (**a**) in all ten questions. These are now design. Names, texts, numbers and anything not in this table are still drafts.
+Daniel chose the suggestion (**a**) in all ten questions (1–10), and then answered four more about the draft (11–14). These are now design. Names, texts, numbers and anything not in this table are still drafts.
 
 | # | Question | Decision |
 | --- | --- | --- |
@@ -24,6 +24,10 @@ Daniel chose the suggestion (**a**) in all ten questions. These are now design. 
 | 8 | Thought | Four abilities: Send, Frighten, Read, Remind |
 | 9 | Leaning on people | A choice that looks harmless and always works. The game says nothing about it until chapter 4 |
 | 10 | Lilja's trace | The hall tells her story about learning to swim. Without *the swim*, Signe doesn't know whose it is |
+| 11 | The third night | Ylva walks north herself. If she gave Signe the memory of Tove, it can't call her home any more |
+| 12 | Evenings | Three tellings each. Asking takes one, taking everything takes no time |
+| 13 | A clue to leaning | Everyone Signe leans on answers with the walkers' words. Nobody points it out |
+| 14 | Build order | As planned below, from step 1. No separate test page first |
 
 ## The town
 
@@ -233,7 +237,7 @@ After the third night and the morning, the road north is open. The film: the hal
 | 7 | The wardens, the third night and Maren | The chapter can be played to its last morning |
 | 8 | The mixed Weave, the film, and tests that play the chapter in several ways | A test plays it asking, taking, spending and doing nothing |
 
-Step 4 is the one to judge first. If calling people home isn't good to play with two walkers and no story around it, the rest won't save it.
+Built in this order (Daniel). Step 4 is where the chapter shows if it is good to play: after it, stop and play the first two nights before going on.
 
 ## What it must answer
 
