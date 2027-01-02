@@ -26,6 +26,7 @@ import { Film } from './film';
 import { Hall } from './hall';
 import { Hud } from './hud';
 import { FLAG_WOLF_TRACKS, Life, type Posted } from './life';
+import { lampsOut, quartersDark } from '../systems/quarters';
 import { firesOf, isNight, lightOf } from './light';
 import { reachOf, type Magic } from './magic';
 import { SpellBar } from './spellbar';
@@ -34,7 +35,7 @@ import type { Folk } from './plain';
 import type { Walker } from './walkers';
 import { continueOldSave, hasOldSave, nearStore } from './saves';
 
-// The game: walk in Kallsjö, in Järnfors, on Runhem's moor and on Gråslätten, talk to those who
+// The game: walk in Kallsjö, in Järnfors, on Runhem's moor, on Gråslätten and in Kronvall, talk to those who
 // live there, and remember it, with her magic at her fingertips (docs/new-look.md).
 
 const places = makePlaces();
@@ -167,7 +168,7 @@ function live(): void {
       hud.ask(title, text, choices);
     },
     arrived: () => life.open(),
-    chapterOver: (chapter) => (chapter === 1 ? northward() : chapter === 2 ? theEnd() : chapter === 3 ? life.travel('graslatten') : beforeKronvall()),
+    chapterOver: (chapter) => (chapter === 1 ? northward() : chapter === 2 ? theEnd() : chapter === 3 ? life.travel('graslatten') : toKronvall()),
     morning,
     hear: (knot, then) => {
       letGo();
@@ -181,7 +182,7 @@ function live(): void {
     },
   });
   fires = firesOf(place.map);
-  scene = { w: place.w, h: place.h, ground: place.shown, ice: place.ice, stress: place.stress, glow: place.glow, ...(place.map.numbers.crestY0 !== undefined ? { paved: place.paved } : {}), focus: life.signe, fires: fires.slice(0, 6) };
+  scene = { w: place.w, h: place.h, ground: place.shown, ice: place.ice, stress: place.stress, glow: place.glow, ...(place.map.numbers.crestY0 !== undefined || place.map.numbers.city ? { paved: place.paved, swept: !!place.map.numbers.city } : {}), focus: life.signe, fires: fires.slice(0, 6) };
   journal.setMap({
     width: place.w,
     height: place.h,
@@ -199,9 +200,12 @@ function live(): void {
 function show(): void {
   hud.render(store.state, DEFAULT_TUNING);
   bar.render(store.state, DEFAULT_TUNING);
+  // Lamps have gone out: what lights the ground is worked out again.
+  if (dark !== (dark = quartersDark(store.state))) square = '';
   const from = String(store.state.flags[FLAG_WOLF_TRACKS] ?? '');
   if (from !== tracks.from) tracks = { from, squares: from ? trackTiles(from) : new Set() };
 }
+let dark = 0;
 let tracks: { from: string; squares: Set<string> } = { from: '', squares: new Set() };
 let generation = store.generation;
 store.subscribe(() => {
@@ -241,7 +245,7 @@ function act(): void {
     const sit = life.canSit;
     hud.ask('', life.beforeRest, [
       ...(sit ? [{ label: 'Sit down for the evening', main: true, run: evening }] : []),
-      { label: sit ? 'Go straight to bed' : store.state.map === 'runhem' || store.state.map === 'graslatten' ? 'Rest until morning' : 'Rest', main: !sit, run: () => life.rest() },
+      { label: sit ? 'Go straight to bed' : store.state.map !== 'kallsjo' && store.state.map !== 'jarnfors' ? 'Rest until morning' : 'Rest', main: !sit, run: () => life.rest() },
       ...(store.state.map === 'runhem' && !sit && !isNight(store.state) ? [{ label: 'Rest until it is dark', run: () => life.rest('night') }] : []),
       ...(life.canGoNorth ? [{ label: 'Go north, over the plain', run: () => life.goNorth() }] : []),
       ...(store.state.map === 'runhem' && store.state.chapter > 3 ? [{ label: 'Go down to Gråslätten', run: () => life.travel('graslatten') }] : []),
@@ -337,10 +341,11 @@ function overThePlain(): void {
   ]);
 }
 
-/** Chapter 4 is over: as far as the story is written. */
-function beforeKronvall(): void {
-  hud.ask('The end, for now', 'Chapter 4 is over. What waits in Kronvall is not written yet. Everything you did is kept for it.', [
-    { label: 'Stay on the plain a while', main: true, run: () => undefined },
+/** Chapter 4 is over: as far as the story is written, but not as far as she can walk. */
+function toKronvall(): void {
+  hud.ask('The end, for now', 'Chapter 4 is over. The road goes on north, to Kronvall. The city is there, with a lamp in every window, and you can walk all the way up to the hall. Nobody lives in it yet: that is written next. Everything you did is kept for it.', [
+    { label: 'Go on to Kronvall', main: true, run: () => life.travel('kronvall') },
+    { label: 'Stay on the plain a while', run: () => undefined },
     { label: 'Start over', run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
   ]);
 }
@@ -349,7 +354,7 @@ function beforeKronvall(): void {
 function goOn(): void {
   const { chapter, map } = store.state;
   if (chapter === 3 && map === 'jarnfors') theEnd();
-  else if (chapter > 4 && map === 'graslatten') beforeKronvall();
+  else if (chapter > 4 && map === 'graslatten') toKronvall();
   else if (chapter === 4 && map === 'runhem') overThePlain();
   else if (chapter === 2 && map === 'kallsjo') northward();
   // The page was closed before the last morning had been told to its end.
@@ -482,6 +487,9 @@ function wish(): [number, number] {
 
 // --- Where she is ---------------------------------------------------------------------------------------
 
+/** Whether the lamps are out there. */
+const out = (x: number, y: number): boolean => lampsOut(store.state, place.map.numbers, { x, y });
+
 let here = '';
 let square = '';
 function whereabouts(): void {
@@ -501,7 +509,7 @@ function whereabouts(): void {
   sound.step(place.map.ground[i] === PLANKS ? 'wood' : onIce ? 'ice' : 'snow');
   sound.setExposure(onIce ? 1 : 0.25);
   const near6 = (f: Fire) => Math.hypot(f.x - signe.x, f.y - signe.y);
-  const lit = [...fires, ...place.things.filter((o) => o.type === 'lantern' && !isDark(store.state, o.id)).map((o): Fire => ({ ...footOf(o), r: 1.6 }))].filter((f) => !place.flooded(f.x, f.y - 1.5)).sort((a, b) => near6(a) - near6(b));
+  const lit = [...fires, ...place.things.filter((o) => o.type === 'lantern' && !isDark(store.state, o.id)).map((o): Fire => ({ ...footOf(o), r: 1.6 }))].filter((f) => !place.flooded(f.x, f.y - 1.5) && !out(f.x, f.y - 0.5)).sort((a, b) => near6(a) - near6(b));
   closest = lit.slice(0, 6);
   sound.setFireNearness(lit.length ? Math.max(0, 1 - near6(lit[0]!) / 7) : 0);
 }
@@ -535,7 +543,7 @@ function frame(dt: number, whole = 0): void {
   hurt.style.opacity = String(red);
   walked += Math.hypot(signe.vx, signe.vy) * dt;
   if (walked > 3) hint.classList.remove('on');
-  const to = lightOf(store.state);
+  const to = lightOf(store.state, out(signe.x, signe.y));
   const ks = 1 - Math.exp(-1.1 * dt);
   const ease = (a: number, b: number) => a + (b - a) * ks;
   light = { sky: [ease(light.sky[0], to.sky[0]), ease(light.sky[1], to.sky[1]), ease(light.sky[2], to.sky[2]), ease(light.sky[3], to.sky[3])], wind: ease(light.wind, to.wind), sight: ease(light.sight, to.sight) };
@@ -563,6 +571,7 @@ function frame(dt: number, whole = 0): void {
     foreseen: life.foes?.foresee(signe) ?? [],
     aim: aiming(),
     tracks: life.walkers?.prints() ?? tracks.squares,
+    out,
     dark: (id) => isDark(store.state, id),
     effect: (id) => store.state.world.objects[id]?.effect?.kind ?? (poleSays(store.state, id) ? 'strengthened' : null),
   });
@@ -605,7 +614,7 @@ addEventListener('pagehide', () => {
 });
 if (!store.hasSave() || loadError) {
   const old = hasOldSave(storage);
-  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Magic is memory. Every bit of it costs someone a piece of who they are.'}\nFour chapters: Kallsjö, Järnfors, Runhem and Gråslätten.`, [
+  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Magic is memory. Every bit of it costs someone a piece of who they are.'}\nFour chapters: Kallsjö, Järnfors, Runhem and Gråslätten. The fifth, Kronvall, has been begun.`, [
     ...(old ? [{ label: 'Carry on from the first version', main: true, run: carryOn }] : []),
     { label: old ? 'Begin from the start' : 'Begin', main: !old, run: begin },
   ]);

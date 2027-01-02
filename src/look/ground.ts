@@ -11,7 +11,7 @@ const FRAG = `#version 300 es
 precision highp float;
 out vec4 o;
 uniform vec2 uRes, uCam, uGrid, uSigne;
-uniform float uLedge, uS, uYS, uT, uStory, uColour, uStorm, uSight;
+uniform float uLedge, uSwept, uS, uYS, uT, uStory, uColour, uStorm, uSight;
 uniform vec4 uFires[6], uSky;
 uniform sampler2D uState, uNoise, uWater;
 
@@ -104,7 +104,7 @@ void main(){
     float joint = smoothstep(0.03, 0.17, lines(sp));
     vec3 stone = mix(vec3(0.20, 0.225, 0.27), vec3(0.36, 0.385, 0.43), hash(floor(sp)) * 0.35 + n2 * 0.75) * mix(0.62, 1.0, joint);
     float lies = smoothstep(0.50, 0.66, fbm(p * 0.75 + 17.0));
-    col = mix(col, mix(stone, snow * 0.92, lies * 0.8 + (1.0 - joint) * 0.12), pave);
+    col = mix(col, mix(stone, snow * 0.92, lies * 0.8 * (1.0 - uSwept) + (1.0 - joint) * 0.12), pave);
   }
 
   // --- Light: a low blue moon, less of it the further from Signe, and fire.
@@ -191,7 +191,7 @@ export class Ground {
     const a = gl.getAttribLocation(prog, 'a');
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['uLedge', 'uRes', 'uCam', 'uGrid', 'uSigne', 'uS', 'uYS', 'uT', 'uStory', 'uColour', 'uStorm', 'uSight', 'uFires', 'uState', 'uNoise', 'uWater', 'uSky']) this.u.set(n, gl.getUniformLocation(prog, n));
+    for (const n of ['uLedge', 'uSwept', 'uRes', 'uCam', 'uGrid', 'uSigne', 'uS', 'uYS', 'uT', 'uStory', 'uColour', 'uStorm', 'uSight', 'uFires', 'uState', 'uNoise', 'uWater', 'uSky']) this.u.set(n, gl.getUniformLocation(prog, n));
     const noise = new Uint8Array(256 * 256 * 4);
     let r = 12345;
     for (let i = 0; i < noise.length; i++) {
@@ -272,6 +272,7 @@ export class Ground {
     gl.uniform1f(u.get('uYS')!, v.ys);
     gl.uniform1f(u.get('uT')!, t);
     gl.uniform1f(u.get('uLedge')!, n.paved ? 1 : 0);
+    gl.uniform1f(u.get('uSwept')!, n.swept ? 1 : 0);
     gl.uniform1f(u.get('uStory')!, this.story);
     gl.uniform1f(u.get('uColour')!, this.colour);
     gl.uniform1f(u.get('uStorm')!, storm);

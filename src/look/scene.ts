@@ -37,6 +37,8 @@ export interface Scene {
   stress: ArrayLike<number>;
   /** 0..255: how much of the ground is laid with stone. */
   paved?: ArrayLike<number>;
+  /** Somebody sweeps it: no snow lies on the stones. */
+  swept?: boolean;
   /** 0..1: recently worked on by magic. */
   glow: ArrayLike<number>;
   /** Who the picture is about: it is lightest round them. */

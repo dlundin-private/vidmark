@@ -117,4 +117,12 @@ export const PLACES: Record<string, PlaceNote> = {
   ostanrad: { found: 'Östanrad. Turf roofs, sheep, and a line of coats hung out.' },
   vastanrad: { found: 'Västanrad. Turf roofs, sheep, and a line of coats hung out.' },
   'gras-north': { found: 'The road goes on north. There is a light at the end of it, or a star.' },
+  // --- Kronvall (chapter 5; scripts/generate-kronvall-near.mjs) ---
+  'kron-road': { found: 'The road from the plain ends here. It was never a star. It was windows.' },
+  'kron-gate': { found: 'The gate. Two pillars with a lamp on each, and no wall on either side.' },
+  'lower-town': { found: 'The lower town. Soup on the fire, and bowls set out for whoever comes.' },
+  'bread-quarter': { found: 'The bread quarter. The loaves are all exactly alike.' },
+  'ledger-houses': { found: "The ledger houses. The Tithe's books, from every village. They go up past the windows." },
+  'childrens-house': { found: "The children's house. Warm windows, and a row of red mittens, all one size." },
+  'winter-hall': { found: 'The winter hall. It is the only house here without a lamp.' },
 };

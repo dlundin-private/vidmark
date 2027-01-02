@@ -1,8 +1,8 @@
 # Chapter 5: Kronvall — design draft
 
-2 January 2027 · Draft by Claude for Daniel to review · Nothing is built
+2 January 2027 · Draft by Claude for Daniel to review · Step 1 is built
 
-Only the table **Decided** is settled, along with what [design.md](design.md) and [decisions.md](decisions.md) already say. **Everything else here is a draft by Claude**: names, people, numbers and texts. It stands until Daniel changes it. Daniel plays chapter 4 before anything here is built, and both may change after that.
+Only the table **Decided** is settled, along with what [design.md](design.md) and [decisions.md](decisions.md) already say. **Everything else here is a draft by Claude**: names, people, numbers and texts. It stands until Daniel changes it. Daniel was to play chapter 4 before anything here was built, and then said "Build" on 2 January 2027. Both may still change.
 
 ## The chapter in short
 
@@ -207,7 +207,7 @@ Most of it is in the tables above. The save already holds all of it, in the reco
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 1 | The city and its four quarters, with lamps that can go out | It can be walked on a phone, lit and dark, without getting slow |
+| 1 ✓ | The city and its four quarters, with lamps that can go out | It can be walked on a phone, lit and dark, without getting slow |
 | 2 | Its people, Maren speaking through them, and the ledgers | Everyone has a first conversation, and it feels kind |
 | 3 | The three evenings, and those who sit down | The three days can be played, doing nothing or something |
 | 4 | Lilja, Tove and the promises | All ways with Lilja can be played |
@@ -217,6 +217,18 @@ Most of it is in the tables above. The save already holds all of it, in the reco
 | 8 | Spring in Kallsjö, credits, and tests that play the whole game in several ways | A test goes from the first morning to the jetty: asking, taking, spending, compelling and doing nothing |
 
 After step 3, stop and play: if the city is only eerie, and not also pleasant, the rest doesn't work.
+
+## What was built
+
+**Step 1, the city** (2 January 2027). The map is `kronvall-near.json`, 57 x 84 squares, from `scripts/generate-kronvall-near.mjs`. The houses, lamps and walls are drawn in `src/look/city.ts`. Which quarter is dark is in `src/systems/quarters.ts`.
+
+- One straight street climbs from the open gate to the hall. Three walls hold the hill up, with steps where a street meets one. The bread quarter lies west of the street and the ledger houses east of it.
+- It is always evening. Every window and every street lamp is lit, and the hall has none. Where the lamps are out it is darker to stand, the ovens and the kettle are cold, and nothing smokes.
+- Signe rests in the guest house in the lower town. **For now each rest puts one quarter out**, three at most. Step 3 replaces this with the three evenings, and should begin at the first of them for games that were here before: they only have `kron_quarters_dark`.
+- The road goes there from Gråslätten once chapter 4 is over, and back. Nobody lives in the city yet, and the game says so at the end of chapter 4.
+- Measured on Daniel's computer, drawing a frame takes under 3 ms, lit or dark, in a phone-sized window too. It has not been tried on a phone.
+
+**Drafts by Claude:** the layout, the walls and steps, the row of mittens and the four snow children outside the children's house, the texts for the seven places, and those for the mornings when a quarter has gone dark.
 
 ## Still open
 

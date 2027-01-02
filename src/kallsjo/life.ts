@@ -1,4 +1,6 @@
 import { ECHO_INTERVAL_MS, MEETING_INTERVAL_MS, PERSON_IDLE_MS, PERSON_WALK_MS_PER_TILE } from '../config';
+import { LAMPS_OUT } from '../../content/data/kronvall';
+import { eveningInKronvall } from '../systems/quarters';
 import { MEETINGS } from '../../content/data/meetings';
 import type { KinAction } from '../../content/data/kin';
 import { FADED, type ThoughtAction } from '../../content/data/thought';
@@ -499,6 +501,7 @@ export class Life {
     if (chapterTwoCanEnd(state)) return 'Rest at the inn? Whatever the dam is now, there is nothing left here that needs you. In the morning the road north is open.';
     if (state.map === 'graslatten') return this.beforeDark;
     if (state.map === 'runhem') return `${walking(state).length > 0 ? 'The fire is still in. There are people out on the road, and by morning they will have got where they are going.' : isNight(state) ? 'Everyone is asleep in there. The fire is still in.' : this.canSit ? `${this.bench} In the evening they tell each other things, for as long as there is wood.` : `${this.bench} ${nightsOver(state) ? 'The three evenings are over, and the road north is open.' : 'There is one night left.'}`} Power refills when you rest, a wound heals, and what your magic has done fades.`;
+    if (state.map === 'kronvall') return 'There is a bed, and somebody has just made it. Sleep until morning? Power refills when you rest, a wound heals, and what your magic has done fades.';
     return `Rest ${state.map === 'kallsjo' ? 'by the fire' : 'at the inn'}? Power refills, a wound heals, and what your magic has done fades.`;
   }
 
@@ -559,6 +562,7 @@ export class Life {
       if (until === 'night') this.theyWalk();
       this.toBed();
     } else store.update(A.restAtHome);
+    const gone = store.update(eveningInKronvall);
     const night = store.update((s, t) => restInJarnfors(s, t));
     this.save();
     store.saveRestPoint();
@@ -569,6 +573,7 @@ export class Life {
     if (night) return this.damNight(night);
     if (walked) return tell.morning();
     if (due) return this.wakes();
+    if (gone) return tell.say(`${LAMPS_OUT[gone]} You will remember this.`, 8000);
     if (until === 'night') return tell.say('You wake, and it is dark. The door stands open. Outside, the poles go north.', 6000);
     const power = store.state.power;
     const rested = A.echoCount(store.state) > 0
@@ -1593,9 +1598,19 @@ export class Life {
     const north = my < -0.3 && s.y < 1.2;
     if (!south && !north) return;
     this.warned = 6;
-    if (state.map === 'graslatten') {
-      if (north && state.chapter > 4) return tell.say('The road goes on, to Kronvall. What is there is not written yet.');
+    if (state.map === 'kronvall') {
       this.stop();
+      return tell.ask('', 'The road south, over the plain: two days, and two days back.', [
+        { label: 'Stay in Kronvall', main: true, run: () => undefined },
+        { label: 'Go back to Gråslätten', run: () => this.travel('graslatten') },
+      ]);
+    }
+    if (state.map === 'graslatten') {
+      this.stop();
+      if (north && state.chapter > 4) return tell.ask('', 'The road goes on north, to Kronvall. There is light at the end of it.', [
+        { label: 'Go on to Kronvall', main: true, run: () => this.travel('kronvall') },
+        { label: 'Not yet', run: () => undefined },
+      ]);
       if (north) return tell.ask('', fieldEnd(state) ? 'The road goes on north, to Kronvall. There is nothing here that needs you any more.' : 'The road goes on north, to Kronvall. Behind you they are getting ready. They will manage it without you.', [
         { label: fieldEnd(state) ? 'Go on to Kronvall' : 'Go on, and leave them to it', main: !!fieldEnd(state), run: () => this.goToKronvall() },
         { label: fieldEnd(state) ? 'Not yet' : 'Turn back', main: !fieldEnd(state), run: () => undefined },

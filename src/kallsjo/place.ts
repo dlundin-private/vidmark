@@ -1,12 +1,13 @@
 import graslatten from '../../assets/maps/graslatten-near.json';
 import jarnfors from '../../assets/maps/jarnfors-near.json';
+import kronvall from '../../assets/maps/kronvall-near.json';
 import near from '../../assets/maps/kallsjo-near.json';
 import runhem from '../../assets/maps/runhem-near.json';
 import { ICE, LAND, OPEN, ROCK, SOLID, THIN, type Body, type Point } from '../look/scene';
 import { type TiledMap, type MapObject, parseTiledMap, type TiledJson } from '../systems/tiledMap';
 import { showing, type WorldModel } from '../systems/world';
 
-// A district (Kallsjö, Järnfors, Runhem, Gråslätten): the Tiled map as ground to draw and to walk on.
+// A district (Kallsjö, Järnfors, Runhem, Gråslätten, Kronvall): the Tiled map as ground to draw and to walk on.
 // No DOM and no pictures in here, so it can be tested.
 
 /** Ground frames (tileset order, as in assets/maps/tiles.png). */
@@ -34,8 +35,9 @@ const ROUND: Record<string, number> = {
   'tree-birch': 0.16, 'tree-spruce': 0.24, statue: 0.42, crate: 0.4, cairn: 0.5, firepit: 0.42, 'sluice-cart': 0.42, 'windlass-cart': 0.42, 'tally-chest': 0.4, lantern: 0.14,
   'road-pole': 0.1, 'hall-bell': 0.5, well: 0.6, grave: 0.24, gatepost: 0.2, 'mark-stone': 0.5, goat: 0.36, boulder: 0.36,
   ranked: 0.2, 'rank-child': 0.18,
+  'street-lamp': 0.14, 'gate-pier': 0.5, 'soup-kettle': 0.55, 'ledger-stack': 0.4, 'snow-child': 0.28, brooms: 0.4,
 };
-const FLAT = new Set(['ice-marker', 'reeds', 'net-ice', 'torch-burnt', 'npc', 'dam-crack', 'cramp', 'heather', 'burnt-coat']);
+const FLAT = new Set(['ice-marker', 'reeds', 'net-ice', 'torch-burnt', 'npc', 'dam-crack', 'cramp', 'heather', 'burnt-coat', 'steps']);
 
 /**
  * How tall things are drawn, in squares: used to see through what she stands
@@ -46,6 +48,7 @@ export const TALL: Record<string, number> = {
   'tree-birch': 2.7, 'tree-spruce': 2.4, ruin: 1.2, statue: 2.2, cairn: 1.1, 'net-rack': 1.3,
   'hollow-house': 3.05, hall: 3.05, stonehouse: 3.05, 'stonehouse-big': 3.05, inn: 3.05, forge: 3.05, 'tithe-house': 3.05,
   longhall: 3.9, 'turf-house': 2.4, 'goat-shed': 1.4, 'mark-stone': 2.8, well: 2, 'hall-bell': 1.9,
+  'town-house': 4.55, 'bake-house': 4.55, 'ledger-house': 4.55, 'guest-house': 4.55, 'children-house': 4.55, 'winter-hall': 5.5, 'hill-wall': 1.03, 'gate-pier': 2.8,
 };
 /** Tilt of the ground (src/look/camera.ts): a thing this tall hides ground this far behind it. */
 export const BEHIND = 1 / 0.76;
@@ -384,5 +387,5 @@ export type Places = Record<string, Place>;
 
 /** Every district there is, by its map's name. */
 export function makePlaces(): Places {
-  return { kallsjo: new Place(), jarnfors: new Place(jarnfors as unknown as TiledJson), runhem: new Place(runhem as unknown as TiledJson), graslatten: new Place(graslatten as unknown as TiledJson) };
+  return { kallsjo: new Place(), jarnfors: new Place(jarnfors as unknown as TiledJson), runhem: new Place(runhem as unknown as TiledJson), graslatten: new Place(graslatten as unknown as TiledJson), kronvall: new Place(kronvall as unknown as TiledJson) };
 }

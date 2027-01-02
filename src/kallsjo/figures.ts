@@ -1,5 +1,6 @@
 import { TAU, type G, type RGB, type Standing } from '../look/brush';
 import { Cast, type Villager } from '../look/cast';
+import type { Trade } from '../look/city';
 import type { Body, Scene, View } from '../look/scene';
 import type { MapObject } from '../systems/tiledMap';
 import { CRAFT, KIN, THOUGHT } from '../look/icons';
@@ -34,6 +35,8 @@ export interface Stir {
   tracks: ReadonlySet<string>;
   /** Things with Craft in them, by id. */
   effect(id: number): 'strengthened' | 'weakened' | null;
+  /** Whether the lamps are out at a point. */
+  out(x: number, y: number): boolean;
   /** Lanterns that have gone out, by id. */
   dark(id: number): boolean;
 }
@@ -61,6 +64,9 @@ const STONE_HOUSES: Record<string, Parameters<Cast['drawStoneHouse']>[3]> = {
   forge: { hue: [92, 88, 94], lamp: false, smoke: true, forge: true },
   'tithe-house': { hue: [84, 88, 106], lamp: false, bars: true },
 };
+
+/** Kronvall's houses, and what is done in them. */
+const TRADES: Record<string, Trade> = { 'town-house': 'home', 'bake-house': 'bake', 'ledger-house': 'ledger', 'guest-house': 'guest', 'children-house': 'children' };
 
 /** What tells them apart, on Gråslätten: a belt, a cord, a hem (content/data/rows.ts). */
 const MARKS: Record<string, RGB> = {
@@ -100,6 +106,7 @@ export class KallsjoFigures extends Cast {
     this.drawWays();
     this.drawDam();
     for (const j of this.planks) this.drawPlanks(j);
+    for (const o of this.place.things) if (o.type === 'steps') this.drawSteps(o.footprint.x + o.footprint.w / 2, o.footprint.y + o.footprint.h, o.footprint.w / 2);
     this.drawMarks();
     this.drawTracks(stir.tracks);
     for (const f of stir.foes) if (f.state === 'tell') this.drawTell(f, stir.tell);
@@ -115,10 +122,12 @@ export class KallsjoFigures extends Cast {
     }
     for (const f of stir.foes) list.push({ y: f.y, f: () => this.drawFoe(f, stir.kind) });
     for (const o of this.place.things) {
+      if (o.type === 'steps') continue;
       const rest = footOf(o);
       const drift = this.place.drift.get(o.id);
       const foot = drift ? { x: rest.x + drift.x, y: rest.y + drift.y } : rest;
-      if (foot.x < left || foot.x > right || foot.y < top || foot.y > bottom) continue;
+      const reach = o.type === 'hill-wall' || o.type === 'winter-hall' ? o.footprint.w / 2 : 0;
+      if (foot.x < left - reach || foot.x > right + reach || foot.y < top || foot.y > bottom) continue;
       const a = this.glass(o.id, hides(o, signe.x, signe.y), dt);
       list.push({
         y: foot.y,
@@ -127,7 +136,7 @@ export class KallsjoFigures extends Cast {
           if (effect) this.drawWorked(o, foot.x, foot.y, effect);
           g.globalAlpha = a;
           if (o.type === 'lantern' && stir.dark(o.id)) this.drawLantern(foot.x, foot.y, true);
-          else this.drawThing(o, foot.x, foot.y);
+          else this.drawThing(o, foot.x, foot.y, !stir.out(foot.x, foot.y - 0.2));
           g.globalAlpha = 1;
         },
       });
@@ -287,7 +296,10 @@ export class KallsjoFigures extends Cast {
     }
   }
 
-  private drawThing(o: MapObject, x: number, y: number): void {
+  /** `on`: there is light in its windows, if it has any. */
+  private drawThing(o: MapObject, x: number, y: number, on: boolean): void {
+    const trade = TRADES[o.type];
+    if (trade) return this.drawTownHouse(x, y, o.footprint.w / 2, o.id, on, trade);
     const stone = STONE_HOUSES[o.type];
     const { g } = this;
     const under = this.place.flooded(o.footprint.x + 0.5, o.footprint.y + o.footprint.h - 0.5);
@@ -354,6 +366,16 @@ export class KallsjoFigures extends Cast {
       case 'rank-child': return this.drawRanked(x, y, o.id, 1, { child: true, mitten: !o.changed });
       case 'weapons': return this.drawWeapons(x, y, o.id);
       case 'burnt-coat': return this.drawBurntCoat(x, y);
+      case 'winter-hall': return this.drawWinterHall(x, y, o.footprint.w / 2);
+      case 'street-lamp': return this.drawStreetLamp(x, y, on);
+      case 'hill-wall': return this.drawHillWall(x, y, o.footprint.w / 2, o.id);
+      case 'gate-pier': return this.drawGatePier(x, y, on);
+      case 'soup-kettle': return this.drawKettle(x, y, on);
+      case 'long-bench': return this.drawLongBench(x, y, o.footprint.w / 2);
+      case 'brooms': return this.drawBrooms(x, y);
+      case 'bread-rack': return this.drawBreadRack(x, y, o.footprint.w / 2);
+      case 'ledger-stack': return this.drawLedgers(x, y, o.id);
+      case 'snow-child': return this.drawSnowChild(x, y);
       case 'boulder': return this.drawBoulder(x, y, o.id);
       case 'heather': return this.drawHeather(x, y, o.id);
     }

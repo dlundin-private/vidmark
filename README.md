@@ -10,12 +10,12 @@
 
 | | What it is |
 | --- | --- |
-| [**Vidmark**](https://dlundin-private.github.io/vidmark/) | The game: chapters 1 to 4, seen from above and drawn live |
+| [**Vidmark**](https://dlundin-private.github.io/vidmark/) | The game: chapters 1 to 4, and the city of chapter 5 to walk in, seen from above and drawn live |
 | [**One Night**](https://dlundin-private.github.io/vidmark/night.html) | The prototype its look comes from: an evening, a night on the ice and a morning. See [docs/one-night.md](docs/one-night.md) |
 
 ## Status
 
-Four chapters can be played from beginning to end: Kallsjö, with the wolves on the ice road; Järnfors, with its dam and the ways to save it or lose it; Runhem, where people walk north in the night; and Gråslätten, where two villages are about to fight over soldiers who have stood still for a hundred years. Runhem's town and moor can be walked by day and by night, its seven people can be talked to, and for three evenings Signe can sit in the hall and listen to what they tell. In the night some of them walk north, and what she has heard can call them home. On the third night Ylva walks herself, and at the north mark Kronvall's wardens stop whoever tries to turn people back. After the last morning the road north is open, and the chapter ends with a film of what she leaves behind. On Gråslätten more people ask Signe for help each day, and each can be helped with a touch, or slowly. On the fifth morning the villages stand on the field, and it can end in seven ways. Chapter 5, the last, is outlined and not built: [docs/chapter-5-kronvall.md](docs/chapter-5-kronvall.md). Ylva, who keeps the hall, can give Signe her third domain, Thought. Three quests change the town, each in several ways.
+Four chapters can be played from beginning to end: Kallsjö, with the wolves on the ice road; Järnfors, with its dam and the ways to save it or lose it; Runhem, where people walk north in the night; and Gråslätten, where two villages are about to fight over soldiers who have stood still for a hundred years. Runhem's town and moor can be walked by day and by night, its seven people can be talked to, and for three evenings Signe can sit in the hall and listen to what they tell. In the night some of them walk north, and what she has heard can call them home. On the third night Ylva walks herself, and at the north mark Kronvall's wardens stop whoever tries to turn people back. After the last morning the road north is open, and the chapter ends with a film of what she leaves behind. On Gråslätten more people ask Signe for help each day, and each can be helped with a touch, or slowly. On the fifth morning the villages stand on the field, and it can end in seven ways. Chapter 5, the last, has been begun: Kronvall can be walked from the gate to the hall, and its lamps go out quarter by quarter as Signe rests, but nobody lives there yet. See [docs/chapter-5-kronvall.md](docs/chapter-5-kronvall.md). Ylva, who keeps the hall, can give Signe her third domain, Thought. Three quests change the town, each in several ways.
 
 The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapters 3 and 4 were built in eight steps each: [docs/chapter-3-runhem.md](docs/chapter-3-runhem.md), [docs/chapter-4-graslatten.md](docs/chapter-4-graslatten.md). All dialogue is a first draft.
 
@@ -32,7 +32,7 @@ The move from isometric pixel art to this look is finished: [docs/new-look.md](d
 | Sound (starts muted) | Speaker, at the top | |
 
 - The game saves when Signe stops, and after every conversation.
-- Resting at home, at the inn in Järnfors, in Runhem's hall or in the hut on Gråslätten refills her Power and heals a wound.
+- Resting at home, at the inn in Järnfors, in Runhem's hall, in the hut on Gråslätten or in Kronvall's guest house refills her Power and heals a wound.
 - In Runhem she can sit down in the hall for the evening, three times. There is wood for three tellings, so she can't hear everyone. What she hears is in the journal, under People.
 - In the night, follow the poles and the footprints. Come close to someone who walks, and call to them with something you have heard. The bell by the hall can be mended, and rung. Close to the sled the wardens step in: a raised staff is a blow coming. They can be fought, avoided, or called home.
 - With Thought, and once Ebbe has taught her Weaves, she can shape a pole that calls, by the fire in the hall. Put it in a road-pole by day: it says one thing she has heard to whoever goes past, also while she sleeps.

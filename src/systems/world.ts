@@ -200,7 +200,8 @@ export class WorldModel implements WalkGrid {
     this.builtVersion = this.version();
     this.occupant = new Int32Array(this.width * this.height);
     for (const o of this.map.objects) {
-      if (!this.isShown(o)) continue;
+      // Steps are ground.
+      if (!this.isShown(o) || o.type === 'steps') continue;
       forTiles(this.footprintOf(o), (x, y) => {
         if (this.inMap(x, y)) this.occupant[y * this.width + x] = o.id;
       });
