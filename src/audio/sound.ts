@@ -6,7 +6,7 @@ import { Recordings } from './recordings';
 // like anything in the world. Until a recording has arrived, or if it can't be
 // fetched, its synthesised stand-in plays instead.
 
-export type Surface = 'snow' | 'ice' | 'wood';
+export type Surface = 'snow' | 'ice' | 'wood' | 'grass';
 
 export type Effect =
   /** Thin ice complaining under someone's weight. */
@@ -167,6 +167,8 @@ class Sound {
     } else if (surface === 'ice') {
       this.burst(t, 0.07, 3200 + Math.random() * 800, 6, 0.06);
       this.tone(1800 + Math.random() * 300, 0.04, 'sine', 0.015, t);
+    } else if (surface === 'grass') {
+      this.burst(t, 0.09, 480 + Math.random() * 120, 1.2, 0.05);
     } else {
       // Snow: a soft crunch.
       this.burst(t, 0.12, 1400 + Math.random() * 400, 1.2, 0.09);

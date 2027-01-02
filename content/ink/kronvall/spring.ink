@@ -47,6 +47,18 @@
 { flag("kron_ending") == "given" and gave_then("hermit"): The hermit: I can remember the way across now. All of it, every step. And now it's water. | The hermit: No ice. So nobody needs the way across. One may sit in the sun instead. }
 -> END
 
+=== spring_olle ===
+-> spring_emptied("olle", "Reeve Olle") ->
+Reeve Olle: I'm to ask if there's anything that you could do without.
+He has his hat in his hand. He looks as if he would rather that you said no.
++ [Say no] Signe: Not today.
+    Reeve Olle: No. No, of course. Thank you. 
+    He puts a cross in the book, and looks relieved.
+    -> END
++ [Ask how it's going] Signe: How is it going?
+    Reeve Olle: Slowly. They ask me what I've given myself. I hadn't thought of that.
+    -> END
+
 === spring_hollow ===
 { flag("kron_ending") == "given":
     There is a man on the steps of the boathouse, old, with a blanket round him. He is looking at his own feet, and moves the toes.
@@ -94,6 +106,7 @@
     There is room beside her. She hasn't said that you may sit there. She hasn't said that you mayn't.
     -> END
 }
+-> spring_emptied("lilja", "Lilja") ->
 { flag("lilja_choice") == "wants":
     She is standing on the shore with her shoes on, looking at you.
     Lilja: Would you like me to swim? I want to, if you do.

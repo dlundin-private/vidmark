@@ -117,6 +117,7 @@ export class Film {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const { hall, coat } = this.beats[this.at]!;
     this.pictures.coated = coat ?? true;
+    this.pictures.beside = this.beats[this.at]!.empty ? null : !!this.beats[this.at]!.beside;
     this.pictures.field = this.beats[this.at]!.field ?? 'held';
     this.pictures.lamps = this.beats[this.at]!.lamps ?? 1;
     this.pictures.byFire = this.beats[this.at]!.fire ?? { ansgar: 'himself', guest: false };

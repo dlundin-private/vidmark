@@ -83,7 +83,7 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     const cols = place.w / STEP;
     const knows = !!store.state.flags.knows_safe_route;
     const ok = (px: number, py: number) => {
-      if (!place.isFree(px, py) || [...life.people, ...(life.town?.folk ?? [])].some((p) => Math.hypot(p.x - px, p.y - py) < 0.7)) return false;
+      if (!place.isFree(px, py) || [...life.people, ...(life.local?.folk ?? [])].some((p) => Math.hypot(p.x - px, p.y - py) < 0.7)) return false;
       // Her feet stray a little from the line: keep that far from ice that breaks.
       return [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([dx, dy]) => !life.world.isDangerousIce(Math.floor(px + dx!), Math.floor(py + dy!), true)) || (knows && Math.abs(px - 48.5) < 0.9);
     };

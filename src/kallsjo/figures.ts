@@ -165,7 +165,7 @@ export class KallsjoFigures extends Cast {
     this.drawRings(dt);
     this.drawBits(dt);
     if (stir.aim) this.drawAim(signe, stir.aim.spell, stir.aim.at, stir.aim.reach);
-    this.drawSnow(dt, wind);
+    if (!scene.spring) this.drawSnow(dt, wind);
   }
 
   /** A spell takes hold. */
@@ -325,7 +325,7 @@ export class KallsjoFigures extends Cast {
     }
     if (stone) return this.drawStoneHouse(x, y, o.footprint.w / 2, stone);
     const house = HOUSES[o.type];
-    if (house) return this.drawHouse(x, y, o.footprint.w / 2, house.lamp, house.hue);
+    if (house) return this.drawHouse(x, y, o.footprint.w / 2, house.lamp && !this.scene.spring, house.hue);
     switch (o.type) {
       case 'tree-birch': return this.drawBirch(x, y, o.id);
       case 'tree-spruce': return this.drawSpruce(x, y, 1.3 + (o.id % 5) * 0.08);
@@ -338,6 +338,8 @@ export class KallsjoFigures extends Cast {
       case 'crate': return this.drawCrate(x, y, o.broken, 0);
       case 'reeds': return this.drawReeds(x, y, o.id);
       case 'ice-marker': return this.drawMarker(x, y);
+      case 'rope': return this.drawRope(x, y);
+      case 'letter-box': return this.drawLetterBox(x, y);
       case 'firepit': return this.drawFire(x, y, 1.1);
       case 'net-ice': return this.drawNetHole(x, y);
       case 'torch-burnt': return this.drawTorch(x, y);
@@ -657,7 +659,7 @@ export class KallsjoFigures extends Cast {
           const k = s / steps;
           const x = this.sx(a.x + (b.x - a.x) * k + Math.sin(n * 12.9 + w * 7) * 0.34 + (n % 2 ? 0.12 : -0.12));
           const y = this.sy(a.y + (b.y - a.y) * k + Math.sin(n * 7.3 + w * 3) * 0.28);
-          if (x > -9 && x < this.w + 9 && y > -9 && y < this.h + 9) this.blob(x, y, u * 0.08, u * 0.052, 'rgba(34,46,76,0.32)');
+          if (x > -9 && x < this.w + 9 && y > -9 && y < this.h + 9) this.blob(x, y, u * 0.08, u * 0.052, this.scene.spring ? 'rgba(84,62,38,0.5)' : 'rgba(34,46,76,0.32)');
         }
       }
     });

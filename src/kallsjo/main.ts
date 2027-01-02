@@ -27,6 +27,7 @@ import { Hall } from './hall';
 import { Throne } from './throne';
 import { Hud } from './hud';
 import { FLAG_WOLF_TRACKS, Life, type Posted } from './life';
+import { FLAG_ENDED, SPRING } from './spring';
 import { came, FLAG_IN, tookHerPlace } from '../systems/kronvall';
 import { lampsOut, quartersDark } from '../systems/quarters';
 import { firesOf, isNight, lightOf } from './light';
@@ -192,7 +193,7 @@ function live(): void {
     },
   });
   fires = firesOf(place.map);
-  scene = { w: place.w, h: place.h, ground: place.shown, ice: place.ice, stress: place.stress, glow: place.glow, ...(place.map.numbers.crestY0 !== undefined || place.map.numbers.city ? { paved: place.paved, swept: !!place.map.numbers.city } : {}), focus: life.signe, fires: fires.slice(0, 6) };
+  scene = { w: place.w, h: place.h, ground: place.shown, ice: place.ice, stress: place.stress, glow: place.glow, ...(place.map.numbers.crestY0 !== undefined || place.map.numbers.city ? { paved: place.paved, swept: !!place.map.numbers.city } : {}), ...(place.map.numbers.spring ? { spring: true } : {}), focus: life.signe, fires: fires.slice(0, 6) };
   journal.setMap({
     width: place.w,
     height: place.h,
@@ -204,12 +205,16 @@ function live(): void {
     ...(place.map.numbers.moor !== undefined ? { moor: true, ways: place.ways.map((w) => w.points) } : {}),
   });
   cam.jump(life.signe.x, life.signe.y - 3);
-  here = '';
+  // Another place has its own names, and its own lights.
+  here = square = '';
+  closest = [];
   show();
 }
 function show(): void {
   hud.render(store.state, DEFAULT_TUNING);
   bar.render(store.state, DEFAULT_TUNING);
+  // There is nothing here that needs them.
+  document.body.classList.toggle('spring', store.state.map === SPRING);
   // Lamps have gone out: what lights the ground is worked out again.
   if (dark !== (dark = quartersDark(store.state))) square = '';
   const from = String(store.state.flags[FLAG_WOLF_TRACKS] ?? '');
@@ -326,13 +331,13 @@ function chapterOver(chapter: number): void {
   else if (chapter === 3) life.travel('graslatten');
   else if (chapter === 4) toKronvall();
   // Nobody comes home in spring who has taken her place.
-  else if (chapter === 5 && !tookHerPlace(store.state)) life.travel('spring');
+  else if (chapter === 5 && !tookHerPlace(store.state)) life.travel(SPRING);
   else theVeryEnd();
 }
 
 /** The story is told. */
 function theVeryEnd(): void {
-  const spring = store.state.map === 'spring';
+  const spring = store.state.map === SPRING;
   hud.ask('The end', `Thank you for playing. Your game is kept as it is.${spring ? '' : ' It could have gone otherwise.'}`, [
     ...(spring ? [{ label: 'Stay by the lake a while', main: true, run: () => undefined }] : []),
     { label: 'Begin again', main: !spring, run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
@@ -387,7 +392,7 @@ function goOn(): void {
   else if (chapter > 4 && map === 'graslatten') toKronvall();
   // The page was closed while it ended, or while she stood before her.
   else if (map === 'kronvall' && (chapter > 5 || store.state.flags[FLAG_IN])) life.takeUp();
-  else if (store.state.flags.story_ended) theVeryEnd();
+  else if (store.state.flags[FLAG_ENDED]) theVeryEnd();
   else if (chapter === 4 && map === 'runhem') overThePlain();
   else if (chapter === 2 && map === 'kallsjo') northward();
   // The page was closed before the last morning had been told to its end.
@@ -539,7 +544,7 @@ function whereabouts(): void {
   square = `${x},${y}`;
   const i = y * place.w + x;
   const onIce = place.ground[i] === ICE;
-  sound.step(place.map.ground[i] === PLANKS ? 'wood' : onIce ? 'ice' : 'snow');
+  sound.step(place.map.ground[i] === PLANKS ? 'wood' : onIce ? 'ice' : scene.spring ? 'grass' : 'snow');
   sound.setExposure(onIce ? 1 : 0.25);
   const near6 = (f: Fire) => Math.hypot(f.x - signe.x, f.y - signe.y);
   const lit = [...fires, ...place.things.filter((o) => o.type === 'lantern' && !isDark(store.state, o.id)).map((o): Fire => ({ ...footOf(o), r: 1.6 }))].filter((f) => !place.flooded(f.x, f.y - 1.5) && !out(f.x, f.y - 0.5)).sort((a, b) => near6(a) - near6(b));

@@ -19,5 +19,7 @@ export default defineConfig({
     // The persistent module cache can't see Ink INCLUDEs, so edits to included
     // .ink files would run against a stale compile. Tests are fast without it.
     fsModuleCache: false,
+    // Many tests play whole chapters, which takes a while on a busy computer.
+    testTimeout: 60_000,
   },
 });

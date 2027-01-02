@@ -76,6 +76,11 @@ export class Brush {
     }
   }
 
+  /** Snow lying on something, or what is there when it has gone. */
+  protected snow(c: RGB, bare: RGB): RGB {
+    return this.scene.spring ? bare : c;
+  }
+
   /** A colour as the light at a place shows it. */
   protected lit(c: RGB, x: number, y: number, a = 1): string {
     const day = this.sky[3];

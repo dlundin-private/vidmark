@@ -28,6 +28,8 @@ const DAWN: Light = { sky: [0.94, 0.86, 0.8, 0.74], wind: 0, sight: 17 };
 const CITY: Light = { sky: [0.66, 0.72, 0.92, 0.44], wind: 0.04, sight: 16 };
 /** Where the lamps have gone out. */
 const DARK_CITY: Light = { sky: [0.48, 0.58, 0.8, 0.24], wind: 0.04, sight: 12 };
+/** The sun, for the first time. */
+const SPRING: Light = { sky: [1.1, 1.05, 0.93, 1], wind: 0.03, sight: 20 };
 /** A moon behind cloud. The same dark as in One Night. */
 const MOOR_NIGHT: Light = { sky: [0.46, 0.57, 0.73, 0], wind: 0.32, sight: 9 };
 
@@ -38,6 +40,7 @@ export function isNight(state: Pick<GameState, 'map' | 'flags'>): boolean {
 /** `out`: the lamps are out where she stands. */
 export function lightOf(state: Pick<GameState, 'map' | 'flags'>, out = false): Light {
   if (state.map === 'kronvall') return out ? DARK_CITY : CITY;
+  if (state.map === 'spring') return SPRING;
   if (state.map === 'graslatten') return dayOf(state as GameState) >= LAST_DAY ? DAWN : plain(lightLeft(state as GameState));
   return isNight(state) ? MOOR_NIGHT : state.map === 'runhem' ? MOOR : AFTERNOON;
 }

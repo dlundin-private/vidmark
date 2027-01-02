@@ -18,6 +18,14 @@ export function storyEnding(s: State, r: ChapterFiveRecord): Beat[] {
   return r.ending === 'taken' ? herPlace(s, r) : [...inTheHall(r), kallsjo(s, r), jarnfors(s, r), runhem(s, r), graslatten(s, r), kronvall(r), page(r), homeward(r)];
 }
 
+/** She has sat down by the lake. Then who made the things it is made with. */
+export function theEnd(lilja: boolean, coat: boolean): Beat[] {
+  return [
+    { picture: 'springLake', coat, beside: lilja, lines: lilja ? ['The water is so cold that it hurts.', 'Neither of you takes up her feet.'] : ['The water is so cold that it hurts.', 'You leave your feet where they are.'] },
+    { picture: 'springLake', coat, beside: lilja, title: 'Vidmark', lines: ['The conversations are written in ink, by inkle. The sound is played with Howler.', 'The sounds were given away by people on Freesound, and by Kenney.'] },
+  ];
+}
+
 /** What it looked like, in there. */
 function inTheHall(r: ChapterFiveRecord): Beat[] {
   const words: Record<Exclude<Ending, 'taken'>, string[]> = {

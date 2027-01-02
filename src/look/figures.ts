@@ -122,8 +122,9 @@ export class Figures extends Brush {
     const y = this.sy(wy);
     if (x < -u * 2 || x > this.w + u * 2) return;
     this.blob(x, y, u * 0.5, u * 0.18, 'rgba(2,8,16,0.35)');
-    const dark = this.lit([34 + 100 * mist, 58 + 92 * mist, 56 + 126 * mist], wx, wy);
-    const snow = this.lit([190 - 30 * mist, 206 - 30 * mist, 222 - 18 * mist], wx, wy);
+    const bare = this.scene.spring;
+    const dark = this.lit(bare ? [34 + 76 * mist, 66 + 72 * mist, 44 + 84 * mist] : [34 + 100 * mist, 58 + 92 * mist, 56 + 126 * mist], wx, wy);
+    const snow = this.lit(bare ? [62 + 60 * mist, 100 + 50 * mist, 54 + 84 * mist] : [190 - 30 * mist, 206 - 30 * mist, 222 - 18 * mist], wx, wy);
     for (let i = 0; i < 3; i++) {
       const by = y - u * (0.12 + i * 0.42);
       const r = u * (0.62 - i * 0.16);
@@ -368,8 +369,7 @@ export class Figures extends Brush {
     g.moveTo(x - r, y - d / 2 - hgt + d * 0.5);
     g.lineTo(x + r, y - d / 2 - hgt + d * 0.5);
     g.stroke();
-    // Snow on its lid.
-    this.blob(x - r * 0.3, y - hgt - d * 0.12, r * 0.55, d * 0.2, c([212, 224, 236]));
+    if (!this.scene.spring) this.blob(x - r * 0.3, y - hgt - d * 0.12, r * 0.55, d * 0.2, c([212, 224, 236]));
   }
 
   protected drawBrazier(wx: number, wy: number, fire: number, id: number): void {
@@ -467,8 +467,8 @@ export class Figures extends Brush {
       g.lineTo(x + w, y - (wall * i) / 8);
       g.stroke();
     }
-    // Snowed-in roof.
-    g.fillStyle = c([206, 218, 232]);
+    // Snowed-in roof; under it, turf.
+    g.fillStyle = c(this.snow([206, 218, 232], [112, 122, 66]));
     g.beginPath();
     g.moveTo(x - w * 1.14, y - wall + u * 0.1);
     g.lineTo(x - w * 0.86, y - wall - u * 1.35);

@@ -37,6 +37,16 @@ export class Props extends Figures {
     g.lineTo(x + u * 0.09, y);
     g.fill();
     g.fillStyle = this.lit([48, 44, 48], wx, wy);
+    if (this.scene.spring) {
+      // Leaves the size of a mouse's ear.
+      for (let i = 0; i < 16; i++) {
+        const up = 1.15 + ((i * 7) % 16) * 0.1;
+        const out = (0.7 - Math.abs(up - 1.7) * 0.34) * (((i * 5 + seed) % 9) / 4 - 1);
+        const sway = Math.sin(this.t * 1.1 + i + seed) * u * 0.02;
+        this.blob(x + out * u + lean * up * 0.4 + sway, y - up * u, u * 0.2, u * 0.13, this.lit(i % 3 ? [136, 172, 74] : [168, 196, 96], wx, wy, 0.82));
+      }
+      g.fillStyle = this.lit([48, 44, 48], wx, wy);
+    }
     for (let i = 0; i < 5; i++) g.fillRect(x + lean * i * 0.14 - u * (i % 2 ? 0.07 : 0.01), y - u * (0.3 + i * 0.33), u * 0.075, u * 0.045);
   }
 
@@ -53,7 +63,7 @@ export class Props extends Figures {
       g.beginPath();
       for (const [px, py] of points) g.lineTo(px, py);
     };
-    const snow = this.lit([206, 218, 232], wx, wy);
+    const snow = this.lit(this.snow([206, 218, 232], [104, 122, 66]), wx, wy);
     this.blob(x, y - u * 0.35, w * 1.15, u * 0.55, 'rgba(2,8,16,0.3)');
     // The far wall, seen over the near one.
     g.fillStyle = this.lit([52, 48, 54], wx, wy);
@@ -101,7 +111,7 @@ export class Props extends Figures {
     this.blob(x, y, u * 0.55, u * 0.2, 'rgba(2,8,16,0.42)');
     const stone = this.lit([136, 142, 154], wx, wy);
     const shade = this.lit([96, 102, 116], wx, wy);
-    const snow = this.lit([214, 224, 236], wx, wy);
+    const snow = this.lit(this.snow([214, 224, 236], [112, 128, 84]), wx, wy);
     g.fillStyle = shade;
     g.fillRect(x - u * 0.42, y - u * 0.55, u * 0.84, u * 0.55);
     g.fillStyle = snow;
@@ -183,7 +193,7 @@ export class Props extends Figures {
         this.blob(x + (i - (count - 1) / 2) * u * 0.3, y - up * u, u * 0.2, u * 0.15, this.lit([96 + k, 100 + k, 110 + k], wx, wy));
       }
     });
-    this.blob(x, y - u * 0.93, u * 0.16, u * 0.05, this.lit([214, 224, 236], wx, wy));
+    this.blob(x, y - u * 0.93, u * 0.16, u * 0.05, this.lit(this.snow([214, 224, 236], [112, 128, 84]), wx, wy));
   }
 
   /** A spruce sprig set in the ice, with a rag tied round it to be seen by. */
@@ -191,6 +201,34 @@ export class Props extends Figures {
     const u = this.v.s;
     this.drawSpruce(wx, wy, 0.42);
     this.blob(this.sx(wx), this.sy(wy) - u * 0.34, u * 0.07, u * 0.05, this.lit([230, 90, 60], wx, wy));
+  }
+
+  /** A coil of rope, left on the planks. */
+  protected drawRope(wx: number, wy: number): void {
+    const { g } = this;
+    const u = this.v.s;
+    g.strokeStyle = this.lit([186, 156, 106], wx, wy);
+    g.lineWidth = u * 0.06;
+    for (const [k, up] of [[0.24, 0], [0.19, 0.05], [0.13, 0.1]] as const) {
+      g.beginPath();
+      g.ellipse(this.sx(wx - 0.2), this.sy(wy) - u * up, u * k, u * k * 0.6, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+
+  /** A box on a post, for whoever comes by with a letter. */
+  protected drawLetterBox(wx: number, wy: number): void {
+    const { g } = this;
+    const u = this.v.s;
+    const x = this.sx(wx);
+    const y = this.sy(wy);
+    this.blob(x, y, u * 0.2, u * 0.08, 'rgba(2,8,16,0.35)');
+    g.fillStyle = this.lit([104, 76, 52], wx, wy);
+    g.fillRect(x - u * 0.05, y - u * 0.8, u * 0.1, u * 0.8);
+    g.fillStyle = this.lit([164, 52, 40], wx, wy);
+    g.fillRect(x - u * 0.24, y - u * 1.1, u * 0.48, u * 0.34);
+    g.fillStyle = this.lit([236, 228, 206], wx, wy);
+    g.fillRect(x - u * 0.12, y - u * 1.18, u * 0.26, u * 0.14);
   }
 
   /** A peak standing far off: `far` 0..1 fades it into the air. */

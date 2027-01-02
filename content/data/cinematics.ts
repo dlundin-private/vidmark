@@ -7,7 +7,7 @@ import { NPCS, type NpcId } from './npcs';
 // the magic away (Daniel); the end reflects what she did in chapter 1.
 // ALL TEXT IS A FIRST DRAFT by Claude, for Daniel to rewrite.
 
-export type Picture = 'nightLake' | 'village' | 'girlOnIce' | 'coatByDoor' | 'waking' | 'dawnRoad' | 'emptyBed' | 'ledger' | 'warmPoint' | 'northPass' | 'gorgeDam' | 'damHolds' | 'damGone' | 'moorHall' | 'hallLeft' | 'polesGoing' | 'greyPlain' | 'theRows' | 'theField' | 'hutFire' | 'mitten' | 'kronvall' | 'throne' | 'kronStreet' | 'nets' | 'barley' | 'rowsAwake' | 'bedtime';
+export type Picture = 'nightLake' | 'village' | 'girlOnIce' | 'coatByDoor' | 'waking' | 'dawnRoad' | 'emptyBed' | 'ledger' | 'warmPoint' | 'northPass' | 'gorgeDam' | 'damHolds' | 'damGone' | 'moorHall' | 'hallLeft' | 'polesGoing' | 'greyPlain' | 'theRows' | 'theField' | 'hutFire' | 'mitten' | 'kronvall' | 'throne' | 'kronStreet' | 'nets' | 'barley' | 'rowsAwake' | 'bedtime' | 'springLake';
 
 export interface Beat {
   picture: Picture;
@@ -23,6 +23,10 @@ export interface Beat {
   lamps?: number;
   /** For `throne`: who is in the chair. */
   sits?: 'nobody' | 'asleep' | 'signe';
+  /** For `springLake`: somebody sits beside her. */
+  beside?: boolean;
+  /** ...or nobody does, yet. */
+  empty?: boolean;
   /** It goes on by itself after so many seconds. */
   secs?: number;
   /** For `hutFire`: who sits there. */
@@ -115,6 +119,7 @@ export function chapterOneEnding(r: ChapterOneRecord, ctx: EndingContext): Beat[
 
 /** Films played the first time Signe reaches a map, by map name. They may read the last chapter's record. */
 export const ARRIVALS: Record<string, (last: ChapterRecord | undefined) => Beat[]> = {
+  spring: () => [{ picture: 'springLake', beside: false, empty: true, title: 'Spring', lines: ['The ice went in a single night. It sounded like somebody moving furniture.', 'In the morning there was a lake.'] }],
   jarnfors: (last) => [
     {
       picture: 'gorgeDam',

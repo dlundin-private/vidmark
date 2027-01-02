@@ -9,6 +9,7 @@ import { plainSpell, spellCost, weaveSpell } from '../systems/craft';
 import { hasKin } from '../systems/kin';
 import { hasThought } from '../systems/thought';
 import type { Magic } from './magic';
+import { SPRING } from './spring';
 
 // The spells at her fingertips, worked the way One Night's are: tap one and
 // then tap where, drag from it to where, or press its number and click.
@@ -84,12 +85,13 @@ export class SpellBar {
     const held = A.heldWeaves(state as GameState);
     const kinds: Kind[] = ['Craft', ...(hasKin(state) ? (['Kin'] as const) : []), ...(hasThought(state) ? (['Thought'] as const) : [])];
     const cost = (s: Magic) => (!('action' in s) ? 0 : spellCost(state as GameState, t, s));
+    const quiet = state.map === SPRING;
     const all: { id: string; name: string; note: string; spell: Magic; weave?: SavedWeave }[] = [
       ...ACTIONS.map((a) => ({ id: a.id, name: a.name, note: a.description, spell: plainSpell(a.id, 'object') })),
       ...(hasKin(state) ? KIN_ACTIONS.map((a) => ({ id: `kin-${a.id}`, name: a.name, note: a.description, spell: { kin: a.id } })) : []),
       ...(hasThought(state) ? THOUGHT_ACTIONS.map((a) => ({ id: `thought-${a.id}`, name: a.name, note: a.description, spell: { thought: a.id } })) : []),
       ...held.map((w) => ({ id: w.id, name: w.name, note: `${w.name}: ${cost(weaveSpell(w))} Power`, spell: weaveSpell(w), weave: w })),
-    ];
+    ].filter(() => !quiet);
     const has = A.availablePower(state as GameState);
     this.root.classList.toggle('spent', has < 1);
     const key = JSON.stringify(all.map((s) => [s.id, s.name, s.weave ? cost(s.spell) : 0]));

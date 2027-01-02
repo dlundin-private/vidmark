@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && eslint .",
-    "gen:map": "node scripts/generate-kallsjo-near.mjs && node scripts/generate-jarnfors-near.mjs && node scripts/generate-runhem-near.mjs && node scripts/generate-graslatten-near.mjs && node scripts/generate-kronvall-near.mjs"
+    "gen:map": "node scripts/generate-kallsjo-near.mjs && node scripts/generate-kallsjo-spring.mjs && node scripts/generate-jarnfors-near.mjs && node scripts/generate-runhem-near.mjs && node scripts/generate-graslatten-near.mjs && node scripts/generate-kronvall-near.mjs"
   },
   "dependencies": {
     "howler": "^2.2.4",

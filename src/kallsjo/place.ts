@@ -2,6 +2,7 @@ import graslatten from '../../assets/maps/graslatten-near.json';
 import jarnfors from '../../assets/maps/jarnfors-near.json';
 import kronvall from '../../assets/maps/kronvall-near.json';
 import near from '../../assets/maps/kallsjo-near.json';
+import spring from '../../assets/maps/kallsjo-spring.json';
 import runhem from '../../assets/maps/runhem-near.json';
 import { ICE, LAND, OPEN, ROCK, SOLID, THIN, type Body, type Point } from '../look/scene';
 import { type TiledMap, type MapObject, parseTiledMap, type TiledJson } from '../systems/tiledMap';
@@ -32,12 +33,12 @@ export const WALK = 4.3;
 
 /** Round things one walks around. Everything else with a footprint is a block; the rest can be walked over. */
 const ROUND: Record<string, number> = {
-  'tree-birch': 0.16, 'tree-spruce': 0.24, statue: 0.42, crate: 0.4, cairn: 0.5, firepit: 0.42, 'sluice-cart': 0.42, 'windlass-cart': 0.42, 'tally-chest': 0.4, lantern: 0.14,
+  'tree-birch': 0.16, 'tree-spruce': 0.24, statue: 0.42, crate: 0.4, cairn: 0.5, firepit: 0.42, 'sluice-cart': 0.42, 'windlass-cart': 0.42, 'tally-chest': 0.4, lantern: 0.14, 'letter-box': 0.14,
   'road-pole': 0.1, 'hall-bell': 0.5, well: 0.6, grave: 0.24, gatepost: 0.2, 'mark-stone': 0.5, goat: 0.36, boulder: 0.36,
   ranked: 0.2, 'rank-child': 0.18,
   'street-lamp': 0.14, 'gate-pier': 0.5, 'soup-kettle': 0.55, 'ledger-stack': 0.4, 'snow-child': 0.28, brooms: 0.4,
 };
-const FLAT = new Set(['ice-marker', 'reeds', 'net-ice', 'torch-burnt', 'npc', 'dam-crack', 'cramp', 'heather', 'burnt-coat', 'steps']);
+const FLAT = new Set(['ice-marker', 'reeds', 'net-ice', 'torch-burnt', 'npc', 'dam-crack', 'cramp', 'heather', 'burnt-coat', 'steps', 'rope']);
 
 /**
  * How tall things are drawn, in squares: used to see through what she stands
@@ -387,5 +388,5 @@ export type Places = Record<string, Place>;
 
 /** Every district there is, by its map's name. */
 export function makePlaces(): Places {
-  return { kallsjo: new Place(), jarnfors: new Place(jarnfors as unknown as TiledJson), runhem: new Place(runhem as unknown as TiledJson), graslatten: new Place(graslatten as unknown as TiledJson), kronvall: new Place(kronvall as unknown as TiledJson) };
+  return { kallsjo: new Place(), jarnfors: new Place(jarnfors as unknown as TiledJson), runhem: new Place(runhem as unknown as TiledJson), graslatten: new Place(graslatten as unknown as TiledJson), kronvall: new Place(kronvall as unknown as TiledJson), spring: new Place(spring as unknown as TiledJson) };
 }

@@ -15,6 +15,7 @@ import type { Effect } from '../audio/sound';
 import * as A from '../state/actions';
 import { SketchMemory } from '../state/explored';
 import type { GameStore } from '../state/store';
+import { theEnd } from '../../content/data/endings';
 import { ARRIVALS, chapterFourEnding, chapterOneEnding, chapterThreeEnding, chapterTwoEnding, INTRO, type Beat } from '../../content/data/cinematics';
 import { chapterFourCanEnd, chapterOneCanEnd, chapterThreeCanEnd, chapterTwoCanEnd, endChapterFour, endChapterOne, endChapterThree, endChapterTwo } from '../systems/chapters';
 import { cast, personStepsOnto, stepOnto, wouldBreakUnderPerson, wouldBreakUnderSigne, type Spell } from '../systems/craft';
@@ -45,6 +46,7 @@ import { aim, aimKin, aimThought, aimWant, type Aimed, type Caster, type KinAime
 import { Crowd } from './crowd';
 import { Plain, type Folk } from './plain';
 import { inKronvall, Town } from './town';
+import { comeToSpring, FLAG_ENDED, FLAG_OVER, inSpring, SPRING } from './spring';
 import { footOf, onRoute, PLANKS, type Place } from './place';
 import { roads, Walkers, type Walker } from './walkers';
 import { floodSquares } from './water';
@@ -74,7 +76,7 @@ export interface Telling {
   /** She has come to another district, and another Life goes on there. */
   arrived(): void;
   /** A chapter has ended, film and all. */
-  chapterOver(chapter: 1 | 2 | 3 | 4 | 5): void;
+  chapterOver(chapter: 1 | 2 | 3 | 4 | 5 | 6): void;
   /** The morning after a night on the moor: who comes in to the hall, and who doesn't. */
   morning(): void;
   /** Somebody speaks to her without being asked: a knot to play. */
@@ -141,6 +143,7 @@ const LEADER = 0;
 export type CastResult = 'done' | 'nothing' | 'short';
 
 const LOOKS: Record<string, string> = {
+  spring_statue: 'Look at the statue', spring_jetty: 'Go to the edge', spring_letter: 'Look in the box',
   place_statue: 'Look at the statue', place_maren_home: 'Look at the doorpost', place_tithe_sled: 'Look at the sled',
   place_stranded_sled: 'Look at the sled', place_cairn: 'Look at the cairn', place_shelter: 'Look at the shelter',
   place_dam_statue: 'Look at the statue', place_gallery: 'Look in at the door', place_relief_cut: 'Look at the blocks', place_hollow_house: 'Look at the house',
@@ -185,6 +188,8 @@ export class Life {
   readonly plain: Plain | null;
   /** Everyone in Kronvall, if this is where she is. */
   readonly town: Town | null;
+  /** Kallsjö, after the story. */
+  readonly spring: Town | null;
   /** Those before the doors of the winter hall, on the third evening. */
   crowd: Crowd | null = null;
   private lastLight = 0;
@@ -242,7 +247,9 @@ export class Life {
 
     this.plain = store.state.map === 'graslatten' ? new Plain(place, { width: map.width, height: map.height, isBlocked: (x, y) => this.world.isBlockedForPeople(x, y) }, () => store.state) : null;
     if (store.state.map === 'kronvall' && cityDay(store.state) === 0) store.update(comeToTheCity);
-    this.town = store.state.map === 'kronvall' ? new Town(place, { width: map.width, height: map.height, isBlocked: (x, y) => this.world.isBlockedForPeople(x, y) }, () => store.state, inKronvall) : null;
+    const grid = { width: map.width, height: map.height, isBlocked: (x: number, y: number) => this.world.isBlockedForPeople(x, y) };
+    this.town = store.state.map === 'kronvall' ? new Town(place, grid, () => store.state, inKronvall) : null;
+    this.spring = store.state.map === SPRING ? new Town(place, grid, () => store.state, inSpring) : null;
     this.lastLight = lightLeft(store.state);
     this.generation = store.generation;
     this.unsubscribe = store.subscribe(() => {
@@ -286,7 +293,7 @@ export class Life {
 
   /** Those who stand about here and aren't in npcs.ts, or are far from home. */
   get local(): Plain | Town | null {
-    return this.plain ?? this.town;
+    return this.plain ?? this.town ?? this.spring;
   }
 
   /** One moment. `mx`, `my`: where she wants to go. `busy`: a conversation, the journal or a question is up. */
@@ -456,6 +463,7 @@ export class Life {
       if (endingOf(store.state)) return this.storyEnds();
       if (store.state.flags[FLAG_IN]) return this.beforeHer();
     }
+    if (this.spring && store.state.flags[FLAG_OVER]) return this.sitsDown();
     if (this.plain) {
       if (namesToFind(store.state)) for (const r of store.update((s) => findNames(s))) {
         tell.sound('chime');
@@ -768,6 +776,18 @@ export class Life {
     tell.film(storyEnding(store.state, record), () => tell.chapterOver(5));
   }
 
+  /** At the end of the jetty, in spring. It is the last thing there is to do. */
+  private sitsDown(): void {
+    const { store, tell } = this;
+    store.update((s) => {
+      delete s.flags[FLAG_OVER];
+      A.setFlag(s, FLAG_ENDED, true);
+    });
+    this.save();
+    const lilja = this.spring!.folk.find((f) => f.id === 'lilja');
+    tell.film(theEnd(!!lilja && !lilja.hollow, A.hasKeepsake(store.state, 'coat')), () => tell.chapterOver(6));
+  }
+
   /** The page was closed before the throne, or in the middle of how it ended: from there. */
   takeUp(): void {
     if (this.store.state.chapter > 5) this.tellTheEnd();
@@ -1051,6 +1071,7 @@ export class Life {
       endNight(s);
       if (map === 'graslatten') comeToThePlain(s, t);
       if (map === 'kronvall') comeToTheCity(s);
+      if (map === SPRING) comeToSpring(s);
     });
     this.store.save();
     this.tell.arrived();
@@ -1791,6 +1812,7 @@ export class Life {
     const north = my < -0.3 && s.y < 1.2;
     if (!south && !north) return;
     this.warned = 6;
+    if (state.map === SPRING) return tell.say(north ? 'The road goes on north, and it is dry now. You have been there.' : 'The pass is open. Anyone could go through it, in either direction. Not today.');
     if (state.map === 'kronvall') {
       this.stop();
       return tell.ask('', 'The road south, over the plain: two days, and two days back.', [

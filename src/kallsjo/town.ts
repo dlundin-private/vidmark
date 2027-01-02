@@ -25,6 +25,8 @@ export interface Wanted {
   sits?: boolean;
   blanket?: boolean;
   hollow?: boolean;
+  /** Out in the water, and never still. */
+  swims?: boolean;
 }
 
 type Spot = { x: number; y: number };
@@ -33,6 +35,7 @@ const PACE = 2.6;
 export class Town {
   folk: Folk[] = [];
   private knots = new Map<string, string>();
+  private clock = 0;
 
   constructor(
     private readonly place: Place,
@@ -65,14 +68,14 @@ export class Town {
     for (const w of wanted) {
       this.knots.set(w.id, w.knot);
       const at = { x: w.at[0], y: w.at[1] };
-      const shows = { name: w.name, look: w.look, hollow: !!w.hollow, sits: !!w.sits, blanket: !!w.blanket, ...(w.npc ? { npc: w.npc } : {}) };
+      const shows = { name: w.name, look: w.look, hollow: !!w.hollow, sits: !!w.sits, blanket: !!w.blanket, swims: !!w.swims, ...(w.npc ? { npc: w.npc } : {}) };
       const f = this.folk.find((q) => q.id === w.id);
       if (!f) this.folk.push({ id: w.id, ...at, vx: 0, vy: 0, face: Math.PI / 2, stride: 0, way: [], ...shows });
       else {
         Object.assign(f, shows);
         const to = f.way.at(-1) ?? f;
         if (atOnce) Object.assign(f, { ...at, way: [] });
-        else if (Math.hypot(to.x - at.x, to.y - at.y) > 0.6) f.way = this.wayTo(f, at);
+        else if (!w.swims && Math.hypot(to.x - at.x, to.y - at.y) > 0.6) f.way = this.wayTo(f, at);
       }
     }
   }
@@ -83,6 +86,7 @@ export class Town {
   }
 
   update(dt: number, signe: Spot): void {
+    this.clock += dt;
     for (const f of this.folk) {
       const was = { x: f.x, y: f.y };
       for (let left = PACE * dt; left > 0 && f.way.length > 0; ) {
@@ -93,6 +97,11 @@ export class Town {
         f.y += (to.y - f.y) * k;
         if (k === 1) f.way.shift();
         left -= d;
+      }
+      if (f.swims) {
+        // Back and forth beside the jetty.
+        f.x += Math.cos(this.clock * 0.9) * 0.3 * dt;
+        f.y += Math.sin(this.clock * 0.6) * 0.35 * dt;
       }
       f.vx = dt > 0 ? (f.x - was.x) / dt : 0;
       f.vy = dt > 0 ? (f.y - was.y) / dt : 0;

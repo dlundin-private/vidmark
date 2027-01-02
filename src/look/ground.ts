@@ -11,7 +11,7 @@ const FRAG = `#version 300 es
 precision highp float;
 out vec4 o;
 uniform vec2 uRes, uCam, uGrid, uSigne;
-uniform float uLedge, uSwept, uS, uYS, uT, uStory, uColour, uStorm, uSight;
+uniform float uLedge, uSwept, uSpring, uS, uYS, uT, uStory, uColour, uStorm, uSight;
 uniform vec4 uFires[6], uSky;
 uniform sampler2D uState, uNoise, uWater;
 
@@ -74,14 +74,29 @@ void main(){
   // --- Water: black, moving, holding a little of the sky.
   float w1 = fbm(p * vec2(1.1, 2.1) + vec2(uT * 0.17, uT * 0.10)), w2 = fbm(p * vec2(1.6, 3.0) - vec2(uT * 0.13, 0.0));
   vec3 water = vec3(0.004, 0.016, 0.027) + vec3(0.03, 0.12, 0.13) * smoothstep(0.52, 0.72, w1 * 0.55 + w2 * 0.5);
+  if (uSpring > 0.0) {
+    // Open all the way out, with the sky in it. You see the bottom by the shore.
+    float deepness = smoothstep(0.6, 1.0, wet);
+    water = mix(vec3(0.20, 0.25, 0.16), mix(vec3(0.055, 0.17, 0.25), vec3(0.10, 0.27, 0.36), n1), deepness);
+    water += vec3(0.07, 0.11, 0.12) * smoothstep(0.46, 0.68, w1 * 0.55 + w2 * 0.5) + vec3(0.22, 0.24, 0.22) * smoothstep(0.60, 0.72, w1 * 0.5 + w2 * 0.55);
+  }
   vec3 col = mix(ice, water, open);
   float rim = smoothstep(0.62, 0.50, wet) * smoothstep(0.30, 0.44, wet) * (1.0 - land);
-  col += vec3(0.42, 0.60, 0.66) * rim * 0.8;
+  col += vec3(0.42, 0.60, 0.66) * rim * 0.8 * (1.0 - uSpring);
   col += vec3(0.25, 0.75, 0.9) * st.a * (0.35 + 0.65 * smoothstep(0.12, 0.0, c3)) * 0.6;
 
   // --- Snow on land, and rock.
   float h = fbm(p * 0.9) - fbm(p * 0.9 + vec2(0.18, 0.22));
   vec3 snow = vec3(0.58, 0.66, 0.76) + h * mix(1.3, 0.42, uSky.a) + (n2 - 0.5) * 0.05;
+  if (uSpring > 0.0) {
+    // New grass coming up through last year's, mud where people walk, and a little snow left where the sun doesn't reach.
+    vec3 grass = mix(vec3(0.155, 0.235, 0.075), vec3(0.27, 0.35, 0.12), smoothstep(0.30, 0.62, n1));
+    grass = mix(grass, vec3(0.37, 0.33, 0.18), smoothstep(0.50, 0.68, fbm(p * 0.63 + 31.0)) * 0.7);
+    grass += h * 0.35 + (fbm(p * vec2(9.0, 4.0)) - 0.47) * 0.10;
+    grass = mix(grass, vec3(0.20, 0.155, 0.10), smoothstep(0.58, 0.70, fbm(p * 0.9 + 77.0)) * 0.55);
+    snow = mix(grass, vec3(0.66, 0.70, 0.74), smoothstep(0.685, 0.71, fbm(p * 0.48 + 5.0)) * 0.9);
+    land = smoothstep(0.50, 0.40, wet);
+  }
   col = mix(col, snow, land);
   vec3 rock = mix(vec3(0.075, 0.09, 0.115), vec3(0.15, 0.17, 0.20), fbm(p * vec2(2.6, 1.4)));
   col = mix(col, rock * 0.75, foot);
@@ -130,7 +145,7 @@ void main(){
   // --- The wind, carrying snow low over everything.
   float gust = fbm(vec2(p.x * 0.34 - uT * (1.1 + uStorm), p.y * 1.25 + uT * 0.12));
   float wisps = smoothstep(0.55, 0.82, gust);
-  col += vec3(0.20, 0.27, 0.34) * wisps * (0.18 + uStorm * 0.55) * (1.0 - open * 0.6);
+  col += vec3(0.20, 0.27, 0.34) * (1.0 - uSpring) * wisps * (0.18 + uStorm * 0.55) * (1.0 - open * 0.6);
   col = mix(col, vec3(0.15, 0.20, 0.27), uStorm * 0.42 * smoothstep(3.0, 9.5, ds));
 
   // A memory's worth of colour goes with each one burned.
@@ -191,7 +206,7 @@ export class Ground {
     const a = gl.getAttribLocation(prog, 'a');
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['uLedge', 'uSwept', 'uRes', 'uCam', 'uGrid', 'uSigne', 'uS', 'uYS', 'uT', 'uStory', 'uColour', 'uStorm', 'uSight', 'uFires', 'uState', 'uNoise', 'uWater', 'uSky']) this.u.set(n, gl.getUniformLocation(prog, n));
+    for (const n of ['uLedge', 'uSwept', 'uSpring', 'uRes', 'uCam', 'uGrid', 'uSigne', 'uS', 'uYS', 'uT', 'uStory', 'uColour', 'uStorm', 'uSight', 'uFires', 'uState', 'uNoise', 'uWater', 'uSky']) this.u.set(n, gl.getUniformLocation(prog, n));
     const noise = new Uint8Array(256 * 256 * 4);
     let r = 12345;
     for (let i = 0; i < noise.length; i++) {
@@ -273,6 +288,7 @@ export class Ground {
     gl.uniform1f(u.get('uT')!, t);
     gl.uniform1f(u.get('uLedge')!, n.paved ? 1 : 0);
     gl.uniform1f(u.get('uSwept')!, n.swept ? 1 : 0);
+    gl.uniform1f(u.get('uSpring')!, n.spring ? 1 : 0);
     gl.uniform1f(u.get('uStory')!, this.story);
     gl.uniform1f(u.get('uColour')!, this.colour);
     gl.uniform1f(u.get('uStorm')!, storm);

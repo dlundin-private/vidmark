@@ -39,6 +39,8 @@ export interface Scene {
   paved?: ArrayLike<number>;
   /** Somebody sweeps it: no snow lies on the stones. */
   swept?: boolean;
+  /** There is no snow: grass on the ground, leaves on the birches, and the sky in the water. */
+  spring?: boolean;
   /** 0..1: recently worked on by magic. */
   glow: ArrayLike<number>;
   /** Who the picture is about: it is lightest round them. */

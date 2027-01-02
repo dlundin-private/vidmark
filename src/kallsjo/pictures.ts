@@ -31,6 +31,8 @@ export class Pictures extends Cast {
   coated = true;
   /** How much light there is left in Kronvall. */
   lamps = 1;
+  /** For the jetty in spring: whether somebody sits beside her; null if she isn't there herself. */
+  beside: boolean | null = false;
   /** How the field on Gråslätten was left, and who sits by the fire there. */
   field: NonNullable<Beat['field']> = 'held';
   byFire: NonNullable<Beat['fire']> = { ansgar: 'himself', guest: false };
@@ -40,7 +42,7 @@ export class Pictures extends Cast {
   paint(g: G, picture: Picture, w: number, h: number, dt: number, t: number): void {
     this.u = Math.min(w, h * 0.8) / 10;
     this.fires = [];
-    const scene: Scene = { w: 1, h: 1, ground: [1], ice: [2], stress: [0], glow: [0], focus: this.focus, fires: this.fires };
+    const scene: Scene = { w: 1, h: 1, ground: [1], ice: [2], stress: [0], glow: [0], focus: this.focus, fires: this.fires, spring: picture === 'springLake' };
     this.sky = NIGHT;
     this.begin(g, scene, { camX: 0, camY: 0, s: this.u, ys: 0.76 }, w, h, t);
     // Every picture drifts very slowly closer.
@@ -1019,6 +1021,53 @@ export class Pictures extends Cast {
       }
     }
     this.drawSnow(dt, 0.02);
+  }
+
+  /** The lake with no ice on it, from the jetty. */
+  protected springLake(): void {
+    const { g, w, h, u, t } = this;
+    this.sky = [1.08, 1.04, 0.95, 1];
+    const y = h * 0.28;
+    this.wash([112, 164, 214], [232, 236, 226], 0, y);
+    this.halo(w * 0.7, y * 0.5, u * 5, [255, 244, 210], 0.6);
+    this.ridge(y, u * 1.5, 3, [118, 138, 168], [236, 240, 244]);
+    this.ridge(y + 2, u * 0.55, 5, [74, 104, 74], null);
+    this.wash([150, 190, 212], [34, 84, 108], y, h * 1.05);
+    const r = dice(41);
+    for (let i = 0; i < 70; i++) {
+      const k = r() ** 1.6;
+      const py = y + 3 + k * h * 0.4;
+      const px = ((r() + t * 0.004 * (1 + k)) % 1.1) * w;
+      const a = 0.18 + 0.3 * (0.5 + 0.5 * Math.sin(t * (0.8 + r()) + i));
+      this.blob(px, py, w * (0.01 + k * 0.05), 0.8 + k * 2.2, `rgba(240,248,250,${a})`);
+    }
+    // The jetty, going out from under the viewer.
+    const end = h * 0.47;
+    const near = h * 0.72;
+    const planks = 11;
+    for (let i = 0; i < planks; i++) {
+      const a = (i / planks) ** 1.5;
+      const b = ((i + 0.9) / planks) ** 1.5;
+      const wide = (k: number) => u * (1.5 + k * 2.1);
+      g.fillStyle = rgb([142 + ((i * 7) % 5) * 5, 114 + ((i * 7) % 5) * 5, 84]);
+      g.beginPath();
+      g.moveTo(w / 2 - wide(a), end + (near - end) * a);
+      g.lineTo(w / 2 + wide(a), end + (near - end) * a);
+      g.lineTo(w / 2 + wide(b), end + (near - end) * b);
+      g.lineTo(w / 2 - wide(b), end + (near - end) * b);
+      g.fill();
+    }
+    for (const k of [-1, 1]) {
+      g.fillStyle = rgb([92, 70, 50]);
+      g.fillRect(w / 2 + k * u * 1.5 - u * 0.13, end - u * 0.3, u * 0.26, u * 0.9);
+    }
+    const { beside } = this;
+    if (beside === null) return;
+    // From behind, sitting on the edge.
+    const up = -Math.PI / 2;
+    const sit = (x: number, size: number, f: (px: number, py: number) => void) => this.near(x, end + u * 0.5, size, (px, py) => this.seated({ x: px, y: py }, () => f(px, py)));
+    sit(w / 2 - (beside ? u * 0.62 : 0), 1.5, (x, py) => this.signe(this.facing(x, py, up), 0, { coat: this.coated, water: false, cold: false }));
+    if (beside) sit(w / 2 + u * 0.66, 1.5, (x, py) => this.lilja(this.facing(x, py, up), 0, { known: true, hollow: false, water: false, cold: false }));
   }
 
   protected barley(): void {
