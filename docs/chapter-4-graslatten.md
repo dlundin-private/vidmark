@@ -189,7 +189,7 @@ The tests play the chapter to its end helping quickly and compelling, helping sl
 
 ## Still open
 
-The first four are built as drafted here; Ansgar only hints at the fourth: what he gave Maren is still in her, and as long as she has it he doesn't get any further.
+The first four are built as drafted here; On the fourth, Ansgar says so himself, if he is asked how old he is: if anybody puts a stop to her, that will be that for him too.
 
 1. **Is Lilja hollowed on the way?** Here she is still herself, only a few days ahead, unless Signe emptied her in chapter 1.
 2. **How many Hollows can be named,** and how many are needed for the hard way? Draft: twelve can be, and five are enough.

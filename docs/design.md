@@ -306,7 +306,7 @@ Each of chapters 2 and 3 builds toward one person who holds a domain you lack. S
 
 - **Dialogue:** only arguments built on memories you still have.
 - **Allies:** only those you kept alive, unhollowed and promise-kept. Hollows appear too, fighting for no side.
-- **Endings:** “Give the memories back” exists only if you still remember a freely given gift. A heavy drainer sees it greyed out with fragments they can't piece together, and can win only by becoming the next Unremembered.
+- **Endings:** “Give the memories back” exists only if you still remember a freely given gift. A heavy drainer sees it greyed out with fragments they can't piece together, and can win only by becoming the next Unremembered. (Changed: three endings always remain, see [chapter-5-kronvall.md](chapter-5-kronvall.md).)
 
 You might simply be replacing one inhumane being with another.
 
@@ -340,8 +340,8 @@ The design is built from the predecessor outwards: their story defines the regio
 
 ### Open decisions
 
-- [ ] Is the predecessor still bodily present in chapter 5, or something without a body?
-- [ ] Does the protagonist's sister appear in the game alive?
+- [x] Is the predecessor still bodily present in chapter 5, or something without a body? Decided — the body sits there and never speaks; she speaks through whoever is near ([chapter-5-kronvall.md](chapter-5-kronvall.md))
+- [x] Does the protagonist's sister appear in the game alive? Decided — yes, as herself, unless Signe emptied her
 - [ ] Tone: decided — fully dark and mature
 - [ ] Engine: decided — none, in the browser (see tech setup); combat decided as light and live
 - [ ] Names: decided — Nordic names, plain-word terms; protagonist is Signe
