@@ -1,8 +1,8 @@
 # Chapter 5: Kronvall — design draft
 
-2 January 2027 · Draft by Claude for Daniel to review · Step 1 is built
+2 January 2027 · Draft by Claude for Daniel to review · All eight steps are built
 
-Only the table **Decided** is settled, along with what [design.md](design.md) and [decisions.md](decisions.md) already say. **Everything else here is a draft by Claude**: names, people, numbers and texts. It stands until Daniel changes it. Daniel was to play chapter 4 before anything here was built, and then said "Build" on 2 January 2027. Both may still change.
+Only the table **Decided** is settled, along with what [design.md](design.md) and [decisions.md](decisions.md) already say. **Everything else here is a draft by Claude**: names, people, numbers and texts. It stands until Daniel changes it. Daniel was to play chapter 4 before anything here was built, and then said "Build" on 2 January 2027, and "Build all 7" for the rest. Both chapters may still change.
 
 ## The chapter in short
 
@@ -208,15 +208,15 @@ Most of it is in the tables above. The save already holds all of it, in the reco
 | Step | What | Done when |
 | --- | --- | --- |
 | 1 ✓ | The city and its four quarters, with lamps that can go out | It can be walked on a phone, lit and dark, without getting slow |
-| 2 | Its people, Maren speaking through them, and the ledgers | Everyone has a first conversation, and it feels kind |
-| 3 | The three evenings, and those who sit down | The three days can be played, doing nothing or something |
-| 4 | Lilja, Tove and the promises | All ways with Lilja can be played |
-| 5 | Who comes, and the crowd at the doors | The doors can be passed by force, by patience and by every way round |
-| 6 | The last meeting | It can be played with everything kept, and with everything burned |
-| 7 | The five endings and their films | All five can be reached, and a heavy taker has three |
-| 8 | Spring in Kallsjö, credits, and tests that play the whole game in several ways | A test goes from the first morning to the jetty: asking, taking, spending, compelling and doing nothing |
+| 2 ✓ | Its people, Maren speaking through them, and the ledgers | Everyone has a first conversation, and it feels kind |
+| 3 ✓ | The three evenings, and those who sit down | The three days can be played, doing nothing or something |
+| 4 ✓ | Lilja, Tove and the promises | All ways with Lilja can be played |
+| 5 ✓ | Who comes, and the crowd at the doors | The doors can be passed by force, by patience and by every way round |
+| 6 ✓ | The last meeting | It can be played with everything kept, and with everything burned |
+| 7 ✓ | The five endings and their films | All five can be reached, and a heavy taker has three |
+| 8 ✓ | Spring in Kallsjö, credits, and tests that play the whole game in several ways | A test goes from the first morning to the jetty: asking, taking, spending, compelling and doing nothing |
 
-After step 3, stop and play: if the city is only eerie, and not also pleasant, the rest doesn't work.
+The plan was to stop and play after step 3: if the city is only eerie, and not also pleasant, the rest doesn't work. Daniel asked for all the steps at once instead, so that is still to be judged by playing.
 
 ## What was built
 
@@ -224,13 +224,44 @@ After step 3, stop and play: if the city is only eerie, and not also pleasant, t
 
 - One straight street climbs from the open gate to the hall. Three walls hold the hill up, with steps where a street meets one. The bread quarter lies west of the street and the ledger houses east of it.
 - It is always evening. Every window and every street lamp is lit, and the hall has none. Where the lamps are out it is darker to stand, the ovens and the kettle are cold, and nothing smokes.
-- Signe rests in the guest house in the lower town. **For now each rest puts one quarter out**, three at most. Step 3 replaces this with the three evenings, and should begin at the first of them for games that were here before: they only have `kron_quarters_dark`.
-- The road goes there from Gråslätten once chapter 4 is over, and back. Nobody lives in the city yet, and the game says so at the end of chapter 4.
+- Signe rests in the guest house in the lower town. Step 1 put one quarter out at each rest; the three evenings have replaced that, and a game that was here before them begins at the first.
+- The road goes there from Gråslätten once chapter 4 is over, and back.
 - Measured on Daniel's computer, drawing a frame takes under 3 ms, lit or dark, in a phone-sized window too. It has not been tried on a phone.
 
 **Drafts by Claude:** the layout, the walls and steps, the row of mittens and the four snow children outside the children's house, the texts for the seven places, and those for the mornings when a quarter has gone dark.
 
+**Steps 2 to 8** (2 January 2027), in one go.
+
+| Step | What is there | Where |
+| --- | --- | --- |
+| 2 | The city's people, whom Maren speaks through; Alma, who hasn't given yet | `content/data/townsfolk.ts`, `content/ink/kronvall/people.ink`, `src/kallsjo/town.ts` |
+| 3 | Three days. Each night a quarter goes dark and its people sit down, until somebody wakes them | `src/systems/kronvall.ts` |
+| 4 | Lilja, five ways; Tove; the promises; four quests in the journal | `content/ink/kronvall/lilja.ink`, `content/data/quests.ts` |
+| 5 | Who comes, six ways round, and the hands at the doors | `content/ink/kronvall/doors.ink`, `src/kallsjo/crowd.ts` |
+| 6 | The winter hall from the inside, and the last meeting | `content/ink/kronvall/meeting.ink`, `src/kallsjo/throne.ts` |
+| 7 | Five endings, each with a film | `content/data/endings.ts`, `src/kallsjo/pictures.ts` |
+| 8 | Kallsjö in spring, the jetty, and the credits | `scripts/generate-kallsjo-spring.mjs`, `src/kallsjo/spring.ts`, `content/ink/kronvall/spring.ink` |
+
+**The tests** play the whole story in one game, from the first morning to the jetty, in five styles: asking, taking, spending, compelling and doing nothing (`src/kallsjo/story.test.ts`). Chapter 5 by itself is played by each way in and to each ending (`three-evenings.test.ts`), and the spring after each ending and each way with Lilja (`spring.test.ts`). "Doing nothing" still opens the ice road in chapter 1, because nothing goes on until somebody does.
+
+**Nobody has played it by hand yet.** The tests can't tell whether the city feels kind, or how long three evenings feel.
+
+**Drafts by Claude, open to change:**
+
+- Every line. Everyone in the city is known by what they do; only Alma, Tove and Arn have names.
+- **Alma** is the one who hasn't given yet. In the war, or if one side lost the field, it is Gunnel or Birger instead.
+- At most six come, and they come on the second day.
+- Waking somebody costs 1 Power and lasts until night. Carrying out blankets costs nothing and lasts.
+- Five have to take hold of Signe to carry her off. The third time they do, or if she sleeps through the third evening and turns to the wall, it ends without her.
+- Two good answers out of five, and Maren listens. Sharing takes three places where somebody trusts Signe. She never learns either number.
+- Giving back also frees those Signe emptied, and she keeps only her own Keepsakes. It doesn't change anyone she has reached into.
+- The dam holds after any ending if it was knit or relieved. Otherwise it holds only if somebody in Järnfors can learn to hold it: with Gudmund emptied, and Maren gone, it breaks.
+- **Spring** is the winter's map with the ice turned to water, and what Signe mended is whole. No spells are shown and nobody can be emptied. Reeve Olle is there only if he has been sent to ask, or if he was emptied.
+- After the credits the player can stay by the lake, or begin again.
+
 ## Still open
+
+All five were built as drafted, and can be changed: many is five people, or more than have given; Maren's Weave works on her, and there is nobody there; Torvald tells the story only if *the story* is kept; the ledgers show one page for each place; and the person who hasn't given yet is Alma.
 
 1. **How many is "many"?** Draft: five emptied people, or more emptied than have given.
 2. **What does Maren's Weave do in the last meeting?** Signe could aim it at Maren. Draft: it works, and there is nobody there for it to work on.

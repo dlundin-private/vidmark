@@ -10,14 +10,14 @@
 
 | | What it is |
 | --- | --- |
-| [**Vidmark**](https://dlundin-private.github.io/vidmark/) | The game: chapters 1 to 4, and the city of chapter 5 to walk in, seen from above and drawn live |
+| [**Vidmark**](https://dlundin-private.github.io/vidmark/) | The game: all five chapters, seen from above and drawn live |
 | [**One Night**](https://dlundin-private.github.io/vidmark/night.html) | The prototype its look comes from: an evening, a night on the ice and a morning. See [docs/one-night.md](docs/one-night.md) |
 
 ## Status
 
-Four chapters can be played from beginning to end: Kallsjö, with the wolves on the ice road; Järnfors, with its dam and the ways to save it or lose it; Runhem, where people walk north in the night; and Gråslätten, where two villages are about to fight over soldiers who have stood still for a hundred years. Runhem's town and moor can be walked by day and by night, its seven people can be talked to, and for three evenings Signe can sit in the hall and listen to what they tell. In the night some of them walk north, and what she has heard can call them home. On the third night Ylva walks herself, and at the north mark Kronvall's wardens stop whoever tries to turn people back. After the last morning the road north is open, and the chapter ends with a film of what she leaves behind. On Gråslätten more people ask Signe for help each day, and each can be helped with a touch, or slowly. On the fifth morning the villages stand on the field, and it can end in seven ways. Chapter 5, the last, has been begun: Kronvall can be walked from the gate to the hall, and its lamps go out quarter by quarter as Signe rests, but nobody lives there yet. See [docs/chapter-5-kronvall.md](docs/chapter-5-kronvall.md). Ylva, who keeps the hall, can give Signe her third domain, Thought. Three quests change the town, each in several ways.
+The whole story can be played, from the first morning to the last, in five chapters: Kallsjö, with the wolves on the ice road; Järnfors, with its dam and the ways to save it or lose it; Runhem, where people walk north in the night; Gråslätten, where two villages are about to fight over soldiers who have stood still for a hundred years; and Kronvall, where everybody has given everything and is kind. Runhem's town and moor can be walked by day and by night, its seven people can be talked to, and for three evenings Signe can sit in the hall and listen to what they tell. Ylva, who keeps the hall, can give Signe her third domain, Thought, and three quests change the town, each in several ways. In the night some of them walk north, and what she has heard can call them home. On the third night Ylva walks herself, and at the north mark Kronvall's wardens stop whoever tries to turn people back. After the last morning the road north is open, and the chapter ends with a film of what she leaves behind. On Gråslätten more people ask Signe for help each day, and each can be helped with a touch, or slowly. On the fifth morning the villages stand on the field, and it can end in seven ways. In Kronvall Signe has three evenings before she is asked into the winter hall, where she can answer only with the memories she still has. It can end in five ways, and after four of them it is spring in Kallsjö.
 
-The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapters 3 and 4 were built in eight steps each: [docs/chapter-3-runhem.md](docs/chapter-3-runhem.md), [docs/chapter-4-graslatten.md](docs/chapter-4-graslatten.md). All dialogue is a first draft.
+The move from isometric pixel art to this look is finished: [docs/new-look.md](docs/new-look.md). The first version was removed on 29 December 2026 and is kept in git history, still playable: [docs/first-version.md](docs/first-version.md). Chapters 3 to 5 were built in eight steps each: [docs/chapter-3-runhem.md](docs/chapter-3-runhem.md), [docs/chapter-4-graslatten.md](docs/chapter-4-graslatten.md), [docs/chapter-5-kronvall.md](docs/chapter-5-kronvall.md). All dialogue is a first draft.
 
 ## How to play
 
@@ -38,6 +38,8 @@ The move from isometric pixel art to this look is finished: [docs/new-look.md](d
 - With Thought, and once Ebbe has taught her Weaves, she can shape a pole that calls, by the fire in the hall. Put it in a road-pole by day: it says one thing she has heard to whoever goes past, also while she sleeps.
 - On Gråslätten, whoever needs help waits by the hut. A touch costs Power and no time. Going home with them takes half the day. Look closely at those in the rows: some of them can be named, and it matters on the fifth morning.
 - With all three domains, she can shape one more Weave where she rests: *Reach into someone*.
+- In Kronvall each night puts out the lamps in one more quarter, and those who live there sit down. On the third evening, go up to the hall. People at the doors take hold of Signe: stand still and say what she wants, tear loose, or go with them. Those who have come for her sake know other ways in.
+- The story ends when Signe sits down at the end of the jetty.
 - The dark, cracked ice doesn't bear her everywhere. Falling through costs a wound; the third sends her back to her last rest.
 - A spell costs nothing if nothing would come of it: the mark on the ground turns grey. With something after her, taking aim slows time down.
 - The wolves crouch before they leap. Step aside, open the ice under them, or push something into them. When half the pack is out of it, the rest run.
@@ -50,6 +52,7 @@ The quests:
 - **The ice road:** a band of cracked ice cuts the road across the lake.
 - **In Järnfors:** small troubles in the city, and then the dam.
 - **On Gråslätten:** the middle rows, which both villages say are theirs, and the man by the hut.
+- **In Kronvall:** the three evenings, Lilja, the girl from Ylva's story, and somebody who hasn't given yet.
 
 Each can be finished by asking or by taking. Asking costs the one who gives. Taking everything leaves a Hollow, and the village notices.
 
