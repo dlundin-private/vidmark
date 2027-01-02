@@ -365,6 +365,15 @@ He has been to the east side at night, for years, to see if theirs are warm enou
     Birger: They do their buttons up wrong over there. Somebody might catch cold.
     -> END
 + [Say nothing about it] -> birger
+=== read_alma ===
+She is counting the steps to the gate. She has counted them every day. Then she thinks of a mitten, and begins again.
+-> END
+=== about_alma ===
++ [Ask how far it is to the gate] Signe: How far is it to the gate?
+    ~ set_flag("asked_about_alma", true)
+    Alma: Four hundred and twelve. It isn't the steps that there's anything wrong with.
+    -> END
++ [Say nothing about it] -> alma
 === read_tyra ===
 She has asked Drum what he wants to be when he grows up. She thinks that he is thinking about it.
 -> END

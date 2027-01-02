@@ -137,6 +137,10 @@ Her father's hand, over hers, warm and wet. She is afraid that it was the wrong 
 Wool, and a needle, and somebody who never grows. He is fond of him. It is as simple as that.
 -> END
 
+=== sense_alma ===
+Everyone else here is warm and level. She is like a stone in a shoe. She is afraid, and she is holding on to something small and wet.
+-> END
+
 === sense_tyra ===
 She is happy. She is a little afraid of tomorrow, and not at all of him.
 -> END

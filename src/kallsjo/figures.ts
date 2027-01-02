@@ -118,7 +118,13 @@ export class KallsjoFigures extends Cast {
     const bottom = v.camY + h / 2 / (v.s * v.ys) + 5;
     for (const p of people) {
       if (p.x < left || p.x > right || p.y < top || p.y > bottom) continue;
-      list.push({ y: p.y, f: () => (p.id === 'lilja' || ('look' in p && p.look === 'lilja') ? this.lilja(p, p.stride, { known: kept.swim, hollow: p.hollow, water: false, cold: false }) : this.villager('look' in p ? (p.look as Villager) : (p.id as Villager), p, p.stride, p.hollow)) });
+      const sits = 'sits' in p && p.sits;
+      const person = () => (p.id === 'lilja' || ('look' in p && p.look === 'lilja') ? this.lilja(p, p.stride, { known: kept.swim, hollow: p.hollow, water: 'swims' in p && !!p.swims, cold: false }) : this.villager('look' in p ? (p.look as Villager) : (p.id as Villager), p, p.stride, p.hollow, sits));
+      list.push({ y: p.y, f: () => {
+        if (!sits) return person();
+        this.seated(p, person);
+        if ('blanket' in p && p.blanket) this.shawl(p);
+      } });
     }
     for (const f of stir.foes) list.push({ y: f.y, f: () => this.drawFoe(f, stir.kind) });
     for (const o of this.place.things) {

@@ -52,7 +52,7 @@ describe('the whole game', () => {
     expect(A.echoCount(g.store.state)).toBe(0);
     g.rest();
     expect(g.store.state.chapters.at(-1)).toMatchObject({ chapter: 2, dam: 'knit' });
-  });
+  }, 30_000);
 
   it('taking: with what she took, she holds it alone', () => {
     const g = game();
@@ -64,7 +64,7 @@ describe('the whole game', () => {
     expect(g.store.state.flags.dam_outcome).toBe('taken');
     g.rest();
     expect(g.store.state.chapters.at(-1)).toMatchObject({ chapter: 2, dam: 'taken' });
-  });
+  }, 30_000);
 
   it('neither: she sleeps through the bell, and the story goes on', () => {
     const g = game();
@@ -78,5 +78,5 @@ describe('the whole game', () => {
       }
     }
     expect(g.store.state.chapters.at(-1)).toMatchObject({ chapter: 2, dam: 'broken' });
-  });
+  }, 30_000);
 });

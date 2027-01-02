@@ -53,6 +53,24 @@ EXTERNAL leaned_on_someone()
 EXTERNAL can_compel()          // she can reach into the whole field
 EXTERNAL has_memory_left()     // a Keepsake she knows of, her name among them once she has thought of it
 
+// Kronvall (src/systems/kronvall.ts). The day is flag("kron_day"), 1 to 3.
+EXTERNAL in_kronvall(who)      // walked north from Runhem, and is here
+EXTERNAL gone_from_runhem()    // how many of them there are
+EXTERNAL came_here(who)        // has walked here for her sake
+EXTERNAL emptied_people()      // how many people she has emptied, wherever their Echoes are now
+EXTERNAL emptied_many()
+EXTERNAL dam_lost()
+EXTERNAL awake_here(id)        // somebody who had sat down, and whom she has woken today
+EXTERNAL can_wake_here()
+EXTERNAL can_reach_her(who)    // all three domains, the Power, and somebody there to reach
+EXTERNAL can_reach_maren()
+EXTERNAL she_listens()         // enough good answers in the last meeting
+EXTERNAL may_give_back()
+EXTERNAL may_share()
+EXTERNAL emptied_then(who)     // in spring: she had emptied them, before it was given back
+EXTERNAL gave_then(who)
+EXTERNAL lilja_is_home()
+
 // --- Changing ----------------------------------------------------------------
 EXTERNAL set_flag(name, value)
 EXTERNAL make_promise(id, who)
@@ -77,3 +95,8 @@ EXTERNAL compel_field()
 EXTERNAL say_names()           // true if it holds
 EXTERNAL hold_with(id)         // burns a Keepsake to stand between them; true when it is enough
 EXTERNAL field_goes(end)       // "east", "west", "war" or "fight"
+EXTERNAL wake_here(id)         // on their feet until the next night
+EXTERNAL reach_her(who)        // they want what she wants
+EXTERNAL reach_maren()         // it works, and there is nobody there
+EXTERNAL maren_gives(domain)   // a domain she hasn't got
+EXTERNAL kron_ends(how)        // "given", "shared", "ended", "taken" or "walked"

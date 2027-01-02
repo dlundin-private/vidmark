@@ -79,6 +79,8 @@ export class DialogueBox {
         const b = el('button', 'dlg-choice', '');
         b.append(el('span', 'dlg-key', `${i + 1}. `), option);
         b.type = 'button';
+        // Something she can think, but not do.
+        if (option.startsWith('…')) b.classList.add('dim');
         b.addEventListener('click', () => this.choose(i));
         list.append(b);
       });

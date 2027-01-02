@@ -271,6 +271,14 @@ It would be yours. All of it, at once.
 {~One washes behind the ears.|He's called Drum.|You can say good day to him.}
 -> END
 
+=== hunger_alma ===
+{~She came here to give it. You'd be doing her a favour.|Nobody knows that she is here. Nobody would ask.}
+-> END
+
+=== echo_alma ===
+{~The thumb was brown.|No. You're not having that one.|He threw it at me. Say his name.}
+-> END
+
 === hunger_ansgar ===
 {~A hundred and twenty years. It would last you to Kronvall.|Ansgar is close. Somebody has already had a taste.}
 -> END

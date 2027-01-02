@@ -33,6 +33,11 @@ INCLUDE places.ink
 INCLUDE hollowing.ink
 INCLUDE jarnfors-places.ink
 INCLUDE kin.ink
+INCLUDE kronvall/people.ink
+INCLUDE kronvall/lilja.ink
+INCLUDE kronvall/doors.ink
+INCLUDE kronvall/meeting.ink
+INCLUDE kronvall/spring.ink
 
 -> END
 

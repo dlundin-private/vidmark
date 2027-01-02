@@ -24,8 +24,10 @@ import { canReachInto } from '../systems/reach';
 import { KallsjoFigures, type Stir } from './figures';
 import { Film } from './film';
 import { Hall } from './hall';
+import { Throne } from './throne';
 import { Hud } from './hud';
 import { FLAG_WOLF_TRACKS, Life, type Posted } from './life';
+import { came, FLAG_IN, tookHerPlace } from '../systems/kronvall';
 import { lampsOut, quartersDark } from '../systems/quarters';
 import { firesOf, isNight, lightOf } from './light';
 import { reachOf, type Magic } from './magic';
@@ -75,6 +77,9 @@ const film = new Film();
 const hall = new Hall();
 let inHall = false;
 let morningHall = false;
+/** The winter hall in Kronvall from the inside, for as long as the last meeting lasts. */
+const throne = new Throne();
+let beforeHer = false;
 const hud = new Hud({ act, journal: () => openJournal(), menu });
 /** Something has the screen, and the walking waits. */
 const busy = () => dialogue.isOpen || journal.isOpen || death.isOpen || weaves.isOpen || film.isOpen || hud.asking;
@@ -168,12 +173,17 @@ function live(): void {
       hud.ask(title, text, choices);
     },
     arrived: () => life.open(),
-    chapterOver: (chapter) => (chapter === 1 ? northward() : chapter === 2 ? theEnd() : chapter === 3 ? life.travel('graslatten') : toKronvall()),
+    chapterOver,
     morning,
     hear: (knot, then) => {
       letGo();
       bar.clear();
-      dialogue.open(knot, then ?? (() => life.save()));
+      beforeHer = knot === 'last_meeting';
+      dialogue.open(knot, () => {
+        beforeHer = false;
+        if (then) then();
+        else life.save();
+      });
     },
     died: (lines) => {
       letGo();
@@ -233,7 +243,8 @@ function act(): void {
       { label: 'Take everything', run: () => life.takeFrom(it.foe) },
       { label: 'Let it be', run: () => undefined },
     ]);
-  } else if (it.kind === 'call') dialogue.open(`walks_${it.walker.id}`, life.callTo(it.walker));
+  } else if (it.kind === 'held') life.held();
+  else if (it.kind === 'call') dialogue.open(`walks_${it.walker.id}`, life.callTo(it.walker));
   else if (it.kind === 'ring') life.ring();
   else if (it.kind === 'talk') dialogue.open(life.talkOf(it.who), life.talkTo(it.who));
   else if (it.kind === 'folk') {
@@ -308,6 +319,26 @@ function carryOn(): void {
   if (error) hud.ask('', `The save from the first version could not be read. ${error}`, [{ label: 'Begin from the start', main: true, run: begin }]);
 }
 
+/** What the page does when a chapter's film is over. */
+function chapterOver(chapter: number): void {
+  if (chapter === 1) northward();
+  else if (chapter === 2) theEnd();
+  else if (chapter === 3) life.travel('graslatten');
+  else if (chapter === 4) toKronvall();
+  // Nobody comes home in spring who has taken her place.
+  else if (chapter === 5 && !tookHerPlace(store.state)) life.travel('spring');
+  else theVeryEnd();
+}
+
+/** The story is told. */
+function theVeryEnd(): void {
+  const spring = store.state.map === 'spring';
+  hud.ask('The end', `Thank you for playing. Your game is kept as it is.${spring ? '' : ' It could have gone otherwise.'}`, [
+    ...(spring ? [{ label: 'Stay by the lake a while', main: true, run: () => undefined }] : []),
+    { label: 'Begin again', main: !spring, run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
+  ]);
+}
+
 /** Chapter 1 is over, and she is still at home: never leave anyone looking for the way. */
 function northward(): void {
   hud.ask('Järnfors', 'The Tithe has gone north with her, on the road you opened. There is nothing to wait for here.', [
@@ -341,12 +372,11 @@ function overThePlain(): void {
   ]);
 }
 
-/** Chapter 4 is over: as far as the story is written, but not as far as she can walk. */
+/** Chapter 4 is over, and she is still on the plain. */
 function toKronvall(): void {
-  hud.ask('The end, for now', 'Chapter 4 is over. The road goes on north, to Kronvall. The city is there, with a lamp in every window, and you can walk all the way up to the hall. Nobody lives in it yet: that is written next. Everything you did is kept for it.', [
+  hud.ask('Kronvall', 'The road goes on north, over the plain. There is a light at the end of it, and Lilja is there.', [
     { label: 'Go on to Kronvall', main: true, run: () => life.travel('kronvall') },
     { label: 'Stay on the plain a while', run: () => undefined },
-    { label: 'Start over', run: () => sureTo('What you have done here is forgotten.', 'Forget it', begin) },
   ]);
 }
 
@@ -355,6 +385,9 @@ function goOn(): void {
   const { chapter, map } = store.state;
   if (chapter === 3 && map === 'jarnfors') theEnd();
   else if (chapter > 4 && map === 'graslatten') toKronvall();
+  // The page was closed while it ended, or while she stood before her.
+  else if (map === 'kronvall' && (chapter > 5 || store.state.flags[FLAG_IN])) life.takeUp();
+  else if (store.state.flags.story_ended) theVeryEnd();
   else if (chapter === 4 && map === 'runhem') overThePlain();
   else if (chapter === 2 && map === 'kallsjo') northward();
   // The page was closed before the last morning had been told to its end.
@@ -464,7 +497,7 @@ for (const type of ['pointerup', 'pointercancel'] as const) {
 function onSubject(px: number, py: number): boolean {
   const it = life.subject();
   if (!it) return false;
-  const p = it.kind === 'take' ? it.foe : it.kind === 'call' ? it.walker : it.kind === 'folk' ? it.folk : it.kind === 'talk' ? life.people.find((q) => q.id === it.who)! : footOf(it.thing);
+  const p = it.kind === 'held' ? life.signe : it.kind === 'take' ? it.foe : it.kind === 'call' ? it.walker : it.kind === 'folk' ? it.folk : it.kind === 'talk' ? life.people.find((q) => q.id === it.who)! : footOf(it.thing);
   const v = cam.view(innerWidth, innerHeight);
   const { x, y } = onScreen(p.x, p.y);
   return Math.abs(px - x) < v.s * (it.kind === 'talk' || it.kind === 'call' || it.kind === 'folk' ? 0.8 : 1.5) && py < y + v.s * 0.6 && py > y - v.s * 2.2;
@@ -552,6 +585,7 @@ function frame(dt: number, whole = 0): void {
   // On the open moor the day drowns them out.
   const dim = place.map.numbers.moor === undefined ? 1 : 1 - 0.6 * light.sky[3];
   if (inHall) return drawHall(dt);
+  if (beforeHer) return drawThrone(dt);
   scene.fires = closest.map((f) => ({ ...f, r: f.r * dim }));
   const subject = busy() ? null : life.subject();
   hud.update(dt, subject?.name ?? null, busy());
@@ -564,7 +598,7 @@ function frame(dt: number, whole = 0): void {
   const dpr = canvas.width / innerWidth;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const kept = { coat: A.hasKeepsake(store.state, 'coat'), swim: A.hasKeepsake(store.state, 'swim') };
-  figures.draw(g, scene, signe, place.people as (Life['people'][number] | Posted | Walker | Folk)[], kept, v, innerWidth, innerHeight, dt, clock, light.wind, {
+  figures.draw(g, scene, signe, [...(place.people as (Life['people'][number] | Posted | Walker | Folk)[]), ...(life.crowd?.all ?? [])], kept, v, innerWidth, innerHeight, dt, clock, light.wind, {
     foes: life.foes?.all ?? [],
     kind: life.foes?.kind ?? 'wolf',
     tell: DEFAULT_TUNING.foeTell,
@@ -599,6 +633,17 @@ function drawHall(dt: number): void {
   }, innerWidth, innerHeight, dt, clock);
 }
 
+function drawThrone(dt: number): void {
+  const s = store.state;
+  const dpr = canvas.width / innerWidth;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hud.update(dt, null, true);
+  sound.setFireNearness(0);
+  throne.draw(g, {
+    speaker: dialogue.speaker, sits: 'maren', turned: !!s.flags.told_maren_jon, ansgar: came(s).includes('ansgar'), attended: true, coat: A.hasKeepsake(s, 'coat'), light: 0.35,
+  }, innerWidth, innerHeight, dt, clock);
+}
+
 function aiming(): Stir['aim'] {
   const spell: Magic | null = busy() ? null : bar.spell;
   if (!spell) return null;
@@ -614,7 +659,7 @@ addEventListener('pagehide', () => {
 });
 if (!store.hasSave() || loadError) {
   const old = hasOldSave(storage);
-  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Magic is memory. Every bit of it costs someone a piece of who they are.'}\nFour chapters: Kallsjö, Järnfors, Runhem and Gråslätten. The fifth, Kronvall, has been begun.`, [
+  hud.ask('Vidmark', `${loadError ? `Your game could not be read: ${loadError}` : 'Magic is memory. Every bit of it costs someone a piece of who they are.'}\nFive chapters: Kallsjö, Järnfors, Runhem, Gråslätten and Kronvall.`, [
     ...(old ? [{ label: 'Carry on from the first version', main: true, run: carryOn }] : []),
     { label: old ? 'Begin from the start' : 'Begin', main: !old, run: begin },
   ]);

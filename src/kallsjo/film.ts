@@ -1,6 +1,7 @@
 import type { Beat, Picture } from '../../content/data/cinematics';
 import { Hall } from './hall';
 import { Pictures } from './pictures';
+import { Throne } from './throne';
 
 // A film between play: one picture at a time, filling the screen, with its
 // words under it. Tap or Space for the next; Skip ends it. The words are in
@@ -16,6 +17,7 @@ export class Film {
   private readonly words = document.createElement('div');
   private readonly pictures = new Pictures();
   private readonly hall = new Hall();
+  private readonly throne = new Throne();
   private beats: readonly Beat[] = [];
   private at = 0;
   private t = 0;
@@ -116,13 +118,17 @@ export class Film {
     const { hall, coat } = this.beats[this.at]!;
     this.pictures.coated = coat ?? true;
     this.pictures.field = this.beats[this.at]!.field ?? 'held';
+    this.pictures.lamps = this.beats[this.at]!.lamps ?? 1;
     this.pictures.byFire = this.beats[this.at]!.fire ?? { ansgar: 'himself', guest: false };
-    if (picture !== 'hallLeft') this.pictures.paint(g, picture, innerWidth, innerHeight, dt, this.t);
+    if (picture === 'throne') this.throne.draw(g, { speaker: null, sits: this.beats[this.at]!.sits ?? 'nobody', turned: false, ansgar: false, attended: false, coat: coat ?? true, light: this.beats[this.at]!.lamps ?? 0.5 }, innerWidth, innerHeight, dt, this.t);
+    else if (picture !== 'hallLeft') this.pictures.paint(g, picture, innerWidth, innerHeight, dt, this.t);
     else if (hall) this.hall.draw(g, { ...hall, speaker: null, fire: 0.25, coat: false, shunned: false, left: true }, innerWidth, innerHeight, dt, this.t);
     const dark = 1 - Math.min(1, this.t / FADE);
     if (dark > 0) {
       g.fillStyle = `rgba(3,6,11,${dark})`;
       g.fillRect(0, 0, innerWidth, innerHeight);
     }
+    const { secs } = this.beats[this.at]!;
+    if (secs !== undefined && this.t > secs) this.next();
   }
 }

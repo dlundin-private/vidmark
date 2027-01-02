@@ -3,9 +3,10 @@ import { City } from './city';
 import type { Body } from './scene';
 
 // The people of Vidmark, the same whichever page they are on: Signe, Lilja,
-// and those who live in Kallsjö, Järnfors, Runhem and on Gråslätten. Where they are and why is up to the game.
+// and those who live in Kallsjö, Järnfors, Runhem, on Gråslätten and in Kronvall. Where they are and why is up to the game.
 
-export type Villager = 'torvald' | 'ebbe' | 'hermit' | 'gerda' | 'olle' | 'hollow' | 'edda' | 'brita' | 'halvar' | 'gudmund' | 'clerk' | 'arn' | 'knut' | 'thief' | 'ylva' | 'ragna' | 'eskil' | 'sten' | 'hedda' | 'nils' | 'vidar' | 'warden' | 'neighbour-a' | 'neighbour-b' | 'gorge-a' | 'gorge-b' | 'ansgar' | 'jon' | 'marta' | 'elof' | 'gunnel' | 'birger' | 'tyra' | 'east-a' | 'east-b' | 'west-a' | 'west-b' | 'west-child' | 'east-armed' | 'west-armed';
+export type Villager = 'torvald' | 'ebbe' | 'hermit' | 'gerda' | 'olle' | 'hollow' | 'edda' | 'brita' | 'halvar' | 'gudmund' | 'clerk' | 'arn' | 'knut' | 'thief' | 'ylva' | 'ragna' | 'eskil' | 'sten' | 'hedda' | 'nils' | 'vidar' | 'warden' | 'neighbour-a' | 'neighbour-b' | 'gorge-a' | 'gorge-b' | 'ansgar' | 'jon' | 'marta' | 'elof' | 'gunnel' | 'birger' | 'tyra' | 'east-a' | 'east-b' | 'west-a' | 'west-b' | 'west-child' | 'east-armed' | 'west-armed'
+  | 'alma' | 'sweeper' | 'soup' | 'baker' | 'books' | 'matron' | 'basin' | 'tove' | 'kron-a' | 'kron-b' | 'kron-c' | 'kron-d' | 'kron-child';
 type Turned = Body & { face: number };
 
 const VILLAGERS: Record<Villager, { size: number; coat: RGB; hood: RGB; wide: number }> = {
@@ -48,6 +49,20 @@ const VILLAGERS: Record<Villager, { size: number; coat: RGB; hood: RGB; wide: nu
   'west-child': { size: 0.86, coat: [88, 104, 128], hood: [130, 100, 70], wide: 0.04 },
   'east-armed': { size: 1.09, coat: [132, 104, 74], hood: [92, 68, 50], wide: 0.03 },
   'west-armed': { size: 1.09, coat: [72, 88, 110], hood: [78, 70, 64], wide: 0.03 },
+  // Everyone in Kronvall has been given the same good grey cloth.
+  alma: { size: 1.01, coat: [150, 86, 62], hood: [128, 92, 66], wide: 0.06 },
+  sweeper: { size: 1.06, coat: [126, 138, 158], hood: [86, 94, 112], wide: 0.03 },
+  soup: { size: 1, coat: [132, 142, 158], hood: [228, 226, 220], wide: 0.13 },
+  baker: { size: 1.06, coat: [222, 220, 214], hood: [236, 234, 228], wide: 0.1 },
+  books: { size: 1.16, coat: [104, 114, 138], hood: [70, 78, 98], wide: 0 },
+  matron: { size: 1.03, coat: [136, 146, 164], hood: [234, 232, 228], wide: 0.16 },
+  basin: { size: 0.97, coat: [124, 134, 150], hood: [218, 218, 218], wide: 0.08 },
+  tove: { size: 1, coat: [128, 138, 156], hood: [206, 158, 92], wide: 0.06 },
+  'kron-a': { size: 1.04, coat: [122, 134, 154], hood: [90, 98, 114], wide: 0.04 },
+  'kron-b': { size: 0.98, coat: [132, 142, 160], hood: [176, 166, 154], wide: 0.08 },
+  'kron-c': { size: 1, coat: [116, 128, 148], hood: [204, 202, 200], wide: 0.06 },
+  'kron-d': { size: 1.1, coat: [110, 120, 142], hood: [104, 88, 76], wide: 0.02 },
+  'kron-child': { size: 0.68, coat: [136, 146, 166], hood: [172, 52, 46], wide: 0.08 },
   thief: { size: 1.06, coat: [70, 66, 62], hood: [42, 40, 42], wide: 0.02 },
 };
 
@@ -109,6 +124,37 @@ export class Cast extends City {
       g.fillStyle = this.lit([128, 134, 146], x, y);
       g.fillRect(px + u * 0.31, py - u * 0.24, u * 0.19, u * 0.26);
     }
+    if (who === 'sweeper') {
+      g.strokeStyle = this.lit([136, 104, 68], x, y);
+      g.lineWidth = u * 0.05;
+      g.beginPath();
+      g.moveTo(px + u * 0.48, py - u * 0.04);
+      g.lineTo(px + u * 0.26, py - u * 1.05);
+      g.stroke();
+      g.strokeStyle = this.lit([176, 142, 86], x, y);
+      g.lineWidth = u * 0.16;
+      g.beginPath();
+      g.moveTo(px + u * 0.5, py + u * 0.04);
+      g.lineTo(px + u * 0.45, py - u * 0.2);
+      g.stroke();
+    }
+    if (who === 'tove') {
+      // The tray, on her head.
+      this.blob(px, py - u * 1.42, u * 0.44, u * 0.09, this.lit([150, 112, 74], x, y));
+      for (const k of [-0.24, 0, 0.24]) this.blob(px + u * k, py - u * 1.5, u * 0.13, u * 0.09, this.lit([206, 156, 96], x, y));
+    }
+    if (who === 'soup' || who === 'basin') {
+      // A bowl; a basin.
+      const k = who === 'basin' ? 1.5 : 1;
+      this.blob(px + u * 0.2, py - u * 0.6, u * 0.13 * k, u * 0.075 * k, this.lit([178, 172, 164], x, y));
+      this.blob(px + u * 0.2, py - u * 0.63, u * 0.1 * k, u * 0.045 * k, this.lit(who === 'basin' ? [206, 222, 232] : [214, 170, 110], x, y));
+    }
+    if (who === 'alma' || who === 'books') {
+      for (let i = 0; i < (who === 'alma' ? 4 : 1); i++) {
+        g.fillStyle = this.lit(i % 2 ? [92, 60, 54] : [74, 82, 108], x, y);
+        g.fillRect(px - u * (0.2 - (i % 2) * 0.03), py - u * (0.6 + i * 0.09), u * 0.4, u * 0.085);
+      }
+    }
     if (who === 'nils') {
       // A mallet, and nothing to hit.
       g.strokeStyle = this.lit([120, 90, 58], x, y);
@@ -135,6 +181,29 @@ export class Cast extends City {
       g.lineTo(px + u * 0.36, py - u * 1.35);
       g.stroke();
     }
+  }
+
+  /** Someone who sits: the lower half is folded away. */
+  protected seated(p: { x: number; y: number }, f: () => void): void {
+    const { g } = this;
+    const { s } = this.v;
+    const y = this.sy(p.y);
+    this.blob(this.sx(p.x), y, s * 0.36, s * 0.12, 'rgba(4,2,2,0.4)');
+    g.save();
+    g.beginPath();
+    g.rect(this.sx(p.x) - s * 2, y - s * 3, s * 4, s * 3.06);
+    g.clip();
+    g.translate(0, s * 0.27);
+    f();
+    g.restore();
+  }
+
+  /** A grey blanket round the shoulders of someone who sits. */
+  protected shawl(p: { x: number; y: number }): void {
+    const { s } = this.v;
+    const c = this.lit([150, 118, 92], p.x, p.y);
+    this.blob(this.sx(p.x), this.sy(p.y) - s * 0.3, s * 0.42, s * 0.32, c);
+    this.blob(this.sx(p.x), this.sy(p.y) - s * 0.36, s * 0.13, s * 0.22, this.lit([104, 78, 62], p.x, p.y));
   }
 
   /**

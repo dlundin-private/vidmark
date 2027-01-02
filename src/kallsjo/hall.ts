@@ -79,7 +79,7 @@ export class Hall extends Cast {
       const to = talks >= 0 && i !== talks ? { x: at(place(talks), 0).x, y: p.y + 1.6 } : hearth;
       const face = Math.atan2(to.y - p.y + 0.6, to.x - p.x);
       if (l > 0.02) this.fires.push({ x: p.x, y: p.y + 1.1, r: 0.75 * l });
-      this.seated(p, s, () => this.villager(b.who, { ...p, vx: 0, vy: 0, face }, 0, b.hollow));
+      this.seated(p, () => this.villager(b.who, { ...p, vx: 0, vy: 0, face }, 0, b.hollow));
       if (l > 0.02) this.fires.pop();
     });
     const end = at(place(e.bench.length), seat);
@@ -96,7 +96,7 @@ export class Hall extends Cast {
     this.chair(at(w / 2 + s * 1.9, h * 0.44), s);
     // She sits across from it, or by the door.
     const her = at(e.shunned ? w / 2 - Math.min(w * 0.42, s * 5) : w / 2 - s * 1.7, h * 0.44);
-    if (!e.left) this.seated(her, s, () => this.signe({ ...her, vx: 0, vy: 0, face: -0.45 }, 0, { coat: e.coat, water: false, cold: false }));
+    if (!e.left) this.seated(her, () => this.signe({ ...her, vx: 0, vy: 0, face: -0.45 }, 0, { coat: e.coat, water: false, cold: false }));
     if (e.bowl === 'hers') this.bowl(her.x + 0.62, her.y, s, true);
 
     if (e.guests) for (let i = 0; i < 4; i++) this.sleeper(at(w / 2 + (i - 1.5) * s * 1.5, h * 0.5 + (i % 2) * s * 0.22), i);
@@ -179,20 +179,6 @@ export class Hall extends Cast {
     g.beginPath();
     g.roundRect(x - s * 0.34, y - s * 1.18, s * 0.68, s * 0.17, s * 0.06);
     g.fill();
-  }
-
-  /** The lower half of someone sitting is folded away. */
-  private seated(p: Point, s: number, f: () => void): void {
-    const { g } = this;
-    const y = this.sy(p.y);
-    this.blob(this.sx(p.x), y, s * 0.36, s * 0.12, 'rgba(4,2,2,0.4)');
-    g.save();
-    g.beginPath();
-    g.rect(this.sx(p.x) - s * 2, y - s * 3, s * 4, s * 3.06);
-    g.clip();
-    g.translate(0, s * 0.27);
-    f();
-    g.restore();
   }
 
   private sleeper(p: Point, i: number): void {

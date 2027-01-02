@@ -1,10 +1,13 @@
 import { ECHO_INTERVAL_MS, MEETING_INTERVAL_MS, PERSON_IDLE_MS, PERSON_WALK_MS_PER_TILE } from '../config';
 import { LAMPS_OUT } from '../../content/data/kronvall';
-import { eveningInKronvall } from '../systems/quarters';
+import { DOORSTEP } from '../../content/data/townsfolk';
+import { came, cityDay, comeToTheCity, endChapterFive, endingOf, eveningFalls, FLAG_ARMS, FLAG_CARRIED, FLAG_DOOR, FLAG_IN, FLAG_YES, LAST_EVENING, nightInTheCity } from '../systems/kronvall';
+import { QUARTERS } from '../systems/quarters';
 import { MEETINGS } from '../../content/data/meetings';
 import type { KinAction } from '../../content/data/kin';
 import { FADED, type ThoughtAction } from '../../content/data/thought';
 import { NPCS, peopleOf, type NpcId, type SpotName } from '../../content/data/npcs';
+import { storyEnding } from '../../content/data/endings';
 import { PLACES } from '../../content/data/places';
 import type { Tile } from '../state/tile';
 import { ICE, type Body } from '../look/scene';
@@ -19,7 +22,7 @@ import { comeToThePlain, dayOf, findNames, FLAG_GUEST_FATE, helpedBy, LAST_DAY, 
 import { endField, fieldEnd, fighters, FLAG_FIGHT, theyStandThere, type FieldEnd } from '../systems/field';
 import { reachInto } from '../systems/reach';
 import { MORNINGS, FIELD_ENDS } from '../../content/data/plain';
-import { troubleDef } from '../../content/data/troubles';
+import { troubleDef, type TroubleId } from '../../content/data/troubles';
 import { damOutcome, flood, restInJarnfors, restsLeft, type DamOutcome } from '../systems/dam';
 import type { DialogueRunner } from '../systems/dialogue';
 import { castKin } from '../systems/kin';
@@ -39,7 +42,9 @@ import { goesPast, speaking } from '../systems/poles';
 import { afterVidar, FLAG_VIDAR_HOME, FLAG_WARDENS, keepDark, lanternsOut, manned, runnersGone, SLED, takesThem, wardensBeaten, wardensStand } from '../systems/wardens';
 import { isNight } from './light';
 import { aim, aimKin, aimThought, aimWant, type Aimed, type Caster, type KinAimed, type ThoughtAimed, type WantAimed, type Magic } from './magic';
-import { knotOf, Plain, type Folk } from './plain';
+import { Crowd } from './crowd';
+import { Plain, type Folk } from './plain';
+import { inKronvall, Town } from './town';
 import { footOf, onRoute, PLANKS, type Place } from './place';
 import { roads, Walkers, type Walker } from './walkers';
 import { floodSquares } from './water';
@@ -69,7 +74,7 @@ export interface Telling {
   /** She has come to another district, and another Life goes on there. */
   arrived(): void;
   /** A chapter has ended, film and all. */
-  chapterOver(chapter: 1 | 2 | 3 | 4): void;
+  chapterOver(chapter: 1 | 2 | 3 | 4 | 5): void;
   /** The morning after a night on the moor: who comes in to the hall, and who doesn't. */
   morning(): void;
   /** Somebody speaks to her without being asked: a knot to play. */
@@ -100,9 +105,11 @@ export interface Posted extends Body {
 }
 
 /** What Signe could do where she stands. */
-export type Subject = { kind: 'take'; foe: Foe; name: string } | { kind: 'talk'; who: NpcId; name: string } | { kind: 'call'; walker: Walker; name: string } | { kind: 'folk'; folk: Folk; name: string } | { kind: 'look' | 'rest' | 'ring'; thing: MapObject; name: string };
+export type Subject = { kind: 'take'; foe: Foe; name: string } | { kind: 'talk'; who: NpcId; name: string } | { kind: 'call'; walker: Walker; name: string } | { kind: 'folk'; folk: Folk; name: string } | { kind: 'held'; name: string } | { kind: 'look' | 'rest' | 'ring'; thing: MapObject; name: string };
 
 const TALK = 1.75;
+/** "The baker", in the middle of a sentence. */
+const inside = (name: string) => name.replace(/^The /, 'the ');
 const TOUCH = 1.15;
 /** Her own door is offered from where she wakes up, just outside it. */
 const DOOR = 1.7;
@@ -138,7 +145,7 @@ const LOOKS: Record<string, string> = {
   place_stranded_sled: 'Look at the sled', place_cairn: 'Look at the cairn', place_shelter: 'Look at the shelter',
   place_dam_statue: 'Look at the statue', place_gallery: 'Look in at the door', place_relief_cut: 'Look at the blocks', place_hollow_house: 'Look at the house',
   place_apprentices_hall: 'Look at the lintel', place_tithe_house: 'Look at the slate', place_drawing_table: 'Look at the table', place_tally_sticks: 'Look in the chest',
-  place_dam_crack: 'Look at the crack', weapons_east: 'Look at the trestle', weapons_west: 'Look at the trestle', burnt_coat: 'Look at the snow', tyras_hollow: 'Look at the boy', runhem_rows: 'Look at them', hall_bell: 'Look at the bell', moor_cairn: 'Look at the cairn', last_grave: 'Look at the grave', tarn_pail: 'Look at the pail', goat_bell: 'Look in the reeds', north_gate: 'Look at the gate',
+  place_winter_hall: 'Go up to the doors', place_dam_crack: 'Look at the crack', weapons_east: 'Look at the trestle', weapons_west: 'Look at the trestle', burnt_coat: 'Look at the snow', tyras_hollow: 'Look at the boy', runhem_rows: 'Look at them', hall_bell: 'Look at the bell', moor_cairn: 'Look at the cairn', last_grave: 'Look at the grave', tarn_pail: 'Look at the pail', goat_bell: 'Look in the reeds', north_gate: 'Look at the gate',
 };
 
 export class Life {
@@ -176,6 +183,10 @@ export class Life {
   private readonly driven = new Map<NpcId, { to: Tile; left: number }>();
   /** The two villages on Gråslätten, if this is where she is. */
   readonly plain: Plain | null;
+  /** Everyone in Kronvall, if this is where she is. */
+  readonly town: Town | null;
+  /** Those before the doors of the winter hall, on the third evening. */
+  crowd: Crowd | null = null;
   private lastLight = 0;
   /** Who is after her, while they are. */
   foes: Foes | null = null;
@@ -230,13 +241,15 @@ export class Life {
     );
 
     this.plain = store.state.map === 'graslatten' ? new Plain(place, { width: map.width, height: map.height, isBlocked: (x, y) => this.world.isBlockedForPeople(x, y) }, () => store.state) : null;
+    if (store.state.map === 'kronvall' && cityDay(store.state) === 0) store.update(comeToTheCity);
+    this.town = store.state.map === 'kronvall' ? new Town(place, { width: map.width, height: map.height, isBlocked: (x, y) => this.world.isBlockedForPeople(x, y) }, () => store.state, inKronvall) : null;
     this.lastLight = lightLeft(store.state);
     this.generation = store.generation;
     this.unsubscribe = store.subscribe(() => {
       if (store.generation !== this.generation) return; // a new game or a load: the page starts a new Life
       this.version++;
       this.sync();
-      this.plain?.sync();
+      this.local?.sync();
       if (A.hasFallen(store.state, store.tuningValues)) this.die();
       this.checkQuests();
     });
@@ -271,13 +284,19 @@ export class Life {
     return { x: Math.floor(this.signe.x), y: Math.floor(this.signe.y) };
   }
 
+  /** Those who stand about here and aren't in npcs.ts, or are far from home. */
+  get local(): Plain | Town | null {
+    return this.plain ?? this.town;
+  }
+
   /** One moment. `mx`, `my`: where she wants to go. `busy`: a conversation, the journal or a question is up. */
   update(dt: number, mx: number, my: number, busy = false): void {
     if (this.fallen) return;
     const { store, tell, signe: s } = this;
     if (busy) mx = my = 0;
     if (Math.hypot(mx, my) > 0.1) s.face = Math.atan2(my, mx);
-    this.place.move(s, mx, my, dt);
+    const pace = this.crowd?.pace ?? 1;
+    this.place.move(s, mx * pace, my * pace, dt);
     this.underfoot();
     const t = this.tile;
     if (t.x !== this.lastTile.x || t.y !== this.lastTile.y) {
@@ -316,12 +335,14 @@ export class Life {
     if (this.beaten) return this.beaten === 'knut' ? this.askKnut() : this.askVidar();
     this.edge(my);
     if (!busy) this.night(dt);
+    if (!busy && this.town) this.thirdEvening(dt, moving);
     this.updatePeople(dt, busy);
   }
 
   /** What she could do here: the nearest person, or a thing to look at or rest by. */
   subject(): Subject | null {
     const s = this.signe;
+    if (this.crowd && this.crowd.holding.length > 0) return { kind: 'held', name: 'They have hold of you' };
     const foe = this.foes?.helpless(s);
     if (foe) return { kind: 'take', foe, name: `Take everything${this.leaderName ? ` from ${this.leaderName}` : ''}` };
     // With staffs between them there is nobody to take by the sleeve.
@@ -334,21 +355,23 @@ export class Life {
       const d = Math.hypot(p.x - s.x, p.y - s.y);
       if (d < near) [who, near] = [p, d];
     }
-    const folk = this.foes?.hunting ? null : (this.plain?.near(s, near) ?? null);
-    if (folk) return { kind: 'folk', folk, name: `Talk to ${folk.name}` };
-    if (who) return { kind: 'talk', who: who.id, name: `Talk to ${nameOf(who.id)}` };
+    const folk = this.foes?.hunting ? null : (this.local?.near(s, near) ?? null);
+    if (folk) return { kind: 'folk', folk, name: `Talk to ${inside(folk.name)}` };
+    if (who) return { kind: 'talk', who: who.id, name: `Talk to ${inside(nameOf(who.id))}` };
     let best: MapObject | null = null;
     near = Infinity;
     for (const o of this.place.things) {
       if (!o.inspect && !(o.rest && !o.broken)) continue;
       const f = o.footprint;
+      // It is a wide hall, and the doors are in the middle of it.
+      if (o.type === 'winter-hall' && Math.abs(s.x - f.x - f.w / 2) > 1.8) continue;
       const d = Math.hypot(s.x - Math.max(f.x, Math.min(f.x + f.w, s.x)), s.y - Math.max(f.y, Math.min(f.y + f.h, s.y)));
       if (d < near && d < (o.rest && !o.broken ? DOOR : TOUCH)) [best, near] = [o, d];
     }
     if (!best) return null;
     if (best.id === HALL_BELL && canRing(this.store.state)) return { kind: 'ring', thing: best, name: 'Ring the bell' };
     return best.rest && !best.broken
-      ? { kind: 'rest', thing: best, name: best.type === 'house' ? 'Rest at home' : best.type === 'inn' ? 'Rest at the inn' : best.type === 'longhall' ? 'Rest in the hall' : best.type === 'hut' ? 'Rest in the hut' : 'Rest here' }
+      ? { kind: 'rest', thing: best, name: best.type === 'house' ? 'Rest at home' : best.type === 'inn' ? 'Rest at the inn' : best.type === 'longhall' ? 'Rest in the hall' : best.type === 'hut' ? 'Rest in the hut' : best.type === 'guest-house' ? 'Rest in the guest house' : 'Rest here' }
       : { kind: 'look', thing: best, name: LOOKS[best.inspect!] ?? (best.type === 'ranked' ? 'Look at this one' : 'Look closer') };
   }
 
@@ -403,12 +426,21 @@ export class Life {
     const quick = helpedBy(store.state, 'quick').length;
     const going = helpedBy(store.state, 'going').length;
     const fate = store.state.flags[FLAG_GUEST_FATE];
+    const domains = store.state.domains.length;
+    const wasHollow = !!f.npc && store.state.npcs[f.npc].hollowed;
+    const knew = f.npc ? (store.state.impressions[f.npc]?.length ?? 0) : 0;
     return {
-      knot: knotOf(store.state, f.id),
+      knot: this.local!.knotOf(f),
       done: () => {
         const { state } = store;
-        if (f.id !== 'guest' && helpedBy(state, 'going').length > going) {
-          const side = troubleDef(f.id).side;
+        this.newDomain(domains);
+        if (f.npc && !wasHollow && state.npcs[f.npc].hollowed) {
+          tell.sound('hollow');
+          tell.say(`Those who go past smile at you both. +${store.tuningValues.hollowingReserve} Power, once. Your Hearth will refill less from now on.`, 7000);
+        } else if (f.npc && (state.impressions[f.npc]?.length ?? 0) > knew) tell.say(`You'll remember this about ${f.name}. (Journal: People)`, 3500);
+        else if (this.town) return this.settled();
+        else if (f.id !== 'guest' && helpedBy(state, 'going').length > going) {
+          const side = troubleDef(f.id as TroubleId).side;
           tell.say(`${f.name} goes on ahead, home to ${side === 'east' ? 'Östanrad, in the east' : 'Västanrad, in the west'}.`, 6000);
         } else if (helpedBy(state, 'quick').length > quick) tell.sound('mend');
         else if (fate !== 'taken' && state.flags[FLAG_GUEST_FATE] === 'taken') tell.say(`+${store.tuningValues.guestGives} Power, once.`, 4000);
@@ -420,6 +452,10 @@ export class Life {
   /** What comes of something said or seen on Gråslätten: a name found, a part of the day gone, the field decided. */
   private settled(): void {
     const { store, tell } = this;
+    if (this.town) {
+      if (endingOf(store.state)) return this.storyEnds();
+      if (store.state.flags[FLAG_IN]) return this.beforeHer();
+    }
     if (this.plain) {
       if (namesToFind(store.state)) for (const r of store.update((s) => findNames(s))) {
         tell.sound('chime');
@@ -501,7 +537,7 @@ export class Life {
     if (chapterTwoCanEnd(state)) return 'Rest at the inn? Whatever the dam is now, there is nothing left here that needs you. In the morning the road north is open.';
     if (state.map === 'graslatten') return this.beforeDark;
     if (state.map === 'runhem') return `${walking(state).length > 0 ? 'The fire is still in. There are people out on the road, and by morning they will have got where they are going.' : isNight(state) ? 'Everyone is asleep in there. The fire is still in.' : this.canSit ? `${this.bench} In the evening they tell each other things, for as long as there is wood.` : `${this.bench} ${nightsOver(state) ? 'The three evenings are over, and the road north is open.' : 'There is one night left.'}`} Power refills when you rest, a wound heals, and what your magic has done fades.`;
-    if (state.map === 'kronvall') return 'There is a bed, and somebody has just made it. Sleep until morning? Power refills when you rest, a wound heals, and what your magic has done fades.';
+    if (state.map === 'kronvall') return `There is a bed, and somebody has just made it. ${cityDay(state) >= LAST_EVENING ? 'This is the third evening. She has asked you to come up tonight. Lie down all the same?' : 'Sleep until morning?'} Power refills when you rest, a wound heals, and what your magic has done fades.`;
     return `Rest ${state.map === 'kallsjo' ? 'by the fire' : 'at the inn'}? Power refills, a wound heals, and what your magic has done fades.`;
   }
 
@@ -519,7 +555,7 @@ export class Life {
   /** How Runhem's hall takes her in: word of her came before she did, and so did those who lost their homes. */
   private get bench(): string {
     const { chapters, flags } = this.store.state;
-    const room = chapters.some((c) => c.chapter < 3 && c.villageKnew) ? 'There is room on the bench by the fire. There is more of it when you have sat down.' : 'There is a bench by the fire, and somebody moves up to make room.';
+    const room = chapters.some((c) => 'villageKnew' in c && c.villageKnew) ? 'There is room on the bench by the fire. There is more of it when you have sat down.' : 'There is a bench by the fire, and somebody moves up to make room.';
     return flags.dam_outcome === 'broken' ? `${room} People from Järnfors lie along the walls.` : room;
   }
 
@@ -531,6 +567,7 @@ export class Life {
     // Asleep with them still up on the crest: that is letting them.
     if (this.foes?.kind === 'thief' && this.foes.hunting) return this.letThem(true);
     if (store.state.map === 'graslatten' && dayOf(store.state) < LAST_DAY) return this.sleepOnThePlain();
+    if (this.town) return this.sleepInTheCity();
     if (theyStandThere(store.state)) {
       store.update((s, t) => {
         A.restAtHome(s, t);
@@ -562,7 +599,6 @@ export class Life {
       if (until === 'night') this.theyWalk();
       this.toBed();
     } else store.update(A.restAtHome);
-    const gone = store.update(eveningInKronvall);
     const night = store.update((s, t) => restInJarnfors(s, t));
     this.save();
     store.saveRestPoint();
@@ -573,13 +609,169 @@ export class Life {
     if (night) return this.damNight(night);
     if (walked) return tell.morning();
     if (due) return this.wakes();
-    if (gone) return tell.say(`${LAMPS_OUT[gone]} You will remember this.`, 8000);
     if (until === 'night') return tell.say('You wake, and it is dark. The door stands open. Outside, the poles go north.', 6000);
     const power = store.state.power;
     const rested = A.echoCount(store.state) > 0
       ? `You rest by the fire, but other lives crowd in around it. Power refills to ${power}. You will remember this.`
       : 'You rest by the fire. Power restored. You will remember this.';
     tell.say(rested, 5000);
+  }
+
+  // --- Kronvall ---------------------------------------------------------------------------------------
+
+  /** A night in the guest house. On the second evening somebody has a question first; on the third, it is the last time it is asked. */
+  private sleepInTheCity(): void {
+    const { store, tell } = this;
+    const day = cityDay(store.state);
+    this.crowd = null;
+    if (day >= LAST_EVENING) return tell.hear('last_asking', () => this.settled());
+    if (day === LAST_EVENING - 1 && !store.state.flags.maren_asked) {
+      const domains = store.state.domains.length;
+      return tell.hear('maren_asks', () => {
+        this.newDomain(domains);
+        this.save();
+        tell.ask('', 'It is quiet in the house. Through the window you can see how far down the lamps go.', [
+          { label: 'Sleep', main: true, run: () => this.sleepInTheCity() },
+          { label: 'Stay up a while', run: () => undefined },
+        ]);
+      });
+    }
+    store.update((st, t) => {
+      A.restAtHome(st, t);
+      nightInTheCity(st);
+    });
+    this.toDoorstep();
+    this.town!.settle();
+    this.save();
+    store.saveRestPoint();
+    const some = day === 1 && came(store.state).length > 0 ? ' And there are people down by the gate who didn\'t use to be there. They look cold. You know them.' : '';
+    tell.announce(day === 1 ? 'The second day' : 'The third day', `${LAMPS_OUT[QUARTERS[day - 1]!]}${some}`);
+  }
+
+  /** Outside the guest house. */
+  private toDoorstep(): void {
+    const { signe: s } = this;
+    Object.assign(s, { x: DOORSTEP[0], y: DOORSTEP[1], vx: 0, vy: 0 });
+    this.safe = { x: s.x, y: s.y };
+    this.lastTile = this.tile;
+  }
+
+  /** On the third evening: she starts up the last steps, and there are people before the doors. */
+  private thirdEvening(dt: number, walks: boolean): void {
+    const { store, tell, signe: s } = this;
+    const { state } = store;
+    if (cityDay(state) < LAST_EVENING || endingOf(state)) return;
+    if (s.y < 27 && store.update(eveningFalls)) {
+      tell.say('Behind you it gets dark. The lamps have gone out in the ledger houses, all of them at once. There are only the top streets left.', 7000);
+      tell.sound('fall');
+      this.save();
+    }
+    const hall = this.place.things.find((o) => o.type === 'winter-hall')!.footprint;
+    const door = { x: hall.x + hall.w / 2, y: hall.y + hall.h };
+    if (!this.crowd) {
+      if (s.y > door.y + 7.5) return;
+      const yes = !!state.flags[FLAG_YES];
+      this.crowd = new Crowd(door, () => store.tuningValues, yes);
+      tell.say(yes ? 'They are standing before the doors, all those who are still on their feet. When they see you, they make room. They are so glad.' : 'They are standing before the doors, all those who are still on their feet. They come toward you with their hands out. You look so tired, they say.', 6000);
+      return;
+    }
+    if (s.y > door.y + 10) {
+      this.crowd = null;
+      return;
+    }
+    const was = this.crowd.holding.length;
+    const heard = this.crowd.heard;
+    this.crowd.update(dt, s, walks);
+    if (this.crowd.heard && !heard) tell.say('They have heard it, all of them. They stand there with their hands at their sides, and nobody is in the way.', 5000);
+    if (this.crowd.carries) return this.carried();
+    // The first time anyone takes hold of her, she is asked what she does about it.
+    if (was === 0 && this.crowd.holding.length > 0 && !state.flags.kron_held) {
+      store.update((st) => A.setFlag(st, 'kron_held', true));
+      this.held();
+    }
+  }
+
+  /** Somebody has hold of her sleeves. */
+  held(): void {
+    const { crowd, store, tell } = this;
+    if (!crowd) return;
+    this.stop();
+    const t = store.tuningValues;
+    const power = A.availablePower(store.state) >= t.tearCost;
+    tell.ask('', `${crowd.holding.length > 1 ? 'They have hold of your sleeves' : 'Somebody has hold of your sleeve'}. There is nothing unkind in it. "You need to sleep," they say. "Come. You can go up tomorrow."`, [
+      { label: 'Stand still, and say what you want', main: true, run: () => {
+        crowd.speak();
+        tell.say('You stand still. "I want to talk to her," you say. "I don\'t want to sleep. I want to go in." You say it again. One of them lets go. (Keep still)', 7000);
+      } },
+      ...(power ? [{ label: `Tear yourself loose (${t.tearCost} Power)`, run: () => this.tearLoose() }] : []),
+      { label: 'Go with them', run: () => this.carried() },
+    ]);
+  }
+
+  /** Craft, on her own coat: it is hard as a board for as long as it takes, and there are fingers in it. */
+  private tearLoose(): void {
+    const { crowd, store, tell, signe: s } = this;
+    const t = store.tuningValues;
+    if (!crowd || crowd.holding.length === 0) return;
+    const arms = Math.min(crowd.holding.length, t.tearHurts);
+    store.update((st) => {
+      if (!A.spendPower(st, t.tearCost)) return;
+      st.flags[FLAG_ARMS] = Number(st.flags[FLAG_ARMS] ?? 0) + arms;
+    });
+    crowd.tear(s);
+    tell.sound('hit');
+    tell.say(`You make your coat hard, all at once, with their fingers in it. Something gives. ${arms === 1 ? 'One of them stands there holding an arm' : 'Two of them stand there, each holding an arm'}, and looks at you, and wonders if you have hurt yourself.`, 6000);
+  }
+
+  /** Back to bed. They are very careful with her. */
+  private carried(): void {
+    const { store, tell } = this;
+    this.crowd = null;
+    this.stop();
+    const times = Number(store.state.flags[FLAG_CARRIED] ?? 0) + 1;
+    store.update((s) => A.setFlag(s, FLAG_CARRIED, times));
+    this.toDoorstep();
+    if (times >= store.tuningValues.crowdCarries) return tell.hear('last_asking', () => this.settled());
+    this.save();
+    tell.announce('Back to bed', times === 1 ? 'Your feet don\'t touch the ground. They carry you all the way down through the dark streets, and nobody stumbles. They take off your shoes, and put them side by side. Then they go back up.' : 'They carry you down once more. This time somebody sits with you for a while, and holds your hand. There are fewer lamps now.');
+  }
+
+  /** She is inside. */
+  private beforeHer(): void {
+    const { store, tell, crowd } = this;
+    if (!store.state.flags[FLAG_DOOR]) {
+      const arms = Number(store.state.flags[FLAG_ARMS] ?? 0);
+      const how = store.state.flags[FLAG_YES] ? 'yes' : arms > 0 ? 'force' : crowd?.heard ? 'patience' : null;
+      if (how) store.update((s) => A.setFlag(s, FLAG_DOOR, how));
+    }
+    this.crowd = null;
+    const domains = store.state.domains.length;
+    tell.hear('last_meeting', () => {
+      this.newDomain(domains);
+      this.settled();
+    });
+  }
+
+  /** It has ended, one way or another. */
+  private storyEnds(): void {
+    const { store } = this;
+    if (store.state.chapter > 5) return;
+    store.update((s) => endChapterFive(s));
+    this.save();
+    store.saveRestPoint();
+    this.tellTheEnd();
+  }
+
+  private tellTheEnd(): void {
+    const { store, tell } = this;
+    const record = store.state.chapters.find((c) => c.chapter === 5)!;
+    tell.film(storyEnding(store.state, record), () => tell.chapterOver(5));
+  }
+
+  /** The page was closed before the throne, or in the middle of how it ended: from there. */
+  takeUp(): void {
+    if (this.store.state.chapter > 5) this.tellTheEnd();
+    else this.settled();
   }
 
   // --- Gråslätten -------------------------------------------------------------------------------------
@@ -858,6 +1050,7 @@ export class Life {
       // Two days on the road: she comes back to Runhem by daylight, and nobody is still walking.
       endNight(s);
       if (map === 'graslatten') comeToThePlain(s, t);
+      if (map === 'kronvall') comeToTheCity(s);
     });
     this.store.save();
     this.tell.arrived();
@@ -1735,7 +1928,7 @@ export class Life {
       if (d.left <= 0) this.movesAt = -1;
     }
     if (this.version !== this.movesAt) this.applyMoves();
-    this.plain?.update(dt, this.signe);
+    this.local?.update(dt, this.signe);
     this.followPeople(dt);
     this.updateEchoes(dt, busy);
   }
@@ -1769,7 +1962,7 @@ export class Life {
       else if (!p.hollow && close < 4) p.face = Math.atan2(s.y - p.y, s.x - p.x);
     }
     const posted = !this.foes && wardensStand(state) && manned(state) ? this.posted : [];
-    this.place.people = [...this.people.filter((p) => !this.away(p.id)), ...posted, ...(this.walkers?.all ?? []), ...(this.foes?.kind === 'villager' ? [] : (this.plain?.folk ?? []))];
+    this.place.people = [...this.people.filter((p) => !this.away(p.id)), ...posted, ...(this.walkers?.all ?? []), ...(this.foes?.kind === 'villager' ? [] : (this.local?.folk ?? []))];
   }
 
   /** The world changed: people whose spot moves with it (the hermit to the fire, Lilja and Olle onto the open road). */

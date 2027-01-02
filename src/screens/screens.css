@@ -23,6 +23,7 @@
 .dlg-choices { display: grid; gap: 8px; cursor: default; }
 .dlg-text + .dlg-choices { margin-top: 14px; }
 .dlg button.dlg-choice { padding: 12px 16px; border-radius: 14px; text-align: left; font-size: 17px; }
+.dlg button.dlg-choice.dim { opacity: 0.55; font-style: italic; }
 .dlg-key { font-weight: 500; color: var(--dim); }
 @media (hover: none) { .dlg-key { display: none; } }
 @media (max-height: 420px) { .dlg-box { font-size: 18px; padding: 12px 18px; } }

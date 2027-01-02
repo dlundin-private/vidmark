@@ -57,6 +57,8 @@ const MIGRATIONS: Record<number, (state: Record<string, unknown>) => Record<stri
   },
   // 10: the people of Gråslätten.
   9: withEveryone,
+  // 11: Alma, in Kronvall.
+  10: withEveryone,
 };
 
 export function serialize(state: GameState, now = new Date()): string {

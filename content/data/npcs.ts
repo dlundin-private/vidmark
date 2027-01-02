@@ -9,7 +9,9 @@ export type NpcId =
   // Runhem (chapter 3, docs/chapter-3-runhem.md).
   | 'ylva' | 'ragna' | 'eskil' | 'sten' | 'hedda' | 'nils' | 'vidar'
   // Gråslätten (chapter 4, docs/chapter-4-graslatten.md).
-  | 'ansgar' | 'jon' | 'marta' | 'elof' | 'gunnel' | 'birger' | 'tyra';
+  | 'ansgar' | 'jon' | 'marta' | 'elof' | 'gunnel' | 'birger' | 'tyra'
+  // Kronvall (chapter 5, docs/chapter-5-kronvall.md). Everyone else there has given what they had.
+  | 'alma';
 
 export interface NpcDef {
   id: NpcId;
@@ -110,6 +112,9 @@ export const NPCS: readonly NpcDef[] = [
   { id: 'gunnel', map: 'graslatten', name: 'Gunnel', role: 'Speaks for Östanrad', domain: 'craft', offering: "Her father's hand over hers, on a wet sponge, on a stranger's face", wander: { radius: 2 }, moves: [inTheRows('gunnel', 'row2'), { when: onTheField, to: 'gunnel-field', radius: 0 }] },
   { id: 'birger', map: 'graslatten', name: 'Birger', role: 'Speaks for Västanrad', domain: 'craft', offering: 'The first winter coat he sewed for the man in the middle row, and how it was too big', wander: { radius: 2 }, moves: [inTheRows('birger', 'row3'), { when: onTheField, to: 'birger-field', radius: 0 }] },
   { id: 'tyra', map: 'graslatten', name: 'Tyra', role: 'Seven, and has just been given a Hollow of her own', domain: 'kin', offering: 'The morning she was given him, and that he was exactly as tall as she was', wander: { radius: 1 }, moves: [inTheRows('tyra', 'row4')] },
+
+  // In Kronvall: the one who hasn't given yet. She is not placed by the map but by src/kallsjo/town.ts.
+  { id: 'alma', map: 'kronvall', name: 'Alma', role: 'Came to give everything, and has changed her mind', domain: 'kin', offering: 'A boy of four, furious, because his mitten is wet', wander: { radius: 0 } },
 ];
 
 /** The people who live on a map. */

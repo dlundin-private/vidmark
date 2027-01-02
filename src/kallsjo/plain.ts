@@ -14,13 +14,23 @@ import type { Place } from './place';
 // content/data/npcs.ts, since nothing can be taken from them. No DOM in here.
 
 export interface Folk extends Body {
-  id: TroubleId | 'guest';
+  /** One of those with some trouble, or 'guest'; in Kronvall, whoever it is (town.ts). */
+  id: string;
   /** What the drawing goes by; Lilja has a look of her own. */
   look: Villager | FolkLook | 'lilja';
   name: string;
   face: number;
   stride: number;
-  hollow: false;
+  hollow: boolean;
+  /** On the ground, where they stood; with something round their shoulders. */
+  sits?: boolean;
+  blanket?: boolean;
+  /** Out in the water (Kallsjö in spring). */
+  swims?: boolean;
+  /** Somebody things can be taken from. */
+  npc?: NpcId;
+  /** On their way off the map. */
+  leaves?: boolean;
   /** What is left of the way, if they are walking somewhere. */
   way: { x: number; y: number }[];
 }
@@ -30,8 +40,9 @@ type Spot = { x: number; y: number };
 const PACE = 3.4;
 
 /** What there is to say to somebody now, as a knot (with its words after it). */
-export function knotOf(s: Readonly<GameState>, id: Folk['id']): string {
-  if (id === 'guest') return 'guest';
+export function knotOf(s: Readonly<GameState>, who: string): string {
+  if (who === 'guest') return 'guest';
+  const id = who as TroubleId;
   const help = helpOf(s, id);
   if (theyStandThere(s)) return `on_the_line:${id}`;
   if (help === null) return `trouble_${id}`;
@@ -52,6 +63,10 @@ export class Plain {
   ) {
     this.spots = place.map.numbers;
     this.settle();
+  }
+
+  knotOf(f: Folk): string {
+    return knotOf(this.state(), f.id);
   }
 
   private spot(name: string): Spot {

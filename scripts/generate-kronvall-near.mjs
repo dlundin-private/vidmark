@@ -65,7 +65,7 @@ function put(id, type, x, y, w = 1, h = 1, more = {}) {
   objects.push({ id, name: type, type, x: x * T, y: y * T, width: w * T, height: h * T, rotation: 0, visible: true, ...(properties.length ? { properties } : {}) });
 }
 
-put(1, 'winter-hall', 21, 5, 15, 4);
+put(1, 'winter-hall', 21, 5, 15, 4, { inspect: 'place_winter_hall' });
 put(2, 'guest-house', 22, ROW.soup - 2, 4, 2, { rest: true });
 put(3, 'soup-kettle', 31, ROW.soup + 1);
 put(4, 'children-house', 10, ROW.children - 2, 7, 2);

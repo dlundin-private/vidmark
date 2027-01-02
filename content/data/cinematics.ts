@@ -7,7 +7,7 @@ import { NPCS, type NpcId } from './npcs';
 // the magic away (Daniel); the end reflects what she did in chapter 1.
 // ALL TEXT IS A FIRST DRAFT by Claude, for Daniel to rewrite.
 
-export type Picture = 'nightLake' | 'village' | 'girlOnIce' | 'coatByDoor' | 'waking' | 'dawnRoad' | 'emptyBed' | 'ledger' | 'warmPoint' | 'northPass' | 'gorgeDam' | 'damHolds' | 'damGone' | 'moorHall' | 'hallLeft' | 'polesGoing' | 'greyPlain' | 'theRows' | 'theField' | 'hutFire' | 'mitten' | 'kronvall';
+export type Picture = 'nightLake' | 'village' | 'girlOnIce' | 'coatByDoor' | 'waking' | 'dawnRoad' | 'emptyBed' | 'ledger' | 'warmPoint' | 'northPass' | 'gorgeDam' | 'damHolds' | 'damGone' | 'moorHall' | 'hallLeft' | 'polesGoing' | 'greyPlain' | 'theRows' | 'theField' | 'hutFire' | 'mitten' | 'kronvall' | 'throne' | 'kronStreet' | 'nets' | 'barley' | 'rowsAwake' | 'bedtime';
 
 export interface Beat {
   picture: Picture;
@@ -19,6 +19,12 @@ export interface Beat {
   hall?: HallLeft;
   /** For `theField`: how she left it. */
   field?: ChapterFourRecord['field'];
+  /** For `kronStreet` and `throne`: how much light there is, 0..1. */
+  lamps?: number;
+  /** For `throne`: who is in the chair. */
+  sits?: 'nobody' | 'asleep' | 'signe';
+  /** It goes on by itself after so many seconds. */
+  secs?: number;
   /** For `hutFire`: who sits there. */
   fire?: { ansgar: 'himself' | 'hollow'; guest: boolean };
 }

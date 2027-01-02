@@ -161,6 +161,29 @@ export const DEFAULT_TUNING = {
   fieldFighters: 6,
   fieldFewest: 3,
 
+  // --- Three evenings in Kronvall (chapter 5; drafts) ---
+  /** Power for waking somebody who has sat down, until the next night. */
+  wakeCost: 1,
+  /** How many stand in her way at the doors, how many have to have hold of her to carry her off, and how often before the evening is over. */
+  crowdCount: 10,
+  crowdHolds: 5,
+  crowdCarries: 3,
+  /** How fast they come (squares a second), and how near they must be to take hold. */
+  crowdSpeed: 2.3,
+  crowdReach: 0.8,
+  /** How much each of them slows her down. */
+  crowdSlows: 0.55,
+  /** Seconds before the next one lets go, while she stands still and says what she wants. */
+  crowdListens: 1.1,
+  /** Tearing loose: Power, how many get hurt, and for how long the others stand there. */
+  tearCost: 1,
+  tearHurts: 2,
+  tearStun: 2.6,
+  /** Good answers before Maren listens; people emptied that are many; places that must trust her, to share. */
+  answersNeeded: 2,
+  manyEmptied: 5,
+  sharePlaces: 3,
+
   // --- Magic aimed by hand, and fights as they happen (docs/new-look.md, step 4) ---
   /** How far she reaches with Craft, in squares, and with the Range modifier. */
   reach: 5.5,

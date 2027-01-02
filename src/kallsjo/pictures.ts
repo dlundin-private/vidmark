@@ -29,6 +29,8 @@ export class Pictures extends Cast {
   private fires: Fire[] = [];
   /** She still has the red coat. */
   coated = true;
+  /** How much light there is left in Kronvall. */
+  lamps = 1;
   /** How the field on Gråslätten was left, and who sits by the fire there. */
   field: NonNullable<Beat['field']> = 'held';
   byFire: NonNullable<Beat['fire']> = { ansgar: 'himself', guest: false };
@@ -47,7 +49,7 @@ export class Pictures extends Cast {
     g.translate(w / 2, h * 0.45);
     g.scale(zoom, zoom);
     g.translate(-w / 2, -h * 0.45);
-    if (picture !== 'hallLeft') this[picture](dt); // the hall draws itself (hall.ts)
+    if (picture !== 'hallLeft' && picture !== 'throne') this[picture](dt); // the halls draw themselves (hall.ts, throne.ts)
     g.restore();
     const foot = g.createLinearGradient(0, h * 0.56, 0, h);
     foot.addColorStop(0, 'rgba(3,6,11,0)');
@@ -955,5 +957,142 @@ export class Pictures extends Cast {
     this.halo(w / 2, y, u * 5, [206, 208, 212], 0.35);
     const walk = 1 - Math.exp(-t / 20);
     this.near(w / 2, h * (0.6 - 0.05 * walk), 1.15 - 0.2 * walk, (x, wy) => this.signe(this.facing(x, wy, -Math.PI / 2, 0, -2), t * 5, { coat: this.coated, water: false, cold: false }));
+  }
+
+  // --- The end of the story ----------------------------------------------------------------------
+
+  /** One of Kronvall's streets, going up. `lamps`: how much of it is lit. */
+  protected kronStreet(dt: number): void {
+    const { w, h, u, lamps } = this;
+    this.sky = [0.5 + 0.14 * lamps, 0.6 + 0.1 * lamps, 0.84, 0.22 + 0.25 * lamps];
+    const top = h * 0.2;
+    this.wash([14, 19, 34], [52 + 26 * lamps, 62 + 18 * lamps, 92], 0, top + u);
+    this.stars(40, h * 0.18);
+    this.wash([58 + 40 * lamps, 68 + 34 * lamps, 96 + 12 * lamps], [34, 42, 64], top + u * 0.4, h * 1.05);
+    const r = dice(77);
+    const rows = 7;
+    for (let i = 0; i < rows; i++) {
+      const k = (i / (rows - 1)) ** 1.5;
+      const y = top + u * 0.9 + k * h * 0.36;
+      const size = 0.34 + k * 0.95;
+      // The lowest streets go dark first.
+      const row = (rows - 1 - i) / rows;
+      for (const side of [-1, 1]) for (let n = 0; n < 4; n++) {
+        const x = w / 2 + side * u * (0.55 + k * 1.5 + (n + 0.5) * size * 3.1);
+        const on = lamps >= 1 || r() * 0.5 + row * 0.5 > 1 - lamps;
+        if (x < -u * 3 || x > w + u * 3) continue;
+        this.near(x, y, size, (px, py) => this.drawTownHouse(px, py, 1.45, i * 9 + n + (side > 0 ? 4 : 0), on, 'home'));
+        if (on) this.halo(x, y - u * size * 0.6, u * size * 2, [255, 196, 116], 0.1);
+      }
+      for (const side of [-1, 1]) {
+        const on = lamps >= 1 || row * 0.8 + 0.2 > 1 - lamps;
+        const x = w / 2 + side * u * (0.42 + k * 1.15);
+        if (on) this.halo(x, y - u * size * 1.2, u * size * 2.2, [255, 206, 130], 0.3);
+        this.near(x, y + u * 0.1, size, (px, py) => this.drawStreetLamp(px, py, on));
+      }
+    }
+    this.drawSnow(dt, 0.03);
+  }
+
+  /** More fish than anyone could eat. */
+  protected nets(dt: number): void {
+    const { g, w, h, u, t } = this;
+    this.sky = DAWN;
+    const y = h * 0.3;
+    this.wash([96, 120, 168], [250, 214, 180], 0, y);
+    this.halo(w * 0.6, y, u * 5, [255, 226, 180], 0.55);
+    this.ridge(y, u * 1.5, 21, [126, 132, 168], [240, 222, 218]);
+    this.lake(y, [232, 214, 210], [134, 166, 194], [255, 246, 240]);
+    const r = dice(5);
+    for (const [dx, dy, s] of [[-2.6, 0.42, 0.9], [2.5, 0.44, 0.95], [0, 0.5, 1.35], [-3.6, 0.57, 1.5], [3.7, 0.58, 1.5]] as const) {
+      this.near(w / 2 + dx * u, h * dy, s, (x, wy) => this.drawRack(x, wy, true));
+      // They hang in rows, and every one of them is the same length.
+      for (let i = 0; i < 15; i++) {
+        const fx = w / 2 + dx * u + ((i % 5) - 2) * u * s * 0.3;
+        const fy = h * dy - u * s * (1.05 - Math.floor(i / 5) * 0.32);
+        g.save();
+        g.translate(fx, fy);
+        g.rotate(1.35 + Math.sin(t * 1.4 + i) * 0.06 + (r() - 0.5) * 0.1);
+        this.blob(0, 0, u * s * 0.15, u * s * 0.05, '#c9d6de');
+        this.blob(u * s * 0.05, u * s * 0.01, u * s * 0.1, u * s * 0.025, '#8296a8');
+        g.restore();
+      }
+    }
+    this.drawSnow(dt, 0.02);
+  }
+
+  protected barley(): void {
+    const { g, w, h, u, t } = this;
+    this.sky = DAY;
+    const y = h * 0.3;
+    this.wash([120, 156, 200], [226, 230, 222], 0, y);
+    this.wash([216, 184, 104], [166, 126, 56], y, h * 1.05);
+    for (let row = 0; row < 13; row++) {
+      const k = (row / 12) ** 1.7;
+      const ry = y + u * 0.15 + k * h * 0.34;
+      const tall = u * (0.14 + k * 0.85);
+      const gap = tall * 0.36;
+      g.strokeStyle = `rgb(${222 - k * 34},${186 - k * 42},${104 - k * 34})`;
+      g.lineWidth = Math.max(1, tall * 0.055);
+      g.beginPath();
+      for (let x = (row % 2) * gap * 0.5 - gap; x < w + gap; x += gap) {
+        // All of it leans the same way.
+        const lean = tall * (0.16 + 0.07 * Math.sin(t * 1.1 - row * 0.4));
+        g.moveTo(x, ry + tall * 0.4);
+        g.quadraticCurveTo(x, ry - tall * 0.3, x + lean, ry - tall * 0.6);
+      }
+      g.stroke();
+      g.fillStyle = `rgb(${240 - k * 26},${208 - k * 34},${132 - k * 34})`;
+      for (let x = (row % 2) * gap * 0.5 - gap; x < w + gap; x += gap) {
+        const lean = tall * (0.16 + 0.07 * Math.sin(t * 1.1 - row * 0.4));
+        g.fillRect(x + lean - tall * 0.035, ry - tall * 0.78, tall * 0.07, tall * 0.24);
+      }
+    }
+  }
+
+  /** The morning after they woke. They have sat down, and are talking. */
+  protected rowsAwake(): void {
+    const { w, h, u } = this;
+    const y = this.grey(0.1);
+    this.sky = DAWN;
+    this.halo(w * 0.62, y, u * 6, [255, 222, 180], 0.55);
+    const r = dice(13);
+    const looks = ['ansgar', 'kron-c', 'gerda', 'sten', 'kron-c', 'west-b'] as const;
+    for (let row = 0; row < 5; row++) {
+      const k = (row / 4) ** 1.4;
+      const size = 0.4 + k * 0.62;
+      for (let x = -u + r() * u; x < w + u; x += u * size * (1.7 + r() * 0.9)) {
+        if (row === 2 && Math.abs(x - w * 0.5) < u * 1.2) continue;
+        const who = looks[Math.floor(r() * looks.length)]!;
+        const face = Math.floor(r() * 2) ? 0.3 : 2.8;
+        this.near(x, y + u * 0.7 + k * h * 0.25, size, (px, py) => {
+          const b = this.facing(px, py, face);
+          this.seated(b, () => this.villager(who, b, 0, false, true));
+        });
+      }
+    }
+    // One of them still stands.
+    this.near(w * 0.5, y + u * 0.7 + 0.38 * h * 0.25, 0.72, (px, py) => this.drawRanked(px, py, 3, 1));
+  }
+
+  /** A bed in Kallsjö, and somebody on the edge of it. */
+  protected bedtime(): void {
+    const { g, w, h, u, t } = this;
+    const floor = this.room(0.42 + 0.03 * Math.sin(t * 3.1));
+    this.pane(w * 0.5 + u * 2.4, h * 0.2, u * 1.5, [62, 84, 130]);
+    const x = w * 0.5 - u * 0.8;
+    this.bed(x, floor + u * 0.8, false);
+    // Her head on the pillow: a girl like any other.
+    this.blob(x - u * 1.2, floor - u * 0.36, u * 0.27, u * 0.24, '#8a5f3c');
+    this.blob(x - u * 1.17, floor - u * 0.32, u * 0.2, u * 0.19, '#e2b996');
+    for (const dx of [-0.07, 0.07]) this.blob(x + u * (dx - 1.16), floor - u * 0.34, u * 0.022, u * 0.03, '#2a1c18');
+    this.near(x + u * 0.8, floor + u * 0.75, 2.5, (px, py) => {
+      const b = this.facing(px, py, Math.PI - 0.5);
+      this.seated(b, () => this.villager('sten', b, 0, false, true));
+    });
+    // A lamp on the floor.
+    this.halo(w * 0.5 + u * 2.4, floor + u * 0.5, u * 3.4, [255, 180, 96], 0.4);
+    g.fillStyle = '#ffdc9a';
+    g.fillRect(w * 0.5 + u * 2.3, floor + u * 0.3, u * 0.2, u * 0.34);
   }
 }

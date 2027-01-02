@@ -30,6 +30,8 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
   /** What she says on the last morning, and to whoever speaks through the last who walks. */
   const mornings: string[] = [];
   const replies: string[] = [];
+  /** What she does before the throne: whether she answers, and how she wants it to end. What could be chosen is kept. */
+  const throne = { silent: false, ending: 'Walk away', offered: [] as string[], answered: [] as string[] };
   /** What has been said to her without her asking. */
   const heard: string[] = [];
   const tell: Telling = {
@@ -56,7 +58,8 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     morning: () => converse('morning', mornings.splice(0), undefined, ''),
     hear: (knot, then) => {
       heard.push(knot);
-      converse(knot, knot === 'ansgar_evening' ? [] : replies.splice(0), then, knot === 'the_field' ? 'Wait' : '');
+      if (knot === 'last_meeting') return meet(then);
+      converse(knot, knot === 'ansgar_evening' ? [] : replies.splice(0), then, { the_field: 'Wait', maren_asks: 'Say nothing', last_asking: 'Turn to the wall' }[knot] ?? '');
     },
     died: () => void told.push('died'),
   };
@@ -80,7 +83,7 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     const cols = place.w / STEP;
     const knows = !!store.state.flags.knows_safe_route;
     const ok = (px: number, py: number) => {
-      if (!place.isFree(px, py) || life.people.some((p) => Math.hypot(p.x - px, p.y - py) < 0.7)) return false;
+      if (!place.isFree(px, py) || [...life.people, ...(life.town?.folk ?? [])].some((p) => Math.hypot(p.x - px, p.y - py) < 0.7)) return false;
       // Her feet stray a little from the line: keep that far from ice that breaks.
       return [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([dx, dy]) => !life.world.isDangerousIce(Math.floor(px + dx!), Math.floor(py + dy!), true)) || (knows && Math.abs(px - 48.5) < 0.9);
     };
@@ -132,25 +135,73 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     const runner = new DialogueRunner(storyJson, store);
     const queue = [...picks];
     runner.start(knot);
-    for (let step = runner.next(); step.kind !== 'end'; step = runner.next()) {
+    for (let step = runner.next(), n = 0; step.kind !== 'end'; step = runner.next()) {
+      if (n++ > 400) throw new Error(`${knot} never ends`);
       if (step.kind !== 'choices') continue;
       const want = queue.shift() ?? otherwise;
-      const i = step.options.findIndex((o) => o.includes(want));
+      // Nothing in particular: the last thing offered is the way out of it.
+      const i = want === 'the way out' ? step.options.length - 1 : step.options.findIndex((o) => o.includes(want));
       if (i < 0) throw new Error(`No "${want}" in ${step.options.join(' | ')}`);
       runner.choose(i);
     }
     if (queue.length > 0) throw new Error(`Never offered: ${queue.join(', ')}`);
     done();
   }
+  /** The last meeting: she answers with whatever she has, and then says what she wants. */
+  function meet(done: () => void = () => life.save()): void {
+    const runner = new DialogueRunner(storyJson, store);
+    runner.start('last_meeting');
+    for (let step = runner.next(), n = 0; step.kind !== 'end'; step = runner.next()) {
+      if (n++ > 400) throw new Error('The last meeting never ends');
+      if (step.kind !== 'choices') continue;
+      const { options } = step;
+      let i = 0;
+      if (options.includes('Walk away')) {
+        throne.offered = options;
+        i = options.findIndex((o) => o.includes(throne.ending));
+        if (i < 0) throw new Error(`No "${throne.ending}" in ${options.join(' | ')}`);
+      } else if (options.includes('Say nothing')) {
+        if (throne.silent) i = options.indexOf('Say nothing');
+        if (options[i] !== 'Say nothing') throne.answered.push(options[i]!);
+      }
+      runner.choose(i);
+    }
+    done();
+  }
   const outcome = (id: string) => questStatuses(store.state).find((q) => q.def.id === id)!.outcome?.id ?? null;
   return {
     get place() { return place; }, answers, mornings, replies, store, told, spoken, films, walkTo, wait, talk, converse, outcome,
-    heard,
+    heard, throne,
+    /** Up through the city to the doors, and what she does when they take hold of her. Stops when she is in, or back in bed. */
+    toTheDoors(how: 'stand' | 'tear' | 'go'): void {
+      const label = { stand: 'Stand still', tear: 'Tear yourself', go: 'Go with them' }[how];
+      if (!walkTo(28.5, 17.6, 0.5)) throw new Error('No way up to the doors');
+      const before = heard.length;
+      const carried = Number(store.state.flags.kron_carried ?? 0);
+      for (let n = 0; n < 4000; n++) {
+        if (heard.length > before || Number(store.state.flags.kron_carried ?? 0) > carried) return;
+        const s = life.subject();
+        answers.splice(0);
+        if (s?.kind === 'held' && !life.crowd!.listening) {
+          answers.push(label);
+          life.held();
+          continue;
+        }
+        answers.push(label);
+        if (s?.kind === 'look' && s.thing.inspect === 'place_winter_hall') {
+          answers.splice(0);
+          return converse('place_winter_hall', ['Go in'], life.lookAt());
+        }
+        if (life.crowd?.listening && !life.crowd.heard) life.update(DT, 0, 0);
+        else life.update(DT, 28.5 - life.signe.x, 5 - life.signe.y);
+      }
+      throw new Error(`Never got to the doors: ${JSON.stringify(life.signe)} ${JSON.stringify(life.subject()?.name)}`);
+    },
     get life() { return life; },
     /** Walks up to one of those with some trouble, or whoever walked here, and talks. */
     folk(id: Folk['id'], picks: string[]): void {
       for (let tries = 0; ; tries++) {
-        const f = life.plain!.folk.find((q) => q.id === id);
+        const f = life.local!.folk.find((q) => q.id === id);
         if (!f) throw new Error(`${id} is not here`);
         while (f.way.length > 0) wait(1);
         walkTo(f.x, f.y, tries % 2 ? 1.4 : 1);
@@ -212,7 +263,7 @@ export function game(prepare: (store: ReturnType<typeof nearStore>) => void = ()
     },
     /** Walks to her bed for the district, and sleeps. */
     rest(): void {
-      const bed = place.things.find((o) => o.rest && !o.broken && (o.type === 'inn' || o.type === 'house' || o.type === 'longhall' || o.type === 'hut'))!.footprint;
+      const bed = place.things.find((o) => o.rest && !o.broken && (o.type === 'inn' || o.type === 'house' || o.type === 'longhall' || o.type === 'hut' || o.type === 'guest-house'))!.footprint;
       // Someone may be standing in the way: they move on.
       for (let tries = 0; !walkTo(bed.x + bed.w / 2, bed.y + bed.h + 0.6, 0.8); tries++) {
         if (tries > 20) throw new Error('No way to bed');

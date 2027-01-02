@@ -9,6 +9,8 @@ import { callVidar } from './wardens';
 import * as D from './days';
 import { canCompel, compel, endField, FLAG_FIGHT, holdWith, sayNames } from './field';
 import { TROUBLES, type TroubleId } from '../../content/data/troubles';
+import * as K from './kronvall';
+import { TOWN_SPEAKERS } from '../../content/data/townsfolk';
 import { knitCost, restsLeft, saveDam, type DamRoute } from './dam';
 import type { GameStore } from '../state/store';
 
@@ -122,7 +124,7 @@ export class DialogueRunner {
     story.BindExternalFunction('promise_made', (id: unknown) => s().promises.some((p) => p.id === id), true);
     story.BindExternalFunction('carries_echoes', () => A.carriesEchoes(s()), true);
     story.BindExternalFunction('people_carried', () => A.echoes(s()).length, true);
-    story.BindExternalFunction('known_before', () => s().chapters.some((c) => c.chapter < 3 && c.villageKnew), true);
+    story.BindExternalFunction('known_before', () => s().chapters.some((c) => 'villageKnew' in c && c.villageKnew), true);
     story.BindExternalFunction('evening_number', () => eveningsSat(s()), true);
     story.BindExternalFunction('tellings_left', () => tellingsLeft(s()), true);
     story.BindExternalFunction('can_tell', (who: unknown) => canTell(s(), npc(who)), true);
@@ -169,6 +171,31 @@ export class DialogueRunner {
     story.BindExternalFunction('say_names', () => this.store.update((st, t) => sayNames(st, t)), false);
     story.BindExternalFunction('hold_with', (id: unknown) => this.store.update((st, t) => holdWith(st, t, keepsake(id))), false);
     story.BindExternalFunction('field_goes', (end: unknown) => void this.store.update((st) => (end === 'fight' ? A.setFlag(st, FLAG_FIGHT, true) : endField(st, end as 'east' | 'west' | 'war'))), false);
+
+    // Kronvall (src/systems/kronvall.ts).
+    const t = () => this.store.tuningValues;
+    const five = () => s().chapters.find((c) => c.chapter === 5);
+    story.BindExternalFunction('in_kronvall', (who: unknown) => K.walkedHere(s()).includes(npc(who)), true);
+    story.BindExternalFunction('gone_from_runhem', () => K.walkedHere(s()).length, true);
+    story.BindExternalFunction('came_here', (who: unknown) => K.came(s()).includes(npc(who)), true);
+    story.BindExternalFunction('emptied_people', () => K.emptied(s()).length, true);
+    story.BindExternalFunction('emptied_many', () => K.emptiedMany(s(), t()), true);
+    story.BindExternalFunction('dam_lost', () => s().flags.dam_outcome === 'broken', true);
+    story.BindExternalFunction('awake_here', (id: unknown) => K.isAwake(s(), String(id)), true);
+    story.BindExternalFunction('can_wake_here', () => K.canWake(s(), t()), true);
+    story.BindExternalFunction('can_reach_her', (who: unknown) => K.canReach(s(), t(), npc(who)), true);
+    story.BindExternalFunction('can_reach_maren', () => K.canReachMaren(s(), t()), true);
+    story.BindExternalFunction('she_listens', () => K.listens(s(), t()), true);
+    story.BindExternalFunction('may_give_back', () => K.canGiveBack(s(), t()), true);
+    story.BindExternalFunction('may_share', () => K.canShare(s(), t()), true);
+    story.BindExternalFunction('emptied_then', (who: unknown) => !!five()?.hollowed.includes(npc(who)), true);
+    story.BindExternalFunction('gave_then', (who: unknown) => !!five()?.gave.includes(npc(who)), true);
+    story.BindExternalFunction('lilja_is_home', () => !s().npcs.lilja.gone, true);
+    story.BindExternalFunction('wake_here', (id: unknown) => void this.store.update((st, tu) => K.wake(st, tu, String(id))), false);
+    story.BindExternalFunction('reach_her', (who: unknown) => void this.store.update((st, tu) => K.reachHere(st, tu, npc(who))), false);
+    story.BindExternalFunction('reach_maren', () => void this.store.update((st, tu) => K.reachMaren(st, tu)), false);
+    story.BindExternalFunction('maren_gives', (d: unknown) => void this.store.update((st) => K.gift(st, d as 'kin' | 'thought')), false);
+    story.BindExternalFunction('kron_ends', (how: unknown) => void this.store.update((st) => K.endWith(st, how as K.Ending)), false);
 
     // Changes must only happen when the line is really reached, not during lookahead.
     story.BindExternalFunction('set_flag', (name: unknown, value: unknown) => {
@@ -218,7 +245,7 @@ export class DialogueRunner {
   }
 }
 
-const SPEAKERS = new Set([SIGNE, ...NPCS.map((n) => n.name), ...TROUBLES.map((q) => q.name), 'Maj', 'All of them']);
+const SPEAKERS = new Set([SIGNE, ...NPCS.map((n) => n.name), ...TROUBLES.map((q) => q.name), 'Maj', 'All of them', ...TOWN_SPEAKERS]);
 const KEEPSAKE_IDS = new Set<string>(KEEPSAKES.map((k) => k.id));
 const TROUBLE_IDS = new Set<string>(TROUBLES.map((q) => q.id));
 const NPC_IDS = new Set<string>(NPCS.map((n) => n.id));

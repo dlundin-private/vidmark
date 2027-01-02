@@ -93,6 +93,19 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'promise', text: 'You promised to take her all the way across when the road is safe.', blurred: 'You promised her something. Across the ice.' },
       { key: 'gave_swim', text: "She gave you the swim, so you would always remember her. She doesn't remember learning.", blurred: 'She gave you something. You keep it without knowing why.', cold: 'She gave you the swim. It was the best thing she had.' },
       { key: 'kept_promise', text: 'You took her all the way across. On the far shore she looked back at the village and said: you kept it.', blurred: 'You walked a girl across the ice road. She seemed to think you owed her that.' },
+      // --- Kronvall (chapter 5) ---
+      { key: 'kron_met', text: "\"I said that you'd come.\" She has a bed by the stove, and is heavier, and smells of soap.", blurred: 'A girl with one cold hand. She asked if you were somebody\'s sister.' },
+      { key: 'kron_winter', text: 'She is to give everything, at the Winter. She explained it well. The words were good.', blurred: 'She is to give something, at the Winter.' },
+      { key: 'kron_own', text: 'You asked if it was her own wish. "I think so. How can one tell?"', blurred: 'You asked her if it was her own wish. Neither of you knew.' },
+      { key: 'kron_mitten', text: 'She gave the other mitten to the one with the drum. "Is he wearing it?"', blurred: 'An orange mitten. She gave away the other one.' },
+      { key: 'kron_broken', text: 'You never took her across the ice. She says that it doesn\'t matter. She got to go across anyway.', blurred: 'You had promised her something. She says that it doesn\'t matter.' },
+      { key: 'kron_swim', text: 'You asked if she remembered learning to swim. She listened politely, with her whole face.', blurred: 'You asked her something about swimming.' },
+      { key: 'kron_reminded', text: '"Who\'s looking after Father?" She went in, and came out with her coat buttoned wrong.', blurred: 'She asked who was looking after somebody. Then she fetched her coat.' },
+      { key: 'kron_angry', text: '"I never asked you to do that." You told her what it cost, and who had paid. She hit you with the hand that has a mitten on.', blurred: 'You told her what it cost. She was angry.' },
+      { key: 'kron_wants', text: 'She wants to go home. She wants it so much. You made her.', blurred: 'She wants to come with you. You made her.', cold: 'She wants what you want. It was no trouble.' },
+      { key: 'kron_stays', text: 'You let her stay. You did up the top button, and took your time over it.', blurred: 'She asked you something, and you said no. She looked for somewhere to put the snow.' },
+      { key: 'kron_follows', text: 'She puts her hand in yours, and takes it away again, in case it was wrong.', blurred: 'You don\'t know who she is. She came all the same, and walks a little way behind.' },
+      { key: 'kron_hollow', text: 'They have plaited her hair. You never got it that even.', blurred: 'A girl by a stove. She could be anybody\'s.' },
     ],
   },
   // --- Järnfors (chapter 2) ---
@@ -342,6 +355,8 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'same', text: "You told her about the buckle. \"Not until I've slept.\"" },
       { key: 'gave', text: "She gave you her father's hand, and a wet sponge. It was no trouble." },
       { key: 'saw', text: "She wants you to stand where she can see your hands." },
+      { key: 'kronvall', text: "In Kronvall, with a pile of books, and the only face in the street with anything in it. She came to be rid of what was left." },
+      { key: 'late_why', text: "\"I'd thought that that was about Erik. It's only about my father.\"" },
     ],
   },
   birger: {
@@ -353,6 +368,8 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'same', text: "\"So that's why he's always clean when I get there.\"" },
       { key: 'gave', text: "He gave you the first coat he made, and how it was too big. It was no trouble." },
       { key: 'saw', text: "He'd thank you not to go near those who have just been washed." },
+      { key: 'kronvall', text: "In Kronvall, with a coat over his arm. They wanted to have that too, and he said no. He has never said no to anybody." },
+      { key: 'late_why', text: "The first coat was too big for him. He had been happy over it in secret ever since." },
     ],
   },
   tyra: {
@@ -364,6 +381,16 @@ export const MEMORIES: Record<NpcId, PersonMemory> = {
       { key: 'seven', text: "\"When I'm old he'll be just like this. Then I'll look like his granny.\"" },
       { key: 'gave', text: "She gave you the morning when she got him. It was no trouble." },
       { key: 'saw', text: "\"Are you going to do me as well?\"" },
+    ],
+  },
+  // --- Kronvall (chapter 5) ---
+  alma: {
+    impressions: [
+      { key: 'met', text: 'Alma, with a pile of ledgers. She smells of sweat, and it was good to smell it.', cold: 'The only one in the city who has anything left.' },
+      { key: 'why', text: "She walked for two weeks to give it. When it was her turn, she said that she had to go outside first." },
+      { key: 'boy', text: "A boy of four, and a wet mitten. \"And I thought: no. No, you're not having that one.\"" },
+      { key: 'home', text: "The mitten was blue, and the thumb was brown. She put down the books in the middle of the street, and went home with all of him." },
+      { key: 'gave', text: "She gave you the morning with the mitten. His name was Olle. You are to say it out loud sometimes.", cold: 'She gave you the boy. He weighs nothing.' },
     ],
   },
   torvald: {

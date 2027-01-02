@@ -430,7 +430,7 @@ describe('leaning on people', () => {
   };
 
   it('works on everyone with anything to give, at once, and they all say the same', () => {
-    expect(SPEAKERS.length).toBe(19);
+    expect(SPEAKERS.length).toBe(20);
     for (const n of SPEAKERS) {
       const g = arrive(thought);
       const lines = lean(g, n.id);

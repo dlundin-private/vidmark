@@ -4,7 +4,7 @@ import { NPCS, type NpcId } from '../../content/data/npcs';
 import type { Tile } from './tile';
 
 /** Bump when the shape changes, and add a migration in save.ts. */
-export const STATE_VERSION = 10;
+export const STATE_VERSION = 11;
 
 /**
  * kept: Signe still has it. burned: spent for Power; gone.
@@ -93,7 +93,7 @@ export interface MapMemory {
 }
 
 /** What a finished chapter decided, kept for the chapters after it (src/systems/chapters.ts). */
-export type ChapterRecord = ChapterOneRecord | ChapterTwoRecord | ChapterThreeRecord | ChapterFourRecord;
+export type ChapterRecord = ChapterOneRecord | ChapterTwoRecord | ChapterThreeRecord | ChapterFourRecord | ChapterFiveRecord;
 
 /** Kallsjö. */
 export interface ChapterOneRecord {
@@ -191,6 +191,34 @@ export interface ChapterFourRecord {
   maren: 'name' | 'nothing' | null;
   burned: KeepsakeId[];
   villageKnew: boolean;
+}
+
+/** Kronvall, and how it ended. */
+export interface ChapterFiveRecord {
+  chapter: 5;
+  /** given: the memories back. shared: the holding. ended: Maren, and nobody after her. taken: her place. walked: away. */
+  ending: 'given' | 'shared' | 'ended' | 'taken' | 'walked';
+  /** False if she never went in to her. */
+  answered: boolean;
+  /** How many of Maren's five reasons she had something to say to. */
+  good: number;
+  /** She told her about Jon. */
+  jon: boolean;
+  lilja: 'reminded' | 'angry' | 'follows' | 'wants' | 'stays' | 'left' | 'hollow';
+  /** What she told Tove: how she laughed, or only that it was a story. */
+  tove: 'laugh' | 'story' | null;
+  /** Who walked here for her sake. */
+  came: NpcId[];
+  /** How she got past the doors. */
+  door: 'force' | 'patience' | 'hermit' | 'mason' | 'warden' | 'law' | 'held' | 'child' | 'yes' | 'asked' | null;
+  arms: number;
+  woken: number;
+  gave: NpcId[];
+  hollowed: NpcId[];
+  wants: NpcId[];
+  /** The dam in Järnfors, after it. */
+  dam: 'gone' | 'holds' | 'breaks';
+  burned: KeepsakeId[];
 }
 
 /** Everything that persists. Saving = serialising this object. */

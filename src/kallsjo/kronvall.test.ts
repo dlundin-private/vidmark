@@ -97,21 +97,22 @@ describe('the city of Kronvall', () => {
 });
 
 describe('its lamps', () => {
-  it('go out quarter by quarter as she rests, three of them, and stay out after a reload', () => {
+  it('go out quarter by quarter, the third as she starts up the last steps, and stay out after a reload', () => {
     const g = inCity();
     expect(quartersDark(g.store.state)).toBe(0);
     const unlit = () => firesOf(place.map).filter((f) => lampsOut(g.store.state, n, { x: f.x, y: f.y - 0.5 })).length;
     const counts = [unlit()];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 2; i++) {
       g.life.rest();
       counts.push(unlit());
     }
+    expect(g.walkTo(28.5, 26, 0.5)).toBe(true);
+    counts.push(unlit());
     expect(quartersDark(g.store.state)).toBe(3);
     expect(counts[0]).toBe(0);
     expect(counts[1]).toBeGreaterThan(0);
     expect(counts[2]).toBeGreaterThan(counts[1]!);
     expect(counts[3]).toBeGreaterThan(counts[2]!);
-    expect(counts[4]).toBe(counts[3]);
     g.reload();
     expect(quartersDark(g.store.state)).toBe(3);
   });
